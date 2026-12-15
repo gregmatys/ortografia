@@ -1324,7 +1324,7 @@ function saveActiveRound(answered = state?.answered) {
   if (!platform.native || !state || state.completedAt !== null) return;
   const { topic, ...round } = state;
   appStorage.setItem(activeRoundKey, JSON.stringify({ schemaVersion: 1, topicId: topic.id,
-    round: { ...round, answered, name: "" } }));
+    round: { ...round, praise: [...state.praise], answered, name: "" } }));
 }
 function suspendGame() {
   if (!platform.native || suspended) return;
@@ -1362,8 +1362,12 @@ function restoreActiveRound() {
         !Array.isArray(round.questions) || !round.questions.length ||
         !Number.isInteger(round.currentIndex) || round.currentIndex < 0 ||
         round.currentIndex >= round.questions.length || !Array.isArray(round.answers) ||
-        !Array.isArray(round.mistakes) || !["game", "learn", "timed"].includes(round.mode)) return;
-    state = { ...round, topic, name: "" };
+        !Array.isArray(round.mistakes) || !["game", "learn", "timed"].includes(round.mode) ||
+        !Number.isInteger(round.score) || round.score < 0 || round.score > round.questions.length ||
+        !Number.isFinite(round.durationMs) || round.durationMs < 0 ||
+        !round.questions.every(q => q && typeof q.word === "string" && Array.isArray(q.options) && q.options.includes(q.answer))) return;
+    state = { ...round, topic, name: "", praise: new Map(Array.isArray(round.praise) ? round.praise : []) };
+    renderCombo();
     // Powrót czeka na świadome dotknięcie, bez odtwarzania dźwięku przy uruchomieniu.
     elements.quizTopic.textContent = round.isMistakeRound ? "Powtórka błędów" : topic.title;
     elements.quizLevel.hidden = state.level === null;
