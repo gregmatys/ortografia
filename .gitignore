@@ -16,3 +16,5 @@
 *.p12
 *.mobileprovision
 .DS_Store
+
+/.ios-monitor.json
