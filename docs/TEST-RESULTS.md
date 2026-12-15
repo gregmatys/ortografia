@@ -25,9 +25,11 @@
 
 ## GitHub Actions
 
-W [pierwszym przebiegu dla 388e45d](https://github.com/gregmatys/ortografia/actions/runs/49605491480) udało się zbudować WWW, wykonać wszystkie 25 testów na Ubuntu oraz skompilować aplikację Release w Xcode dla symulatora iOS. Build symulatora nie wymaga podpisu zespołu deweloperskiego.
+W [pierwszym przebiegu dla 388e45d](https://github.com/gregmatys/ortografia/actions/runs/49605491480) udało się zbudować WWW, wykonać wszystkie 25 testów na Ubuntu oraz skompilować aplikację Release w Xcode 26.6 dla symulatora iOS. Pierwszy zrzut pokazał wyłącznie tło startowe. Kolejny push przerwał ten przebieg przed końcem testów urządzeń.
 
-Kolejne [przebiegi dla main](https://github.com/gregmatys/ortografia/actions/workflows/validate.yml?query=branch%3Amain) sprawdzają też zapis historii powitań w Preferences oraz jej odczyt przez grę po ponownej instalacji tego samego buildu bez usuwania danych. Zrzuty z obu uruchomień i wynik dla każdego symulatora są przechowywane przez siedem dni w `native-simulator-screenshots`. Test dotyczy wspólnej warstwy zapisu. Nie sprawdza przeniesienia ukończonej rundy między różnymi wersjami aplikacji.
+[Aktualne testy dla main](https://github.com/gregmatys/ortografia/actions/workflows/validate.yml?query=branch%3Amain) sprawdzają zapis historii powitań w Preferences oraz jej odczyt przez grę po ponownej instalacji tego samego buildu bez usuwania danych. Zrzuty z obu uruchomień i wynik dla każdego symulatora są przechowywane przez siedem dni w `native-simulator-screenshots`. Test dotyczy wspólnej warstwy zapisu. Nie sprawdza przeniesienia ukończonej rundy między różnymi wersjami aplikacji.
+
+Kontrola kontrastu środkowej części ekranu odrzuciła pusty zrzut z pierwszego przebiegu i zaakceptowała pięć prawidłowych ekranów z WebKit. Układ i czytelność wymagają osobnej oceny wizualnej.
 
 ## Do sprawdzenia na urządzeniu
 

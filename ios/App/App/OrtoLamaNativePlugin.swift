@@ -4,9 +4,29 @@ import WebKit
 import AVFoundation
 import Capacitor
 
+// Delegat przenosi na główną kolejkę tylko identyfikator wypowiedzi i jej wynik.
+// Syntezator i wywołania Capacitor pozostają w tej samej kolejce.
+private final class SpeechDelegate: NSObject, AVSpeechSynthesizerDelegate {
+    private let complete: @MainActor @Sendable (ObjectIdentifier, Bool) -> Void
+
+    init(complete: @escaping @MainActor @Sendable (ObjectIdentifier, Bool) -> Void) {
+        self.complete = complete
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        let id = ObjectIdentifier(utterance)
+        DispatchQueue.main.async { self.complete(id, false) }
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        let id = ObjectIdentifier(utterance)
+        DispatchQueue.main.async { self.complete(id, true) }
+    }
+}
+
 // Wyłącznie integracje systemowe. Reguły i interfejs gry pozostają w JavaScript.
 @objc(OrtoLamaNativePlugin)
-public final class OrtoLamaNativePlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDelegate {
+public final class OrtoLamaNativePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "OrtoLamaNativePlugin"
     public let jsName = "OrtoLamaNative"
     public let pluginMethods: [CAPPluginMethod] = [
@@ -14,14 +34,21 @@ public final class OrtoLamaNativePlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSy
         CAPPluginMethod(name: "stopSpeech", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openExternal", returnType: CAPPluginReturnPromise)
     ]
-    private let synthesizer = AVSpeechSynthesizer()
+    private lazy var speechDelegate = SpeechDelegate { [weak self] id, cancelled in
+        guard let call = self?.speechCalls.removeValue(forKey: id) else { return }
+        if cancelled { call.resolve(["cancelled": true]) } else { call.resolve() }
+    }
+    private lazy var synthesizer: AVSpeechSynthesizer = {
+        let voice = AVSpeechSynthesizer()
+        voice.delegate = speechDelegate
+        return voice
+    }()
     private var speechCalls: [ObjectIdentifier: CAPPluginCall] = [:]
     private var observers: [NSObjectProtocol] = []
     private var gateVisible = false
     private let allowedHosts: Set<String> = ["ortolama.pl", "elevenlabs.io"]
 
     public override func load() {
-        synthesizer.delegate = self
         observers.append(NotificationCenter.default.addObserver(
             forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.suspend() })
@@ -51,6 +78,7 @@ public final class OrtoLamaNativePlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSy
     }
 
     private func stopCurrentSpeech() {
+        guard !speechCalls.isEmpty else { return }
         let pending = Array(speechCalls.values)
         speechCalls.removeAll()
         synthesizer.stopSpeaking(at: .immediate)
@@ -80,14 +108,6 @@ public final class OrtoLamaNativePlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSy
 
     @objc func stopSpeech(_ call: CAPPluginCall) {
         DispatchQueue.main.async { self.stopCurrentSpeech(); call.resolve() }
-    }
-
-    public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        speechCalls.removeValue(forKey: ObjectIdentifier(utterance))?.resolve()
-    }
-
-    public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        speechCalls.removeValue(forKey: ObjectIdentifier(utterance))?.resolve(["cancelled": true])
     }
 
     private func allowed(_ url: URL) -> Bool {

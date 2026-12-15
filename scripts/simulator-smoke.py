@@ -25,6 +25,17 @@ def read_history(path):
     return json.loads(preferences.get('OrtoLama.ortografia-powitania', '[]'))
 
 
+def check_screen(udid, screenshot):
+    for attempt in range(6):
+        time.sleep(2 if attempt == 0 else 5)
+        simctl('io', udid, 'screenshot', str(screenshot))
+        check = subprocess.run(['node', 'scripts/check-simulator-screen.mjs', screenshot], timeout=30)
+        if check.returncode != 2:
+            check.check_returncode()
+            return
+    raise RuntimeError('Ekran gry pozostał pusty po uruchomieniu.')
+
+
 def launch(udid, screenshot, previous=None):
     print(f'{screenshot.stem} — instalacja i start', flush=True)
     simctl('install', udid, APP)
@@ -36,19 +47,22 @@ def launch(udid, screenshot, previous=None):
     simctl('launch', udid, BUNDLE)
     # Gra dopisuje powitanie dopiero po odczytaniu Preferences przez most Capacitor.
     # UserDefaults zapisuje plik asynchronicznie. Nie umieszczaj treści w logach.
-    deadline = time.monotonic() + 75
+    deadline = time.monotonic() + 120
     try:
         while time.monotonic() < deadline:
             history = read_history(prefs)
             if history and history != before:
                 if history[:-1] != before[-3:]:
                     raise RuntimeError('Gra nie odtworzyła historii z poprzedniego uruchomienia.')
-                time.sleep(2)
+                check_screen(udid, screenshot)
                 return history
             time.sleep(1)
         raise RuntimeError('Gra nie zapisała nowego powitania w Preferences.')
+    except Exception:
+        if not screenshot.exists():
+            simctl('io', udid, 'screenshot', str(screenshot))
+        raise
     finally:
-        simctl('io', udid, 'screenshot', str(screenshot))
         simctl('terminate', udid, BUNDLE)
 
 
@@ -65,7 +79,7 @@ def main():
         udid = device['udid']
         print(f"Start symulatora {device['name']} ({runtime})", flush=True)
         try:
-            simctl('bootstatus', udid, '-b', timeout=480)
+            simctl('bootstatus', udid, '-b', timeout=720)
             history = launch(udid, OUTPUT / f'{family}.png')
             launch(udid, OUTPUT / f'{family}-relaunch.png', history)
             results.append({'device': device['name'], 'runtime': runtime, 'launch': True,
