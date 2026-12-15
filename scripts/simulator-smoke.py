@@ -1,28 +1,81 @@
-"""Uruchom rzeczywistą aplikację na dostępnym iPhonie i iPadzie. Bez podpisywania."""
-import json, subprocess, time
+"""Sprawdź start gry i trwałość zapisu na symulatorach iPhone’a i iPada."""
+import json
+import plistlib
+import subprocess
+import time
 from pathlib import Path
 
-def run(*args):
-    return subprocess.check_output(args, text=True).strip()
+APP = 'ios/DerivedData/Build/Products/Release-iphonesimulator/App.app'
+BUNDLE = 'pl.ortolama.app'
+OUTPUT = Path('test-results/native')
 
-devices = json.loads(run('xcrun', 'simctl', 'list', 'devices', 'available', '--json'))['devices']
-choices = [device for runtime, entries in devices.items() if 'iOS' in runtime for device in entries]
-output = Path('test-results/native')
-output.mkdir(parents=True, exist_ok=True)
-results = []
-for family in ('iPhone', 'iPad'):
-    device = next((d for d in choices if d['name'].startswith(family)), None)
-    if device is None:
-        raise RuntimeError(f'Brak symulatora {family}. Zainstaluj runtime iOS w Xcode.')
-    udid = device['udid']
-    if device['state'] != 'Booted': run('xcrun','simctl','boot',udid)
-    run('xcrun','simctl','bootstatus',udid,'-b')
-    run('xcrun','simctl','install',udid,'ios/DerivedData/Build/Products/Release-iphonesimulator/App.app')
-    launch = run('xcrun','simctl','launch',udid,'pl.ortolama.app')
-    time.sleep(8)
-    run('xcrun','simctl','io',udid,'screenshot',str(output / f'{family}.png'))
-    results.append({'device':device['name'],'launch':launch,'scope':'launch and screenshot; gameplay requires device QA'})
-    run('xcrun','simctl','terminate',udid,'pl.ortolama.app')
-    run('xcrun','simctl','shutdown',udid)
-(output/'results.json').write_text(json.dumps(results,indent=2)+'\n')
-print(json.dumps(results,indent=2))
+
+def simctl(*args, timeout=90):
+    command = ['xcrun', 'simctl', *args]
+    if args[0] in ('list', 'get_app_container'):
+        return subprocess.check_output(command, text=True, timeout=timeout).strip()
+    subprocess.run(command, check=True, timeout=timeout)
+
+
+def read_history(path):
+    try:
+        preferences = plistlib.loads(path.read_bytes())
+    except FileNotFoundError:
+        return []
+    return json.loads(preferences.get('OrtoLama.ortografia-powitania', '[]'))
+
+
+def launch(udid, screenshot, previous=None):
+    print(f'{screenshot.stem} — instalacja i start', flush=True)
+    simctl('install', udid, APP)
+    container = Path(simctl('get_app_container', udid, BUNDLE, 'data'))
+    prefs = container / 'Library' / 'Preferences' / f'{BUNDLE}.plist'
+    before = read_history(prefs)
+    if previous is not None and before != previous:
+        raise RuntimeError('Historia powitań zniknęła po ponownej instalacji.')
+    simctl('launch', udid, BUNDLE)
+    # Gra dopisuje powitanie dopiero po odczytaniu Preferences przez most Capacitor.
+    # UserDefaults zapisuje plik asynchronicznie. Nie umieszczaj treści w logach.
+    deadline = time.monotonic() + 75
+    try:
+        while time.monotonic() < deadline:
+            history = read_history(prefs)
+            if history and history != before:
+                if history[:-1] != before[-3:]:
+                    raise RuntimeError('Gra nie odtworzyła historii z poprzedniego uruchomienia.')
+                time.sleep(2)
+                return history
+            time.sleep(1)
+        raise RuntimeError('Gra nie zapisała nowego powitania w Preferences.')
+    finally:
+        simctl('io', udid, 'screenshot', str(screenshot))
+        simctl('terminate', udid, BUNDLE)
+
+
+def main():
+    devices = json.loads(simctl('list', 'devices', 'available', '--json'))['devices']
+    choices = [(runtime, d) for runtime, entries in devices.items() if 'iOS' in runtime for d in entries]
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    results = []
+    for family in ('iPhone', 'iPad'):
+        selected = next((row for row in choices if row[1]['name'].startswith(family)), None)
+        if selected is None:
+            raise RuntimeError(f'Brak symulatora {family}. Zainstaluj runtime iOS w Xcode.')
+        runtime, device = selected
+        udid = device['udid']
+        print(f"Start symulatora {device['name']} ({runtime})", flush=True)
+        try:
+            simctl('bootstatus', udid, '-b', timeout=480)
+            history = launch(udid, OUTPUT / f'{family}.png')
+            launch(udid, OUTPUT / f'{family}-relaunch.png', history)
+            results.append({'device': device['name'], 'runtime': runtime, 'launch': True,
+                            'preferencesAfterReinstall': True})
+            (OUTPUT / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
+            print(json.dumps(results[-1]), flush=True)
+        finally:
+            if device['state'] != 'Booted':
+                simctl('shutdown', udid)
+
+
+if __name__ == '__main__':
+    main()

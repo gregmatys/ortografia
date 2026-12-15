@@ -23,14 +23,16 @@
 | Plist/projekt Xcode | Poprawne według `plutil`; pliki Swift przeszły analizę składni |
 | Ikona | PNG 1024×1024, RGB bez kanału alfa; dotychczasowy znak WWW |
 
-## Niepotwierdzone
+## GitHub Actions
 
-Na lokalnym Macu jest macOS 26.6.2 i Command Line Tools, ale nie ma pełnego Xcode ani symulatora. `npm run ios:build` zatrzymał się na sprawdzeniu tego wymagania. Nie jest to udana kompilacja Swift. Wolne miejsce podczas pierwszej kontroli wynosiło około 6,6 GB.
+W [pierwszym przebiegu dla 388e45d](https://github.com/gregmatys/ortografia/actions/runs/49605491480) udało się zbudować WWW, wykonać wszystkie 25 testów na Ubuntu oraz skompilować aplikację Release w Xcode dla symulatora iOS. Build symulatora nie wymaga podpisu zespołu deweloperskiego.
 
-Nie wykonano lokalnego uruchomienia natywnego, podpisania, archiwum, walidacji App Store Connect ani wysyłki do TestFlight. Fizyczne wibracje, polski AVSpeechSynthesizer offline, bramka UIKit, rzeczywiste safe areas i aktualizacja instalacji wymagają testów z Xcode/urządzeniem. Lista znajduje się w [IOS.md](IOS.md).
+Kolejne [przebiegi dla main](https://github.com/gregmatys/ortografia/actions/workflows/validate.yml?query=branch%3Amain) sprawdzają też zapis historii powitań w Preferences oraz jej odczyt przez grę po ponownej instalacji tego samego buildu bez usuwania danych. Zrzuty z obu uruchomień i wynik dla każdego symulatora są przechowywane przez siedem dni w `native-simulator-screenshots`. Test dotyczy wspólnej warstwy zapisu. Nie sprawdza przeniesienia ukończonej rundy między różnymi wersjami aplikacji.
 
-Przygotowano workflow GitHub Actions z kompilacją Release i uruchomieniem na symulatorach iPhone/iPad. Jego faktyczny wynik trzeba odnotować po uruchomieniu. Pierwszy push został zatrzymany przez automatyczną kontrolę uprawnień, ponieważ repozytorium jest publiczne; oczekuje na jednoznaczną zgodę użytkownika.
+## Do sprawdzenia na urządzeniu
 
-Zrzuty i raport WebKit są lokalnie w `test-results/` oraz `playwright-report/` (ignorowane w Git). Testowy most natywny jest wyłącznie w `tests/browser/`; nie należy do pakietu aplikacji.
+Na lokalnym Macu są tylko Command Line Tools. Do lokalnej kompilacji i podpisania potrzebny jest pełny Xcode. Nie utworzono archiwum, nie wykonano walidacji App Store Connect ani wysyłki do TestFlight.
 
-Równoległe zmiany panelu WWW (m.in. logowanie passkey) pozostają pracą osobnej sesji. Końcowy commit iOS obejmuje wyłącznie poprawkę odtwarzania rundy, testy mobilne i ten raport.
+Fizyczne wibracje, polski AVSpeechSynthesizer offline, bramka UIKit, obie orientacje z obszarami bezpiecznymi oraz aktualizacja do nowszej wersji wymagają dalszych testów. Lista znajduje się w [IOS.md](IOS.md).
+
+Zrzuty i raport WebKit są lokalnie w `test-results/` oraz `playwright-report/` (ignorowane w Git). Testowy most natywny jest wyłącznie w `tests/browser/` i nie należy do pakietu aplikacji.
