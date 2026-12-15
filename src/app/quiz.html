@@ -11,12 +11,13 @@
     <link rel="preload" href="/quiz/typefaces/Fredoka-Polski.woff2?v=ogonek-a" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/quiz/styles.css?v=poziomy" />
     <link rel="stylesheet" href="/quiz/kropka.css?v=reakcje" />
+    <link rel="stylesheet" href="/quiz/learning-path.css" />
   </head>
   <body>
     <a class="skip-link" href="#app">Przejdź do quizu</a>
     <div class="page-shell">
       <header class="book-header">
-        <a id="home-link" class="brand" href="/" aria-label="mistrz ortografii, wybierz temat">
+        <a id="home-link" class="brand" href="/" aria-label="mistrz ortografii, strona główna">
           <span class="letter-stack" aria-hidden="true"><span>ó</span><span>ś</span><span>ż</span></span>
           <span class="brand-name">mistrz ortografii</span>
         </a>
@@ -52,6 +53,35 @@
             <span class="kropka" aria-hidden="true"></span>
             <span class="kropka-bubble">W co dziś gramy?</span>
           </h1>
+          <button type="button" class="path-paper" id="home-path" aria-controls="my-progress-screen" data-enter></button>
+          <div class="start-actions">
+            <button type="button" id="resume-round" class="key key-mint" hidden></button>
+            <button type="button" id="start-auto" class="key path-primary" data-enter>Zaczynajmy</button>
+            <button type="button" id="choose-topic" class="key key-blue" data-enter>Wybierz temat</button>
+          </div>
+          <div id="player-profile" class="player-profile" data-enter hidden>
+            <span id="playing-as">Grasz jako</span>
+            <button id="edit-player-button" class="player-name-button" type="button" aria-labelledby="player-display-name edit-player-label" aria-controls="player-form" aria-expanded="false">
+              <strong id="player-display-name"></strong>
+              <span id="edit-player-label" class="edit-player-label">Zmień gracza</span>
+            </button>
+          </div>
+          <div id="start-player-slot" class="player-slot"></div>
+          <label id="local-profile" hidden>Gracz
+            <select id="profile-choice">
+              <option value="">Słońce</option>
+              <option value="moon">Księżyc</option>
+              <option value="frog">Żabka</option>
+              <option value="rainbow">Tęcza</option>
+            </select>
+          </label>
+        </section>
+
+        <section id="topics-screen" class="other-view" aria-labelledby="topics-title" hidden>
+          <div class="topics-heading" data-enter>
+            <a href="/" class="soft-button" id="topics-back"><span class="back-mark" aria-hidden="true"></span>Start</a>
+            <h2 id="topics-title" tabindex="-1">Wybierz temat</h2>
+          </div>
           <fieldset id="play-modes" class="play-modes" data-enter>
             <legend class="sr-only">Tryb rundy</legend>
             <label data-enter>
@@ -84,21 +114,13 @@
               </span>
             </label>
           </fieldset>
-          <div id="player-profile" class="player-profile" data-enter hidden>
-            <span>Grasz jako</span>
-            <button id="edit-player-button" class="player-name-button" type="button" aria-labelledby="player-display-name edit-player-label" aria-controls="player-form" aria-expanded="false">
-              <strong id="player-display-name"></strong>
-              <span id="edit-player-label" class="edit-player-label">Zmień imię</span>
-            </button>
-          </div>
-          <div id="start-player-slot" class="player-slot"></div>
           <div id="topic-list" class="topic-tiles" role="group" aria-label="Wybierz temat"></div>
           <noscript>Włącz JavaScript w przeglądarce, aby zagrać.</noscript>
         </section>
 
         <section id="quiz-screen" class="practice" aria-label="Pytanie" hidden>
           <div class="round-head">
-            <a id="quiz-back" href="/" class="soft-button" data-enter><span class="back-mark" aria-hidden="true"></span>Tematy</a>
+            <a id="quiz-back" href="/" class="soft-button" data-enter><span class="back-mark" aria-hidden="true"></span><span id="back-label">Tematy</span></a>
             <strong id="quiz-topic" class="topic-tag" data-enter></strong>
           </div>
           <div class="round-progress">
@@ -175,6 +197,8 @@
             </span>
           </div>
           <p id="result-level" class="result-level" role="status" data-enter hidden></p>
+          <div class="path-paper" id="result-path" role="status" data-enter></div>
+          <p id="earned" role="status" hidden></p>
           <div class="kropka-summary" data-enter>
             <span id="kropka-result" class="kropka" aria-hidden="true"></span>
             <div class="result-comment">
@@ -191,11 +215,17 @@
           <p id="result-save-status" class="result-save-status" role="status" data-enter hidden></p>
           <button id="retry-save-button" class="soft-button" type="button" hidden>Spróbuj zapisać ponownie</button>
 
+          <div class="result-actions">
+            <button id="play-again-button" class="key path-primary" type="button" data-enter>Graj dalej</button>
+            <button id="retry-mistakes-button" class="key key-mint" type="button" data-enter hidden>Poćwicz błędy</button>
+            <a id="choose-topic-link" class="key key-blue" href="/" data-enter>Wybierz temat</a>
+            <a id="result-home" class="soft-button" href="/" data-enter><span class="back-mark" aria-hidden="true"></span>Wróć na start</a>
+          </div>
           <div id="result-player-slot" class="player-slot">
             <form id="player-form" class="player-setup" data-enter hidden>
               <label for="player-name" data-enter>Wpisz swoje imię</label>
               <input id="player-name" name="given-name" type="text" autocomplete="given-name" maxlength="32" aria-describedby="player-error" data-enter />
-              <span id="edit-player-hint" data-enter hidden>Imię będzie zapamiętane w tej sesji.</span>
+              <span id="edit-player-hint" data-enter hidden>Imię zostanie w tej przeglądarce. Możesz użyć pseudonimu.</span>
               <span id="player-error" class="form-error" role="alert" hidden>Wpisz swoje imię.</span>
               <div class="player-form-actions">
                 <button id="save-player-button" class="key" type="submit" data-enter>Zapisz wynik</button>
@@ -204,18 +234,15 @@
             </form>
           </div>
 
-          <div class="result-actions">
-            <button id="play-again-button" class="key" type="button" data-enter>Zagraj ponownie</button>
-            <a id="choose-topic-link" class="key key-blue" href="/" data-enter>Zmień temat</a>
-            <button id="retry-mistakes-button" class="key key-mint" type="button" data-enter hidden>Poćwicz błędy</button>
-          </div>
         </section>
 
         <section id="my-progress-screen" class="other-view" aria-labelledby="my-progress-title" hidden>
           <h2 id="my-progress-title" class="view-title" tabindex="-1" data-enter>Moje postępy</h2>
           <p class="my-progress-player" data-enter><strong id="my-progress-name" hidden></strong><span>Wyniki z tej przeglądarki</span></p>
+          <div id="progress-path" class="path-paper" data-enter></div>
+          <ul id="badges" aria-label="Zdobyte odznaki" data-enter></ul>
           <p class="coin-rule" data-enter>W trybie Gra każda poprawna odpowiedź daje jedną monetę.</p>
-          <p id="my-progress-empty" data-enter>Zapisz wynik po rundzie, aby zobaczyć go tutaj.</p>
+          <p id="my-progress-empty" data-enter>Tutaj pojawią się Twoje wyniki.</p>
           <div id="my-progress-results" class="my-progress-results" hidden>
             <div id="my-progress-levels" data-enter hidden>
               <h3>Poziomy trudności</h3>
@@ -230,7 +257,7 @@
               <ul id="my-progress-rounds" class="progress-list"></ul>
             </div>
           </div>
-          <button id="my-progress-back" class="key" type="button" data-enter>Wybierz temat</button>
+          <button id="my-progress-back" class="key" type="button" data-enter>Wróć na start</button>
         </section>
       </main>
     </div>

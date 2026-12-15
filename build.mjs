@@ -35,8 +35,8 @@ const read = file => readFileSync(file, 'utf8');
 let app = read(bank+'/app.js');
 const inject = (at, code) => { app = replaceOne(app, at, at + '\n' + code); };
 if (!mobile) {
-inject('  renderCombo();\n  setScreen("quiz");', '  statystyki.runda(topic.id, state.mode, state.level, state.isMistakeRound, state.questions.length);');
-inject('function renderQuestion() {','  statystyki.pytanie(state.questions[state.currentIndex]);');
+inject('  renderCombo();\n  setScreen("quiz");', '  statystyki.runda(topic.id, mode, state.sourceLevel ?? state.level, isMistakeRound, state.questions.length, resuming);');
+inject('function renderQuestion(restoreHint = false) {','  statystyki.pytanie(state.questions[state.currentIndex]);\n  if (restoreHint) statystyki.podpowiedz();');
 inject('  const choice = chosenButton.dataset.answer;','  statystyki.odpowiedz(choice, state.currentIndex);');
 inject('  const open = elements.kropkaTip.getAttribute("aria-expanded") !== "true";','  if (open) statystyki.podpowiedz();');
 inject('renderTopics();','statystyki.otwarcie();');
@@ -55,6 +55,13 @@ app = app.replace(', saveRound }', ' }').replace('clearPendingRound, ', '').repl
 if (/\b(?:syncRound|syncPendingRounds|recordResult|roundPayload|queueRound|saveRound)\b/.test(app)) throw Error('Niekompletna integracja');
 const stamp = text => createHash('sha256').update(text).digest('hex').slice(0,12);
 const measurement = read(root+'/pomiar.js');
+if (!mobile) app += `
+if (window.navigator.serviceWorker) {
+  window.navigator.serviceWorker.register("/ortolama-sw.js").catch(() => {
+    // Prywatne okno lub brak miejsca nie blokuje gry online.
+  });
+}
+`;
 if (!mobile) app = 'import { statystyki } from "./pomiar.js?v='+stamp(measurement)+'";\n'+app;
 let page = read(dir + '/app/quiz.html').replaceAll('mistrz ortografii','OrtoLama');
 page = page.replace(/\/quiz\/app\.js\?v=[^"]+/, '/quiz/app.js?v='+stamp(app));
@@ -62,7 +69,7 @@ page = replaceOne(page, '<a href="/postepy">Panel autora</a>', '<a href="/prywat
 if (!page.includes('app.js?v='+stamp(app))) throw Error('Brak odwołania do aplikacji');
 mkdirSync(output, {recursive:true});
 if (!mobile && existsSync(output+'/index.html') && !existsSync(output+'/api/katalog.json')) throw Error('Nieznany katalog docelowy');
-cpSync(bank,output+'/quiz',{recursive:true,filter:f=>!['app.js','recording.js'].includes(f.split('/').pop())});
+cpSync(bank,output+'/quiz',{recursive:true,filter:f=>!(mobile && f.endsWith('/offline-worker.js')) && !['app.js','recording.js'].includes(f.split('/').pop())});
 cpSync(bank+'/fonts',output+'/quiz/typefaces',{recursive:true});
 if (!mobile) for (const file of ['admin','api','prywatnosc.html','.htaccess']) cpSync(root+'/'+file,output+'/'+file,{recursive:true});
 if (!mobile) writeFileSync(output+'/api/katalog.json',JSON.stringify(meta));
@@ -89,6 +96,17 @@ writeFileSync(output+'/index.html',page);
 function sourceFiles(folder) {
   return readdirSync(folder, {withFileTypes:true}).filter(entry=>entry.name!=='.DS_Store')
     .flatMap(entry=>entry.isDirectory()?sourceFiles(folder+'/'+entry.name):[folder+'/'+entry.name]).sort();
+}
+if (!mobile) {
+  const worker = read(bank+'/offline-worker.js');
+  const assets = sourceFiles(output+'/quiz').map(file => file.slice(output.length))
+    .filter(path => !/^\/quiz\/(?:fonts|summary-audio|explanation-audio)\//.test(path) &&
+      /\.(?:js|webp|svg|mp3|css|woff2|ttf|webmanifest)$/.test(path) && !path.endsWith('/offline-worker.js'));
+  const files = ['/', '/prywatnosc.html', '/admin/panel.css', ...assets];
+  const version = createHash('sha256').update(worker);
+  for (const path of files) version.update(path).update(readFileSync(output+(path === '/' ? '/index.html' : path)));
+  const header = 'self.gameVersion = "ortolama-game-'+version.digest('hex').slice(0,16)+'";\nself.gameFiles = '+JSON.stringify(files)+';\n';
+  writeFileSync(output+'/ortolama-sw.js', header + worker);
 }
 const fingerprint = createHash('sha256');
 for (const file of [dir+'/app/quiz.html', ...sourceFiles(bank)]) {

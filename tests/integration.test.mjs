@@ -44,6 +44,7 @@ test('pełna runda z podpowiedzią, zapis lokalny, powtórka, przerwanie gry i o
   win.setTimeout=cb=>timers.push(cb);
   await import('../dist/quiz/app.js');
   assert.equal(all('[data-topic]').length,12);
+  $('#choose-topic').click();
   $('[data-topic="o-czy-u"]').click();
   $('#kropka-tip').click();
   // Dwie celowe pomyłki pozwalają przerwać powtórkę po pierwszej odpowiedzi.

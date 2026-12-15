@@ -19,6 +19,7 @@ test('offline: pełna runda, automatyczny zapis, restart, aktualizacja, haptyka 
   await expect(page.locator('[data-topic]')).toHaveCount(12);
   await page.locator('#sound-effects').tap();
   await expect(page.locator('#sound-effects')).not.toBeChecked();
+  await page.locator('#choose-topic').tap();
   await page.locator('[data-topic="o-czy-u"]').tap();
   for (let i=0;i<12;i++) { await answer(page, i!==2); await next(page); }
   await expect(page.locator('#result-screen')).toBeVisible();
@@ -34,6 +35,7 @@ test('offline: pełna runda, automatyczny zapis, restart, aktualizacja, haptyka 
   await page.locator('#ios-boot').waitFor({state:'hidden'});
   await expect(page.locator('#coin-count')).toHaveText(coins);
   await expect(page.locator('#ios-haptics')).not.toBeChecked();
+  await page.locator('#choose-topic').tap();
   await page.locator('[data-topic="o-czy-u"]').tap();
   await answer(page);
   expect(h.calls.filter(c=>c.plugin==='Haptics')).toHaveLength(12);
@@ -55,6 +57,7 @@ test('uśpienie zatrzymuje czas, a zimny start odtwarza rundę', async ({ brows
   const h = await nativeHarness(browser); const { page } = h;
   await page.locator('#sound-effects').tap();
   await expect(page.locator('#sound-effects')).not.toBeChecked();
+  await page.locator('#choose-topic').tap();
   await page.locator('input[value="timed"]').locator('..').tap();
   await page.locator('[data-topic="o-czy-u"]').tap();
   await page.waitForTimeout(1100);
@@ -86,6 +89,10 @@ for (const [name, width, height] of [['iphone-se',320,568],['iphone-island',393,
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.waitForTimeout(900);
     await page.screenshot({path:testInfo.outputPath(name+'-start.png'),fullPage:true});
+    await page.locator('#choose-topic').tap();
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({path:testInfo.outputPath(name+'-topics.png'),fullPage:true});
     await page.locator('[data-topic="o-czy-u"]').tap();
     await page.locator('#speak-button').tap();
     await expect.poll(()=>page.locator('#word-audio').evaluate(a=>a.readyState)).toBeGreaterThanOrEqual(2);
@@ -108,6 +115,7 @@ test('WWW zachowuje wygląd, formularz, grę i lokalne wyniki', async ({ browse
   await expect(page.locator('[data-topic]')).toHaveCount(12);
   await expect(page.locator('#ios-haptics')).toHaveCount(0);
   await page.locator('#sound-effects').tap();
+  await page.locator('#choose-topic').tap();
   await page.locator('[data-topic="o-czy-u"]').tap();
   for(let i=0;i<12;i++){await answer(page);await next(page);}
   await expect(page.locator('#player-form')).toBeVisible();
@@ -122,6 +130,7 @@ test('nauka, miks i pary: lokalne zasoby, pełne rundy i powtórka błędów',
   const h = await nativeHarness(browser); const {page}=h;
   await page.locator('#sound-effects').tap();
   await expect(page.locator('#sound-effects')).not.toBeChecked();
+  await page.locator('#choose-topic').tap();
   for (const [mode, topic] of [['learn','o-czy-u'],['game','miks'],['game','pary']]) {
     await page.locator(`input[value="${mode}"]`).locator('..').tap();
     await page.locator(`[data-topic="${topic}"]`).tap();

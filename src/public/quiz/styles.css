@@ -1005,7 +1005,7 @@ button { font: inherit; font-weight: 700; }
   --bevel: 6px;
   --face-top: 21px;
   --face-bottom: 3px;
-  --label-start: 8px;
+  --label-start: 10px;
   --topic-height: 68px;
   min-height: var(--topic-height);
   container-type: inline-size;
@@ -1024,9 +1024,9 @@ button { font: inherit; font-weight: 700; }
 
 .topic-art {
   position: absolute;
-  inset-block-start: var(--art-top, -9px);
-  inset-inline-start: var(--art-position, 34%);
-  width: clamp(39px, 36cqi, 74px);
+  inset-block-start: -8px;
+  inset-inline-start: 50%;
+  width: clamp(34px, 25cqi, 46px);
   height: auto;
   transform: translateX(-50%) rotate(var(--art-turn, -7deg));
   filter: drop-shadow(0 2px 1px #21143645);
@@ -1035,7 +1035,7 @@ button { font: inherit; font-weight: 700; }
 
 .topic-connector {
   position: absolute;
-  top: calc(50% + (var(--face-top) - var(--face-bottom)) / 2);
+  top: calc(50% + var(--face-top) * .75);
   left: 50%;
   color: #463458;
   font-size: .8125rem;
@@ -1085,36 +1085,34 @@ button { font: inherit; font-weight: 700; }
   padding-inline: .13em;
   font-size: clamp(.875rem, 11.6cqi, 1.7rem);
 }
-.topic-with-three-options .topic-art { width: clamp(37px, 32cqi, 61px); }
 .topic-comma { align-self: end; padding-bottom: .15em; font-size: .6875rem; }
 
-.topic-choice[data-topic="n-czy-ni"] { --art-position: 33%; }
 .topic-choice[data-topic="c-czy-ci"] {
-  --face: #90e2f2; --edge: #479db8; --stamp: #caf4fb; --art-position: 72%; --art-turn: 9deg;
+  --face: #90e2f2; --edge: #479db8; --stamp: #caf4fb; --art-turn: 9deg;
 }
 .topic-choice[data-topic="s-czy-si"] {
   --face: #f9accd; --edge: #b86193; --stamp: #ffd9eb; --art-turn: -9deg;
 }
 .topic-choice[data-topic="z-czy-zi"] {
-  --face: #d7bcfb; --edge: #9673c8; --stamp: #eee1ff; --art-position: 67%; --art-turn: 11deg;
+  --face: #d7bcfb; --edge: #9673c8; --stamp: #eee1ff; --art-turn: 11deg;
 }
 .topic-choice[data-topic="dz-czy-dzi"] {
-  --face: #8be6d6; --edge: #3d9d90; --stamp: #c5f5e9; --art-position: 34%; --art-top: -6px;
+  --face: #8be6d6; --edge: #3d9d90; --stamp: #c5f5e9;
 }
 .topic-choice[data-topic="o-czy-u"] {
-  --face: #ffbb9e; --edge: #bd7363; --stamp: #ffe3d4; --art-position: 72%; --art-turn: 8deg;
+  --face: #ffbb9e; --edge: #bd7363; --stamp: #ffe3d4; --art-turn: 8deg;
 }
 .topic-choice[data-topic="z-dot-czy-rz"] {
-  --face: #b7caff; --edge: #6e80bd; --stamp: #dee7ff; --art-position: 31%;
+  --face: #b7caff; --edge: #6e80bd; --stamp: #dee7ff;
 }
 .topic-choice[data-topic="h-czy-ch"] {
-  --face: #ffb3af; --edge: #c97180; --stamp: #ffdad5; --art-position: 71%; --art-turn: 9deg;
+  --face: #ffb3af; --edge: #c97180; --stamp: #ffdad5; --art-turn: 9deg;
 }
 .topic-choice[data-topic="a-nosowe"] {
-  --face: #ffdf97; --edge: #bc8e52; --stamp: #fff1cd; --art-position: 35%; --art-top: -7px;
+  --face: #ffdf97; --edge: #bc8e52; --stamp: #fff1cd;
 }
 .topic-choice[data-topic="e-nosowe"] {
-  --face: #e6bef0; --edge: #a773b3; --stamp: #f6e1fa; --art-position: 64%; --art-turn: 8deg; --art-top: -6px;
+  --face: #e6bef0; --edge: #a773b3; --stamp: #f6e1fa; --art-turn: 8deg;
 }
 
 .mix-choice,
@@ -1406,7 +1404,7 @@ p.result-topic { margin: 8px 0 0; color: var(--cover-muted); }
   .book-footer { justify-content: center; padding-top: 8px; text-align: center; }
   .book-footer nav { justify-content: center; }
 
-  .book-main:has(#start-screen:not([hidden])) {
+  .book-main:has(:is(#start-screen, #topics-screen):not([hidden])) {
     padding: 0 clamp(10px, 4vw, 16px);
   }
   #start-screen { padding-block: 6px 12px; }
@@ -1465,7 +1463,7 @@ p.result-topic { margin: 8px 0 0; color: var(--cover-muted); }
     padding: clamp(20px, 4vh, 42px) clamp(36px, 5vw, 72px) 25px;
   }
 
-  #start-screen { width: min(100%, 1152px); }
+  #topics-screen { width: min(100%, 1152px); }
   .topic-tiles {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: clamp(22px, 3.2vh, 30px) 22px;
@@ -1476,6 +1474,8 @@ p.result-topic { margin: 8px 0 0; color: var(--cover-muted); }
     --face-top: 29px;
     --label-start: 12px;
   }
+  .topic-art { width: clamp(45px, 24cqi, 62px); }
+  .topic-options { align-items: center; inset-block-start: 23px; }
   .topic-with-three-options { --label-start: 17px; }
   .topic-tiles :is(.mix-choice, .pair-choice) {
     --face-top: 12px;

@@ -58,11 +58,11 @@ export function licznik(send = wyslij) {
       document.addEventListener('visibilitychange', interrupt);
       send({ type: 'visit', ...source });
     },
-    runda(topic, mode, level, review, length) {
+    runda(topic, mode, level, review, length, resuming = false) {
       // Powtórka dziedziczy poziom rundy, w której wystąpiła pomyłka.
-      const tier = review ? round?.level : level;
+      const tier = review ? level ?? round?.level : level;
       round = { topic, mode, level: tier ?? 0, review, length };
-      send({ type: 'start', ...round });
+      if (!resuming) send({ type: 'start', ...round });
     },
     pytanie(q) {
       question = q;
