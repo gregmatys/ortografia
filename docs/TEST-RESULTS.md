@@ -6,7 +6,7 @@
 | --- | --- |
 | Produkcyjny build WWW | Przeszedł; 354 zadania |
 | Pakiet offline iOS i `cap sync ios` | Przeszły; lokalny pakiet bez zdalnego `server.url` |
-| Testy istniejącej gry/panelu PHP | 11/11 przeszło |
+| Testy istniejącej gry i panelu PHP | 12/12 przeszło po dodaniu przypadku „król” i „królik” |
 | Testy magazynu, zasobów i zgodności | 5/5 przeszło |
 | Testy WebKit | 9/9 przeszło w końcowym przebiegu (28,5 s); interakcje dotykowe |
 | Układ | 320×568, 393×852, 852×393, 768×1024, 1024×768; brak poziomego przepełnienia |
@@ -30,6 +30,8 @@ W [pierwszym przebiegu dla 388e45d](https://github.com/gregmatys/ortografia/act
 [Aktualne testy dla main](https://github.com/gregmatys/ortografia/actions/workflows/validate.yml?query=branch%3Amain) sprawdzają zapis historii powitań w Preferences oraz jej odczyt przez grę po ponownej instalacji tego samego buildu bez usuwania danych. Zrzuty z obu uruchomień i wynik dla każdego symulatora są przechowywane przez siedem dni w `native-simulator-screenshots`. Test dotyczy wspólnej warstwy zapisu. Nie sprawdza przeniesienia ukończonej rundy między różnymi wersjami aplikacji.
 
 Kontrola kontrastu środkowej części ekranu odrzuciła pusty zrzut z pierwszego przebiegu i zaakceptowała pięć prawidłowych ekranów z WebKit. Układ i czytelność wymagają osobnej oceny wizualnej.
+
+[Test integracyjny WWW](https://github.com/gregmatys/ortografia/actions/runs/49609015694/job/152772872108) wykazał błędne założenie o jednym wyniku dla losowo wybranego słowa. Wyszukiwarka obsługuje fragmenty wyrazów. Test sprawdza teraz pełną listę dopasowań, a osobny przypadek obejmuje zapytanie „KROL” dla słów „król”, „królik” i „ul”. Zachowanie panelu pozostało bez zmian.
 
 ## Do sprawdzenia na urządzeniu
 

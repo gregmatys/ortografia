@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import {root,sandbox,bank} from './cgi.mjs';
-import {suma} from '../admin/model.js';
+import {suma,szukaj,tabela} from '../admin/model.js';
 const {JSDOM} = createRequire(import.meta.url)('jsdom');
 
 function dom(file) {
@@ -20,6 +20,12 @@ function dom(file) {
     Object.defineProperty(globalThis,k,{value:w[k],configurable:true});
   return w;
 }
+test('panel wyszukuje fragment słowa niezależnie od wielkości liter i polskich znaków',()=>{
+  const rows=['król','królik','ul'].map(word=>({word,n:1}));
+  const found=tabela(rows,{query:'KROL',small:true,sort:'word',dir:1});
+  assert.deepEqual(found.map(r=>r.word),['król','królik']);
+});
+
 test('pełna runda z podpowiedzią, zapis lokalny, powtórka, przerwanie gry i odczyt raportu w panelu',async t=>{
   const {cgi,login,report}=sandbox(t);
   const win=dom('index.html');
@@ -86,9 +92,13 @@ test('pełna runda z podpowiedzią, zapis lokalny, powtórka, przerwanie gry i o
   assert.equal($('#detail').open,true);
   assert.match($('#details').textContent,/Mediana/);
   $('#detail').close();
-  $('#query').value=$('#rows .word').textContent;
+  // W tej samej losowej rundzie mogą pojawić się np. „król” i „królik”.
+  const words=all('#rows .word').map(button=>button.textContent);
+  const query=words[0];
+  $('#query').value=query;
   $('#query').dispatchEvent(new panel.Event('input'));
-  assert.equal(all('#rows tr').length,1);
+  assert.deepEqual(all('#rows .word').map(button=>button.textContent),
+    words.filter(word=>szukaj(word).includes(szukaj(query))));
   $('[data-tab="traffic"]').click();
   assert.equal(all('.chart button').length,30);
   $('#range').value='today';
