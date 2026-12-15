@@ -1,0 +1,50 @@
+name: WWW and iOS
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ortolama-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web-and-offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y php-cli php-cgi php-sqlite3
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run build && npm test && npm run build:ios && npm run test:mobile && npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+  ios-simulator:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: xcodebuild -version && npm run ios:build
+      - run: python3 scripts/simulator-smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-simulator-screenshots
+          path: test-results/native
+          retention-days: 7

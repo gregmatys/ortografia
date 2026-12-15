@@ -1,0 +1,16 @@
+{
+  "appId": "pl.ortolama.app",
+  "appName": "OrtoLama",
+  "webDir": "dist-ios",
+  "ios": {
+    "scheme": "App",
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": true,
+    "backgroundColor": "#655095",
+    "preferredContentMode": "mobile",
+    "webContentsDebuggingEnabled": false
+  },
+  "server": { "hostname": "localhost", "iosScheme": "capacitor" },
+  "plugins": { "CapacitorHttp": { "enabled": false }, "CapacitorCookies": { "enabled": false } }
+}

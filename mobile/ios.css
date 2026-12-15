@@ -1,0 +1,41 @@
+/* Tylko pakiet iOS. Arkusze WWW pozostają bez zmian. */
+html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+body { min-width: 0; overflow-x: hidden; overscroll-behavior-y: none; }
+.book-header {
+  padding-top: calc(10px + env(safe-area-inset-top));
+  padding-left: max(13px, env(safe-area-inset-left));
+  padding-right: max(13px, env(safe-area-inset-right));
+}
+.book-main {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+.book-footer {
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+button, a, label { touch-action: manipulation; -webkit-touch-callout: none; }
+input { font-size: max(16px, 1em); -webkit-user-select: text; user-select: text; }
+#player-profile, #player-form { display: none !important; }
+.ios-haptics { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+.ios-haptics input { width: 20px; height: 20px; accent-color: var(--mint); }
+.ios-link { padding: 8px; border: 0; min-height: 44px; background: none; color: inherit; text-decoration: underline; }
+.ios-overlay {
+  position: fixed; inset: 0; z-index: 99; display: flex; align-items: center; justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: #302047ee; overflow-y: auto;
+}
+.ios-card { background: var(--cover); border: 1px solid var(--divider); border-radius: 20px; padding: 24px; max-width: 600px; margin: auto; }
+.ios-card p { margin: 14px 0; }
+.ios-card button { margin-top: 16px; }
+#ios-storage-error { position: fixed; bottom: env(safe-area-inset-bottom); left: 8px; right: 8px; z-index: 110; background: var(--paper); color: var(--ink); padding: 14px; border: 2px solid var(--wrong); border-radius: 10px; }
+#ios-storage-error button { margin-left: 12px; min-height: 44px; }
+/* Na niskim ekranie przewijanie jest celowe: żadna odpowiedź nie znika. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .is-playing .book-header { position: static; }
+  .question-illustration { width: 110px; }
+  .writing-lines { min-height: 75px; }
+  .book-main { padding-top: 10px; padding-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .ios-overlay { scroll-behavior: auto; } }
