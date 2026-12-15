@@ -1,5 +1,6 @@
 """Sprawdź start gry i trwałość zapisu na symulatorach iPhone’a i iPada."""
 import json
+import os
 import plistlib
 import subprocess
 import time
@@ -37,14 +38,15 @@ def check_screen(udid, screenshot):
 
 
 def launch(udid, screenshot, previous=None):
-    print(f'{screenshot.stem} — instalacja i start', flush=True)
-    simctl('install', udid, APP)
+    print(f'{screenshot.stem} — instalacja', flush=True)
+    simctl('install', udid, APP, timeout=300)
     container = Path(simctl('get_app_container', udid, BUNDLE, 'data'))
     prefs = container / 'Library' / 'Preferences' / f'{BUNDLE}.plist'
     before = read_history(prefs)
     if previous is not None and before != previous:
         raise RuntimeError('Historia powitań zniknęła po ponownej instalacji.')
-    simctl('launch', udid, BUNDLE)
+    print(f'{screenshot.stem} — start gry', flush=True)
+    simctl('launch', udid, BUNDLE, timeout=180)
     # Gra dopisuje powitanie dopiero po odczytaniu Preferences przez most Capacitor.
     # UserDefaults zapisuje plik asynchronicznie. Nie umieszczaj treści w logach.
     deadline = time.monotonic() + 120
@@ -69,6 +71,9 @@ def launch(udid, screenshot, previous=None):
 def main():
     devices = json.loads(simctl('list', 'devices', 'available', '--json'))['devices']
     choices = [(runtime, d) for runtime, entries in devices.items() if 'iOS' in runtime for d in entries]
+    preferred = os.getenv('PREFERRED_IOS_RUNTIME', '')
+    choices.sort(key=lambda row: (not row[0].endswith(preferred),
+                                  row[1]['name'] not in ('iPhone 16', 'iPad (10th generation)')))
     OUTPUT.mkdir(parents=True, exist_ok=True)
     results = []
     for family in ('iPhone', 'iPad'):
