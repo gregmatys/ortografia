@@ -2,6 +2,8 @@ Options -Indexes
 DirectoryIndex index.html index.php
 <IfModule mod_rewrite.c>
 RewriteEngine On
+RewriteRule (^|/)\.git(?:/|$) - [F,NC,L]
+
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
 RewriteCond %{HTTP_HOST} ^(www\.)?ortolama\.pl$ [NC]
