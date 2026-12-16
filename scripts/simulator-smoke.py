@@ -37,6 +37,32 @@ def check_screen(udid, screenshot):
     raise RuntimeError('Ekran gry pozostał pusty po uruchomieniu.')
 
 
+def start_game(udid, prefs, before):
+    try:
+        simctl('launch', udid, BUNDLE, timeout=180)
+    except subprocess.TimeoutExpired:
+        # simctl może nie zwrócić PID, choć gra już działa. Nie przerywaj
+        # działającej sesji ani nie zmieniaj punktu odniesienia dla Preferences.
+        if read_history(prefs) != before:
+            print('Brak odpowiedzi simctl, gra zmieniła zapis. Sprawdzam wynik.', flush=True)
+            return
+        print('Brak odpowiedzi simctl i nowego zapisu. Ponawiam start jeden raz.', flush=True)
+        simctl('launch', udid, BUNDLE, timeout=180)
+
+
+def diagnose_failure(udid, screenshot):
+    # Niedostępny symulator nie może przesłonić pierwotnego błędu testu.
+    if not screenshot.exists():
+        try:
+            simctl('io', udid, 'screenshot', str(screenshot), timeout=30)
+        except subprocess.SubprocessError as error:
+            print(f'Nie udało się zapisać zrzutu ekranu ({type(error).__name__}).', flush=True)
+    try:
+        simctl('terminate', udid, BUNDLE, timeout=30)
+    except subprocess.SubprocessError:
+        pass
+
+
 def launch(udid, screenshot, previous=None):
     print(f'{screenshot.stem} — instalacja', flush=True)
     simctl('install', udid, APP, timeout=300)
@@ -46,26 +72,26 @@ def launch(udid, screenshot, previous=None):
     if previous is not None and before != previous:
         raise RuntimeError('Historia powitań zniknęła po ponownej instalacji.')
     print(f'{screenshot.stem} — start gry', flush=True)
-    simctl('launch', udid, BUNDLE, timeout=180)
-    # Gra dopisuje powitanie dopiero po odczytaniu Preferences przez most Capacitor.
-    # UserDefaults zapisuje plik asynchronicznie. Nie umieszczaj treści w logach.
-    deadline = time.monotonic() + 120
     try:
+        start_game(udid, prefs, before)
+        # Gra dopisuje powitanie dopiero po odczytaniu Preferences przez most Capacitor.
+        # UserDefaults zapisuje plik asynchronicznie. Nie umieszczaj treści w logach.
+        deadline = time.monotonic() + 120
         while time.monotonic() < deadline:
             history = read_history(prefs)
             if history and history != before:
                 if history[:-1] != before[-3:]:
                     raise RuntimeError('Gra nie odtworzyła historii z poprzedniego uruchomienia.')
                 check_screen(udid, screenshot)
-                return history
+                break
             time.sleep(1)
-        raise RuntimeError('Gra nie zapisała nowego powitania w Preferences.')
+        else:
+            raise RuntimeError('Gra nie zapisała nowego powitania w Preferences.')
     except Exception:
-        if not screenshot.exists():
-            simctl('io', udid, 'screenshot', str(screenshot))
+        diagnose_failure(udid, screenshot)
         raise
-    finally:
-        simctl('terminate', udid, BUNDLE)
+    simctl('terminate', udid, BUNDLE)
+    return history
 
 
 def main():
