@@ -1,0 +1,3 @@
+<FilesMatch "^(?!pomiar\.php$)">
+Require all denied
+</FilesMatch>

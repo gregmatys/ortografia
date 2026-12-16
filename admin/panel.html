@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Statystyki · OrtoLama</title>
+  <link rel="icon" href="/quiz/favicon.svg"><link rel="stylesheet" href="/admin/panel.css">
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand"><span class="lama"></span>OrtoLama</div>
+    <nav aria-label="Statystyki">
+      <button data-tab="words" aria-current="page">Trudność słów</button>
+      <button data-tab="traffic">Ruch i rundy</button>
+      <button data-tab="sources">Źródła wejść</button>
+    </nav>
+    <form action="/admin/" method="post" class="logout">
+      <input type="hidden" name="csrf" value="%%CSRF%%">
+      <button name="logout" value="1" title="Wyloguj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>Wyloguj</button>
+    </form>
+  </div></header>
+  <main class="wrap">
+    <div id="preview" hidden>Podgląd z przykładowymi danymi</div>
+    <div class="heading"><div><h1>Trudność słów</h1><p id="span"></p></div>
+      <div class="controls">
+        <select id="range" aria-label="Okres">
+          <option value="today">Dzisiaj</option><option value="yesterday">Wczoraj</option>
+          <option value="7">Ostatnie 7 dni</option><option value="30" selected>Ostatnie 30 dni</option>
+          <option value="90">Ostatnie 90 dni</option>
+        </select>
+        <button id="refresh" title="Odśwież" aria-label="Odśwież"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 14.6 1M19 16a8 8 0 0 1-14.6-1"/></svg></button>
+      </div>
+    </div>
+    <p id="status" role="status">Pobieranie statystyk…</p>
+    <div id="content" hidden>
+      <div id="filters">
+        <select id="topic" aria-label="Zagadnienie"><option value="">Wszystkie zagadnienia</option></select>
+        <select id="mode" aria-label="Tryb"><option value="game">Gra</option><option value="learn">Nauka</option><option value="timed">Na czas</option><option value="">Wszystkie tryby</option></select>
+        <select id="level" aria-label="Poziom"><option value="">Wszystkie poziomy</option><option value="1">Poziom 1</option><option value="2">Poziom 2</option><option value="3">Poziom 3</option><option value="0">Bez poziomu</option></select>
+      </div>
+      <section id="metrics" aria-label="Podsumowanie"></section>
+      <section class="sheet" id="words">
+        <div class="tools">
+          <div><h2 id="table-title">Ranking zadań</h2><p id="matches" aria-live="polite"></p></div>
+          <label class="check"><input type="checkbox" id="small"> Pokaż też poniżej 100 prób</label>
+          <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
+            <input id="query" type="search" aria-label="Szukaj słowa" placeholder="Szukaj słowa">
+          </label>
+          <button class="outline" id="csv">Pobierz CSV</button>
+        </div>
+        <div class="scroll"><table class="ranking" aria-labelledby="table-title">
+          <thead><tr>
+            <th><button data-sort="word">Zadanie</button></th>
+            <th><button data-sort="n">Próby</button></th>
+            <th><button data-sort="errors">Błędy</button></th>
+            <th><button data-sort="rate">Trudność</button></th>
+            <th>Typowy błąd</th>
+            <th><button data-sort="median">Mediana</button></th>
+            <th><button data-sort="help">Z pomocą</button></th>
+            <th><button data-sort="repeat">Po powtórce</button></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div id="empty" hidden><h3></h3><p></p><button class="outline" id="reset">Wyczyść filtry</button></div>
+        <div class="pager" id="pager"><span id="position"></span><button id="prev" class="outline">Poprzednia</button><button id="next" class="outline">Następna</button></div>
+      </section>
+      <div id="traffic" hidden></div>
+      <div id="sources" hidden></div>
+      <p class="note" id="note"></p>
+    </div>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <form method="dialog"><button class="close" aria-label="Zamknij"><svg viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button></form>
+    <div id="details"></div>
+  </dialog>
+  <script type="module" src="/admin/panel.js"></script>
+</body></html>

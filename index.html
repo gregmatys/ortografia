@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#4a366d" />
+    <meta name="description" content="Quiz ortograficzny dla dzieci. Posłuchaj słowa i uzupełnij brakujące litery." />
+    <title>OrtoLama</title>
+    <link rel="manifest" href="/quiz/manifest.webmanifest" />
+    <link rel="icon" href="/quiz/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/quiz/typefaces/Fredoka-Polski.woff2?v=ogonek-a" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/quiz/styles.css?v=poziomy" />
+    <link rel="stylesheet" href="/quiz/kropka.css?v=reakcje" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app">Przejdź do quizu</a>
+    <div class="page-shell">
+      <header class="book-header">
+        <a id="home-link" class="brand" href="/" aria-label="OrtoLama, wybierz temat">
+          <span class="letter-stack" aria-hidden="true"><span>ó</span><span>ś</span><span>ż</span></span>
+          <span class="brand-name">OrtoLama</span>
+        </a>
+        <div class="header-actions">
+          <div class="header-quiz-controls">
+            <span class="coin-balance" role="status" aria-atomic="true">
+              <span class="sr-only">Saldo w grze</span>
+              <span id="coin-target" class="coin-icon" aria-hidden="true"></span><span id="coin-count">0</span>
+            </span>
+            <label class="sound-effects-toggle" title="Efekty dźwiękowe i automatyczne komentarze Kropki">
+              <input id="sound-effects" type="checkbox" role="switch" aria-label="Efekty dźwiękowe i automatyczne komentarze Kropki" checked />
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M3.4 8.6h3.8l4.6-3.8a1 1 0 0 1 1.6.8v12.8a1 1 0 0 1-1.6.8l-4.6-3.8H3.4a1.1 1.1 0 0 1-1.1-1.1V9.7a1.1 1.1 0 0 1 1.1-1.1Z" fill="currentColor" />
+                <path class="speaker-waves" d="M16.4 8.4a5 5 0 0 1 0 7.2M19 5.5a9.1 9.1 0 0 1 0 13" />
+                <path class="speaker-mute" d="m16.5 9.5 5 5m0-5-5 5" />
+              </svg>
+            </label>
+          </div>
+          <button id="my-progress-button" class="header-icon-button" type="button" aria-label="Moje postępy" title="Moje postępy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M3.5 20h17" />
+              <rect x="5" y="12.5" width="3" height="7.5" rx=".8" />
+              <rect x="10.5" y="8.5" width="3" height="11.5" rx=".8" />
+              <rect x="16" y="4.5" width="3" height="15.5" rx=".8" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="app" class="book-main" tabindex="-1">
+        <section id="start-screen" class="other-view" aria-labelledby="start-title">
+          <h1 id="start-title" class="view-title kropka-welcome" tabindex="-1" data-enter>
+            <span class="kropka" aria-hidden="true"></span>
+            <span class="kropka-bubble">W co dziś gramy?</span>
+          </h1>
+          <fieldset id="play-modes" class="play-modes" data-enter>
+            <legend class="sr-only">Tryb rundy</legend>
+            <label data-enter>
+              <input class="sr-only" type="radio" name="quiz-mode" value="learn" />
+              <span>
+                <svg class="mode-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M12 6.5C9.6 4.7 6.8 4.5 3.5 5.2v13c3.3-.7 6.1-.4 8.5 1.4 2.4-1.8 5.2-2.1 8.5-1.4v-13c-3.3-.7-6.1-.5-8.5 1.3Zm0 0v13.1M6.5 9.5c1.1-.1 2.1.1 3 .6m-3 3c1.1-.1 2.1.1 3 .6" />
+                </svg>
+                Nauka
+              </span>
+            </label>
+            <label data-enter>
+              <input class="sr-only" type="radio" name="quiz-mode" value="game" checked />
+              <span>
+                <svg class="mode-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M7.5 7h9a4 4 0 0 1 3.8 3.2l1.2 5.5a2.1 2.1 0 0 1-3.5 2l-2.4-2.2H8.4L6 17.7a2.1 2.1 0 0 1-3.5-2l1.2-5.5A4 4 0 0 1 7.5 7Zm0 2.8v4m-2-2h4" />
+                  <path d="M15.5 11.8h.1m2.5-1.9h.1" stroke-width="2.4" />
+                </svg>
+                Gra
+              </span>
+            </label>
+            <label data-enter>
+              <input class="sr-only" type="radio" name="quiz-mode" value="timed" />
+              <span>
+                <svg class="mode-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="14" r="7.5" />
+                  <path d="M9.5 2.5h5m-2.5 0v4m5.4 2.2 1.8-1.8M12 10v4l2.4 1.4" />
+                </svg>
+                Na czas
+              </span>
+            </label>
+          </fieldset>
+          <div id="player-profile" class="player-profile" data-enter hidden>
+            <span>Grasz jako</span>
+            <button id="edit-player-button" class="player-name-button" type="button" aria-labelledby="player-display-name edit-player-label" aria-controls="player-form" aria-expanded="false">
+              <strong id="player-display-name"></strong>
+              <span id="edit-player-label" class="edit-player-label">Zmień imię</span>
+            </button>
+          </div>
+          <div id="start-player-slot" class="player-slot"></div>
+          <div id="topic-list" class="topic-tiles" role="group" aria-label="Wybierz temat"></div>
+          <noscript>Włącz JavaScript w przeglądarce, aby zagrać.</noscript>
+        </section>
+
+        <section id="quiz-screen" class="practice" aria-label="Pytanie" hidden>
+          <div class="round-head">
+            <a id="quiz-back" href="/" class="soft-button" data-enter><span class="back-mark" aria-hidden="true"></span>Tematy</a>
+            <strong id="quiz-topic" class="topic-tag" data-enter></strong>
+          </div>
+          <div class="round-progress">
+            <span id="quiz-level" class="round-level" data-enter hidden></span>
+            <progress id="quiz-progress" class="round-meter" aria-label="Postęp rundy" value="0" max="1" data-enter></progress>
+            <span id="round-timer" class="round-timer" role="timer" aria-label="Czas rundy" data-enter hidden>0:00</span>
+            <span class="combo" id="combo" data-active="false" aria-live="polite" aria-atomic="true" data-enter>
+              <span class="sr-only">Kombo</span>
+              <svg class="combo-bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                <path d="M13.5 2.7a.8.8 0 0 1 1.4.65l-1.05 6.05h4.3a.8.8 0 0 1 .62 1.31L10.5 21.3a.8.8 0 0 1-1.4-.65l1.05-6.05h-4.3a.8.8 0 0 1-.62-1.31Z" />
+              </svg>
+              <strong>×<span id="combo-count">0</span></strong>
+            </span>
+          </div>
+
+          <div id="spelling-question" class="leaf" data-enter>
+            <div class="binding" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="leaf-label">
+              <p id="word-prompt" class="word-prompt" data-enter>Uzupełnij słowo</p>
+              <button id="speak-button" class="key key-blue listen" type="button" aria-label="Powtórz słowo" data-enter>
+                <img class="speaker" src="/quiz/replay-speaker.svg" width="24" height="24" alt="" />Powtórz
+              </button>
+            </div>
+            <p id="question-context" class="question-context" data-enter="question" hidden></p>
+            <div id="question-illustration" class="question-illustration" aria-hidden="true" data-enter="question"></div>
+            <div class="writing-lines" data-enter="question">
+              <h2 id="question-heading" class="word" tabindex="-1" aria-live="polite" aria-describedby="word-prompt"><span id="word-before"></span><span id="word-blank" class="word-gap" role="img" aria-label="Luka"></span><span id="word-after"></span></h2>
+            </div>
+          </div>
+
+          <section id="pair-exercise" class="pair-exercise" aria-labelledby="pair-question" hidden>
+            <h2 id="pair-question" tabindex="-1" aria-live="polite" data-enter="question"></h2>
+            <button id="replay-pair" class="key key-blue listen" type="button" aria-label="Powtórz oba słowa" title="Powtórz oba słowa" data-enter>
+              <img class="speaker" src="/quiz/replay-speaker.svg" width="24" height="24" alt="" />
+            </button>
+            <div id="pair-choices" class="pair-choices" role="group" aria-label="Wybierz obrazek"></div>
+          </section>
+
+          <div id="answer-grid" class="choice-row" role="group" aria-label="Wybierz brakującą pisownię"></div>
+          <div class="reaction">
+            <button type="button" class="kropka-tip" id="kropka-tip" aria-expanded="false" aria-controls="kropka-text" hidden>
+              <span class="kropka kropka-face" aria-hidden="true"></span>
+              <span class="kropka-bubble">
+                <span class="kropka-label">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path fill="var(--lemon)" d="M9 16c0-2-3.5-3-3.5-7.5a6.5 6.5 0 0 1 13 0C18.5 13 15 14 15 16Z" />
+                    <path d="M10 19h4m-3 3h2" />
+                  </svg>
+                  Podpowiedź
+                </span>
+                <span id="kropka-text"></span>
+              </span>
+            </button>
+            <div id="feedback" class="reaction-note" hidden>
+              <span id="feedback-face" class="kropka kropka-face" aria-hidden="true"></span>
+              <div role="status" aria-atomic="true">
+                <strong id="feedback-title"></strong>
+                <p id="feedback-explanation" hidden><span id="feedback-text"></span></p>
+              </div>
+              <button id="feedback-next" type="button" hidden>Dalej</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="result-screen" class="other-view" aria-labelledby="result-title" hidden>
+          <h2 id="result-title" class="view-title" tabindex="-1" data-enter>Runda za Tobą!</h2>
+          <p id="result-topic" class="result-topic" data-enter></p>
+          <div class="round-result" role="status">
+            <strong id="final-score" class="result-score" data-enter></strong>
+            <span id="result-label" data-enter></span>
+            <span id="result-time" class="round-timer" data-enter hidden></span>
+            <span id="round-coins" class="coin-balance round-coins" data-enter hidden>
+              <span class="coin-icon" aria-hidden="true"></span><span id="round-coin-count"></span>
+            </span>
+          </div>
+          <p id="result-level" class="result-level" role="status" data-enter hidden></p>
+          <div class="kropka-summary" data-enter>
+            <span id="kropka-result" class="kropka" aria-hidden="true"></span>
+            <div class="result-comment">
+              <div>
+                <p data-enter><strong>Kropka</strong> <span id="result-message"></span></p>
+                <p id="result-hint" data-enter hidden></p>
+              </div>
+              <button id="replay-summary" class="key key-blue listen" type="button" aria-label="Odsłuchaj komentarz Kropki" title="Odsłuchaj komentarz Kropki" data-enter>
+                <img class="speaker" src="/quiz/replay-speaker.svg" width="24" height="24" alt="" />
+              </button>
+            </div>
+          </div>
+          <p id="new-record" class="new-record" data-enter hidden>Nowy rekord!</p>
+          <p id="result-save-status" class="result-save-status" role="status" data-enter hidden></p>
+          <button id="retry-save-button" class="soft-button" type="button" hidden>Spróbuj zapisać ponownie</button>
+
+          <div id="result-player-slot" class="player-slot">
+            <form id="player-form" class="player-setup" data-enter hidden>
+              <label for="player-name" data-enter>Wpisz swoje imię</label>
+              <input id="player-name" name="given-name" type="text" autocomplete="given-name" maxlength="32" aria-describedby="player-error" data-enter />
+              <span id="edit-player-hint" data-enter hidden>Imię będzie zapamiętane w tej sesji.</span>
+              <span id="player-error" class="form-error" role="alert" hidden>Wpisz swoje imię.</span>
+              <div class="player-form-actions">
+                <button id="save-player-button" class="key" type="submit" data-enter>Zapisz wynik</button>
+                <button id="cancel-player-button" class="soft-button" type="button" data-enter hidden>Anuluj</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="result-actions">
+            <button id="play-again-button" class="key" type="button" data-enter>Zagraj ponownie</button>
+            <a id="choose-topic-link" class="key key-blue" href="/" data-enter>Zmień temat</a>
+            <button id="retry-mistakes-button" class="key key-mint" type="button" data-enter hidden>Poćwicz błędy</button>
+          </div>
+        </section>
+
+        <section id="my-progress-screen" class="other-view" aria-labelledby="my-progress-title" hidden>
+          <h2 id="my-progress-title" class="view-title" tabindex="-1" data-enter>Moje postępy</h2>
+          <p class="my-progress-player" data-enter><strong id="my-progress-name" hidden></strong><span>Wyniki z tej przeglądarki</span></p>
+          <p class="coin-rule" data-enter>W trybie Gra każda poprawna odpowiedź daje jedną monetę.</p>
+          <p id="my-progress-empty" data-enter>Zapisz wynik po rundzie, aby zobaczyć go tutaj.</p>
+          <div id="my-progress-results" class="my-progress-results" hidden>
+            <div id="my-progress-levels" data-enter hidden>
+              <h3>Poziomy trudności</h3>
+              <ul id="my-progress-level-list" class="progress-list"></ul>
+            </div>
+            <div id="my-progress-records" data-enter>
+              <h3>Rekordy</h3>
+              <ul id="my-progress-topics" class="progress-list"></ul>
+            </div>
+            <div data-enter>
+              <h3>Ostatnie rundy</h3>
+              <ul id="my-progress-rounds" class="progress-list"></ul>
+            </div>
+          </div>
+          <button id="my-progress-back" class="key" type="button" data-enter>Wybierz temat</button>
+        </section>
+      </main>
+    </div>
+
+    <footer class="book-footer">
+      <p>© 2026 Grzegorz Matyszewski. Quiz powstał z udziałem GPT.</p>
+      <nav aria-label="Linki w stopce">
+        <a href="https://elevenlabs.io/">Nagrania Pawła i Magdaleny z ElevenLabs</a>
+        <a href="/prywatnosc.html">Prywatność</a>
+      </nav>
+    </footer>
+
+    <div id="answer-effects" class="answer-effects" aria-hidden="true"></div>
+    <audio id="word-audio" preload="auto" aria-hidden="true"></audio>
+    <audio id="correct-audio" src="/quiz/sounds/correct.mp3" preload="auto" aria-hidden="true"></audio>
+    <audio id="wrong-audio" src="/quiz/sounds/wrong.mp3" preload="auto" aria-hidden="true"></audio>
+    <audio id="question-audio" src="/quiz/sounds/question.mp3" preload="auto" aria-hidden="true"></audio>
+    <audio id="summary-audio" preload="none" aria-hidden="true"></audio>
+    <script src="/quiz/app.js?v=8ffbeaa27644" type="module"></script>
+  </body>
+</html>

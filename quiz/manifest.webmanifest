@@ -1,0 +1,19 @@
+{
+  "name": "OrtoLama",
+  "short_name": "OrtoLama",
+  "description": "Quiz ortograficzny dla dzieci.",
+  "lang": "pl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#4a366d",
+  "theme_color": "#4a366d",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
