@@ -1,0 +1,62 @@
+name: Deploy OrtoLama to OVH
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ortolama-ovh-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: ovh-production
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Build WWW
+        run: |
+          npm run build
+          printf '{"source":"%s"}\n' "$GITHUB_SHA" > dist/deployment.json
+      - name: Install SFTP client
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends python3-paramiko
+      - name: Publish to OVH
+        env:
+          OVH_SFTP_HOST: ${{ vars.OVH_SFTP_HOST }}
+          OVH_SFTP_PORT: ${{ vars.OVH_SFTP_PORT }}
+          OVH_SFTP_HOST_KEY: ${{ vars.OVH_SFTP_HOST_KEY }}
+          OVH_SFTP_USER: ${{ vars.OVH_SFTP_USER }}
+          OVH_SFTP_PASSWORD: ${{ secrets.OVH_SFTP_PASSWORD }}
+        run: /usr/bin/python3 scripts/deploy-ovh.py
+      - name: Verify the public deployment
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 15 \
+            "https://ortolama.pl/?deploy=${GITHUB_SHA}" -o "$RUNNER_TEMP/ortolama-index.html"
+          cmp dist/index.html "$RUNNER_TEMP/ortolama-index.html"
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 15 \
+            "https://ortolama.pl/deployment.json?deploy=${GITHUB_SHA}" -o "$RUNNER_TEMP/ortolama-deployment.json"
+          cmp dist/deployment.json "$RUNNER_TEMP/ortolama-deployment.json"
+
+          for origin in http://ortolama.pl http://www.ortolama.pl https://www.ortolama.pl \
+            http://ortografia.edu.pl https://ortografia.edu.pl \
+            http://www.ortografia.edu.pl https://www.ortografia.edu.pl; do
+            probe="/prywatnosc.html?deploy=${GITHUB_SHA}"
+            result=$(curl --silent --show-error --retry 2 --retry-all-errors --max-time 15 \
+              --output /dev/null --write-out '%{http_code} %{redirect_url}' "${origin}${probe}")
+            if [[ "$result" != "301 https://ortolama.pl${probe}" ]]; then
+              echo "Nieoczekiwane przekierowanie dla $origin: $result"
+              exit 1
+            fi
+          done
