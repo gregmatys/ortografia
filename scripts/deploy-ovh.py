@@ -73,7 +73,8 @@ def matches(sftp, path, attributes, cached, size, digest):
         return cached.get('sha256') == digest
     # Przy pierwszym wdrożeniu lub po przerwaniu wysyłki porównaj istniejący plik.
     with sftp.open(path, 'rb') as remote:
-        remote.prefetch(size, max_concurrent_requests=16)
+        if size <= 1024 * 1024:
+            remote.prefetch(size)
         return sha256(remote) == digest
 
 
