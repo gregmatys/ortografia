@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { nativeHarness, localRoutes } from './harness.mjs';
 import { topics } from '../../src/public/quiz/quiz-topics.js';
+import { sandbox } from '../cgi.mjs';
 const bank = topics.flatMap(t=>t.questions);
 async function answer(page, correct = true) {
   const text = await page.locator('#word-before').textContent();
@@ -100,7 +101,7 @@ for (const [name, width, height] of [['iphone-se',320,568],['iphone-island',393,
   });
 }
 
-test('WWW zachowuje wygląd, formularz, grę i lokalne wyniki', async ({ browser }) => {
+test('WWW zaczyna grę od razu i zapisuje rundę gościa oraz pseudonim lokalnie', async ({ browser }) => {
   const context = await browser.newContext({viewport:{width:393,height:852},hasTouch:true});
   const external=[],missing=[],errors=[]; await localRoutes(context,'dist',external,missing);
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -110,12 +111,101 @@ test('WWW zachowuje wygląd, formularz, grę i lokalne wyniki', async ({ browse
   await page.locator('#sound-effects').tap();
   await page.locator('[data-topic="o-czy-u"]').tap();
   for(let i=0;i<12;i++){await answer(page);await next(page);}
-  await expect(page.locator('#player-form')).toBeVisible();
-  await page.locator('#player-name').fill('Test'); await page.locator('#save-player-button').tap();
+  await expect(page.locator('#player-form')).toBeHidden();
+  await expect(page.locator('#play-again-button')).toHaveText('Graj dalej');
+  await page.locator('#play-again-button').tap();
+  await expect(page.locator('#quiz-screen')).toBeVisible();
+  await page.locator('#quiz-back').tap();
   await page.locator('#my-progress-button').tap();
   await expect(page.locator('#my-progress-rounds li')).toHaveCount(1);
+  await page.locator('#edit-player-button').tap();
+  await page.locator('#player-name').fill('Test');
+  await page.locator('#save-player-button').tap();
+  await expect(page.locator('#my-progress-name')).toHaveText('Test');
+  await page.reload();
+  await page.locator('#my-progress-button').tap();
+  await expect(page.locator('#my-progress-rounds li')).toHaveCount(1);
+  await expect(page.locator('#my-progress-name')).toHaveText('Test');
   expect(errors).toEqual([]);expect(external).toEqual([]);expect(missing).toEqual([]);
   await context.close();
+});
+
+test('WWW: rodzic potwierdza zgodę i widzi rundę z innej przeglądarki', async ({ browser }) => {
+  const cleanups = [];
+  const server = sandbox({ after(callback) { cleanups.push(callback); } });
+  const contexts = [];
+  async function client() {
+    const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+    contexts.push(context);
+    await localRoutes(context, 'dist', [], []);
+    await context.route('**/api/*.php*', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const cookies = await context.cookies(url.href);
+      const data = request.method() === 'POST' ? request.postDataJSON() : undefined;
+      const response = server.cgi(url.pathname + url.search, data, {
+        HTTP_COOKIE: cookies.map(({ name, value }) => `${name}=${value}`).join('; '),
+      });
+      const output = {};
+      const contentType = response.headers.match(/^Content-Type: (.+)$/mi)?.[1].trim();
+      if (contentType) output['Content-Type'] = contentType;
+      // WebKit nie stosuje Set-Cookie z odpowiedzi podstawionej przez route.fulfill.
+      const setCookie = response.headers.match(/^Set-Cookie: ([^=]+)=([^;]*);[^\r\n]*\bpath=([^;\r\n]+)/mi);
+      if (setCookie) {
+        const [,name,value,path] = setCookie;
+        if (value) await context.addCookies([{ name, value, domain:url.hostname, path,
+          secure:true, httpOnly:true, sameSite:'Strict' }]);
+        else await context.clearCookies({ name });
+      }
+      await route.fulfill({ status: response.status, headers: output, body: response.body });
+    });
+    return context.newPage();
+  }
+  try {
+    const parent = await client();
+    const child = await client();
+    await parent.goto('https://ortolama.test/rodzic.html');
+    await parent.locator('#parent-email').fill('web-rodzic@example.test');
+    await parent.getByRole('button', { name: 'Wyślij kod logowania' }).tap();
+    await expect(parent.locator('#mail-code')).toBeVisible();
+    const mailCode = [...server.mail().matchAll(/(\d{8})\./g)].at(-1)?.[1];
+    expect(mailCode).toBeTruthy();
+    await parent.locator('#mail-code').fill(mailCode);
+    await parent.getByRole('button', { name: 'Zaloguj się' }).tap();
+    await parent.locator('#new-device summary').tap();
+    await parent.locator('#device-label').fill('Tablet testowy');
+    await parent.locator('#guardian').check();
+    await parent.locator('#consent').check();
+    await parent.getByRole('button', { name: 'Wygeneruj kod połączenia' }).tap();
+    const pairing = parent.locator('#pairing-value');
+    await expect(pairing).toHaveText(/^[0-9A-F]{5}-[0-9A-F]{5}$/);
+    await child.goto('https://ortolama.test/');
+    await child.locator('#sound-effects').tap();
+    await child.locator('#my-progress-button').tap();
+    await child.getByRole('link', { name: 'Dla rodzica' }).tap();
+    await child.locator('#link-player summary').tap();
+    await child.locator('#device-code').fill(await pairing.textContent());
+    await child.getByRole('button', { name: 'Połącz to urządzenie' }).tap();
+    await expect(child.locator('#device-linked')).toContainText('Tablet testowy');
+    await child.getByRole('link', { name: 'Wróć do gry' }).tap();
+    await child.locator('[data-topic="o-czy-u"]').tap();
+    for (let i=0;i<12;i++) { await answer(child,i!==0); await next(child); }
+    await expect(child.getByRole('button', { name: 'Graj dalej' })).toBeVisible();
+    await expect.poll(async () => {
+      await parent.reload();
+      await expect(parent.locator('#parent-dashboard')).toBeVisible();
+      return await parent.locator('.connected-device li').allTextContents();
+    }).toEqual([expect.stringContaining('11/12')]);
+    await expect(parent.locator('.connected-device li')).toContainText('Do powtórki');
+    await parent.getByRole('button', { name: 'Odłącz urządzenie' }).tap();
+    await parent.getByRole('button', { name: 'Odłącz i usuń historię online' }).tap();
+    await expect(parent.locator('.connected-device')).toHaveCount(0);
+    await child.locator('#my-progress-button').tap();
+    await expect(child.locator('#my-progress-rounds li')).toContainText('11/12');
+  } finally {
+    for (const context of contexts) await context.close();
+    cleanups.forEach(cleanup=>cleanup());
+  }
 });
 
 test('nauka, miks i pary: lokalne zasoby, pełne rundy i powtórka błędów', async ({ browser }) => {

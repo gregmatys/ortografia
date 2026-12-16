@@ -1,3 +1,3 @@
-<FilesMatch "^(?!pomiar\.php$)">
+<FilesMatch "^(?!(?:pomiar|rodzic|postepy-urzadzenia)\.php$)">
 Require all denied
 </FilesMatch>

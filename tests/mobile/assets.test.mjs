@@ -22,7 +22,7 @@ test('wszystkie słowa, ilustracje i obie kolejności par są w pakiecie offli
 });
 test('WWW nie zawiera natywnych plików, a iOS nie zawiera serwera i pomiarów', () => {
   for (const name of ['ios', 'node_modules', 'mobile', 'src', 'scripts', 'capacitor.config.json']) assert.ok(!existsSync('dist/'+name));
-  for (const name of ['api', 'admin', 'quiz/pomiar.js']) assert.ok(!existsSync('dist-ios/'+name));
+  for (const name of ['api', 'admin', 'family', 'rodzic.html', 'quiz/pomiar.js']) assert.ok(!existsSync('dist-ios/'+name));
   assert.deepEqual(JSON.parse(readFileSync('dist/build-info.json')),JSON.parse(readFileSync('dist-ios/build-info.json')));
   assert.ok(readFileSync('dist/index.html','utf8').includes('app.js?v='));
   assert.ok(!readFileSync('dist/index.html','utf8').includes('ios.css'));

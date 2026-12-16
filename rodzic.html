@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="same-origin">
+  <title>Dla rodzica · OrtoLama</title>
+  <link rel="icon" href="/quiz/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/admin/panel.css">
+  <link rel="stylesheet" href="/family/parent.css">
+  <script type="module" src="/family/parent.js"></script>
+</head>
+<body class="privacy parent">
+  <main>
+    <a href="/" class="parent-back">Wróć do gry</a>
+    <div class="brand"><span class="lama" aria-hidden="true"></span>OrtoLama</div>
+    <h1>Dla rodzica</h1>
+    <p>Połącz przeglądarkę dziecka, aby widzieć wyniki rund i słowa do powtórki na swoim telefonie.</p>
+    <p id="parent-status" role="status" aria-live="polite"></p>
+
+    <section id="parent-sign-in" hidden>
+      <h2>Zaloguj się</h2>
+      <form id="request-code" method="post">
+        <label for="parent-email">E-mail rodzica lub opiekuna</label>
+        <input id="parent-email" name="email" type="email" required maxlength="254" autocomplete="email">
+        <button class="parent-primary" type="submit">Wyślij kod logowania</button>
+      </form>
+      <form id="verify-code" method="post" hidden>
+        <label for="mail-code">Kod z e-maila</label>
+        <input id="mail-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required>
+        <button class="parent-primary" type="submit">Zaloguj się</button>
+        <button id="restart-login" class="parent-secondary" type="button">Wyślij nowy kod</button>
+      </form>
+    </section>
+
+    <section id="parent-dashboard" hidden>
+      <h2>Postępy online</h2>
+      <button id="refresh-parent" class="parent-secondary" type="button">Odśwież postępy</button>
+      <div id="linked-devices"></div>
+      <details id="new-device">
+        <summary>Włącz synchronizację na urządzeniu</summary>
+        <form id="create-pairing" method="post">
+          <label for="device-label">Nazwa urządzenia</label>
+          <input id="device-label" name="label" placeholder="np. Tablet" maxlength="30" autocomplete="off" required>
+          <p>Na koncie rodzica pojawią się wyniki rund ukończonych po połączeniu, zdobyte monety, poziomy oraz słowa z błędami. Wyniki są dostępne przez 90 dni. Możesz w każdej chwili odłączyć urządzenie i usunąć jego historię online. <a href="/prywatnosc.html">Jak przetwarzamy dane</a></p>
+          <label class="parent-check"><input id="guardian" type="checkbox" required>Jestem rodzicem lub opiekunem prawnym dziecka.</label>
+          <label class="parent-check"><input id="consent" type="checkbox" required>Wyrażam zgodę na przesyłanie i wyświetlanie tych wyników na moim koncie.</label>
+          <button class="parent-primary" type="submit">Wygeneruj kod połączenia</button>
+        </form>
+        <div id="pairing-code" hidden>
+          <p>Na urządzeniu dziecka otwórz „Moje postępy”, potem „Dla rodzica” i wpisz kod poniżej. Kod jest jednorazowy i ważny 10 minut.</p>
+          <output id="pairing-value"></output>
+        </div>
+      </details>
+      <button id="logout-parent" class="parent-secondary" type="button">Wyloguj się</button>
+    </section>
+
+    <details id="link-player">
+      <summary>Wpisz kod połączenia</summary>
+      <form id="pair-device" method="post">
+        <label for="device-code">Jednorazowy kod od rodzica</label>
+        <input id="device-code" name="code" type="text" autocapitalize="characters" maxlength="11" autocomplete="off" spellcheck="false" required>
+        <button class="parent-primary" type="submit">Połącz to urządzenie</button>
+      </form>
+      <p id="device-linked" hidden></p>
+    </details>
+
+    <dialog id="remove-device" aria-labelledby="remove-title">
+      <h2 id="remove-title">Odłączyć urządzenie?</h2>
+      <p>Historia tego urządzenia zniknie z konta rodzica. Wyniki w przeglądarce dziecka będą dalej dostępne.</p>
+      <form method="dialog" class="parent-buttons">
+        <button value="cancel" class="parent-secondary">Anuluj</button>
+        <button value="remove" class="parent-primary">Odłącz i usuń historię online</button>
+      </form>
+    </dialog>
+    <noscript><p>Włącz JavaScript, aby włączyć synchronizację.</p></noscript>
+    <a href="/prywatnosc.html">Prywatność</a>
+  </main>
+</body>
+</html>

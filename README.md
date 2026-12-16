@@ -24,6 +24,12 @@ Workflow `Deploy OrtoLama to OVH` buduje i publikuje WWW przez SFTP po pushu na 
 
 Do testów potrzebne są Node.js 24, PHP 8.3 CLI i CGI, PDO SQLite oraz zależność deweloperska jsdom. W katalogu z przygotowanym `dist/` wystarczy `npm install --ignore-scripts` oraz `npm test`. Ścieżki do obu programów PHP można ustawić przez `PHP` i `PHP_CGI`. Testy uruchamiają własne tymczasowe bazy. Polecenie `npm run demo` generuje demonstrację z danymi syntetycznymi w `demo/`. Podgląd nie jest częścią produkcji.
 
+### Dla rodzica
+
+Sekcja WWW pod `/rodzic.html` wysyła jednorazowe kody przez PHP `mail()`. Adres nadawcy domyślnie używa nazwy `powiadomienia` w domenie z ustawienia `origin`. Ustawienie `parent_mail_from` w prywatnej konfiguracji pozwala wskazać inny adres z tej samej domeny. Sprawdź dostarczenie kodu do rzeczywistej skrzynki po zmianie ustawień poczty hostingu.
+
+Synchronizacja wysyła podsumowania rund ukończonych po powiązaniu konkretnej przeglądarki. Dane są przypisane do zweryfikowanego konta rodzica i są niezależne od statystyk autora. Rodzic odłącza przeglądarkę oraz usuwa jej historię online w tym samym panelu.
+
 ## Jak odczytywać raport
 
 - Ranking rozdziela słowo, pozycję luki i zagadnienie. Pary słuchowe tworzą odrębne zadania. Zwykła próba to jedna odpowiedź poza rundą powtórkową. Dotyczy to także gry gościa i przerwanych rund. Brak identyfikatorów graczy oznacza, że kolejne zwykłe rundy tej samej osoby wchodzą do statystyk.

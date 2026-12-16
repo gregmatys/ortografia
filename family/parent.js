@@ -1,0 +1,201 @@
+import { familyRequest, linkedDevice, pairDevice } from "./progress-sync.js";
+
+const api = "/api/rodzic.php";
+const find = selector => document.querySelector(selector);
+const status = find("#parent-status");
+const login = find("#parent-sign-in");
+const emailForm = find("#request-code");
+const codeForm = find("#verify-code");
+const dashboard = find("#parent-dashboard");
+const pairCode = find("#pairing-code");
+const pairForm = find("#pair-device");
+const deviceStatus = find("#device-linked");
+const removeDialog = find("#remove-device");
+let challenge = "";
+let consentVersion;
+let pendingRemoval;
+
+const modes = { game: "Gra", learn: "Nauka", timed: "Na czas" };
+const date = new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium", timeStyle: "short" });
+
+function add(parent, tag, content) {
+  const node = document.createElement(tag);
+  if (content) node.textContent = content;
+  parent.append(node);
+  return node;
+}
+
+async function act(button, action, errors = {}) {
+  button.disabled = true;
+  status.textContent = "";
+  try { await action(); }
+  catch (error) {
+    if (error.status === 401) {
+      dashboard.hidden = true;
+      login.hidden = false;
+    }
+    status.textContent = errors[error.status] ?? (
+      error.status === 429 ? "Za dużo prób. Odczekaj kilka minut i spróbuj ponownie." :
+      error.status === 401 ? "Zaloguj się ponownie." :
+      "Chwilowo nie udało się wykonać tej czynności. Spróbuj ponownie."
+    );
+  } finally { button.disabled = false; }
+}
+
+function renderDevices(devices) {
+  const container = find("#linked-devices");
+  container.replaceChildren();
+  if (!devices.length) add(container, "p", "Na tym koncie nie ma jeszcze połączonych urządzeń.");
+  for (const device of devices) {
+    const card = add(container, "article");
+    card.className = "connected-device";
+    add(card, "h3", device.label);
+    if (!device.rounds.length) {
+      add(card, "p", "Wynik pojawi się po ukończeniu pierwszej rundy na połączonym urządzeniu.");
+    } else {
+      const rounds = add(card, "ul");
+      for (const round of device.rounds) {
+        const row = add(rounds, "li");
+        add(row, "strong", `${round.topic} · ${round.score}/${round.total}`);
+        add(row, "small", [
+          date.format(round.finishedAt), modes[round.mode],
+          round.level && `Poziom ${round.level}`,
+          round.review ? "Powtórka błędów" : null,
+          round.mode === "game" ? `Monety: ${round.coins}` : null,
+        ].filter(Boolean).join(" · "));
+        if (round.mistakes.length) add(row, "small", "Do powtórki · " + round.mistakes.join(", "));
+      }
+    }
+    const remove = add(card, "button", "Odłącz urządzenie");
+    remove.type = "button";
+    remove.className = "parent-secondary";
+    remove.addEventListener("click", () => {
+      pendingRemoval = { device, button: remove };
+      removeDialog.returnValue = "";
+      removeDialog.showModal();
+    });
+  }
+}
+
+async function refreshDashboard() {
+  try {
+    const data = await familyRequest(api, "stan");
+    consentVersion = data.consentVersion;
+    renderDevices(data.devices);
+    login.hidden = true;
+    dashboard.hidden = false;
+  } catch (error) {
+    if (error.status !== 401) throw error;
+    login.hidden = false;
+    dashboard.hidden = true;
+  }
+}
+
+async function refreshDevice() {
+  pairForm.hidden = false;
+  deviceStatus.hidden = true;
+  const device = await linkedDevice();
+  if (!device) return;
+  pairForm.hidden = true;
+  deviceStatus.hidden = false;
+  deviceStatus.textContent = `To urządzenie jest połączone jako „${device.label}”.`;
+}
+
+emailForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const input = find("#parent-email");
+  void act(event.submitter, async () => {
+    const data = await familyRequest(api, "wyslij-kod", { data: { email: input.value.trim() } });
+    challenge = data.challenge;
+    emailForm.hidden = true;
+    codeForm.hidden = false;
+    status.textContent = "Sprawdź pocztę. Kod jest ważny 10 minut.";
+    find("#mail-code").focus();
+  }, { 400: "Wpisz poprawny adres e-mail." });
+});
+
+codeForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const input = find("#mail-code");
+  void act(event.submitter, async () => {
+    await familyRequest(api, "zaloguj", { data: { challenge, code: input.value.trim() } });
+    challenge = "";
+    codeForm.reset();
+    await refreshDashboard();
+    find("#new-device").querySelector("summary").focus();
+  }, { 403: "Wpisano nieprawidłowy kod.", 429: "Kod wygasł lub wykorzystano próby. Wyślij nowy kod." });
+});
+
+find("#restart-login").addEventListener("click", () => {
+  challenge = "";
+  codeForm.reset();
+  codeForm.hidden = true;
+  emailForm.hidden = false;
+  find("#parent-email").focus();
+});
+
+find("#create-pairing").addEventListener("submit", event => {
+  event.preventDefault();
+  pairCode.hidden = true;
+  void act(event.submitter, async () => {
+    const { code } = await familyRequest(api, "polacz", { data: {
+      label: find("#device-label").value.trim(),
+      guardian: find("#guardian").checked,
+      consent: find("#consent").checked,
+      consentVersion,
+    } });
+    find("#pairing-value").textContent = `${code.slice(0, 5)}-${code.slice(5)}`;
+    pairCode.hidden = false;
+    event.target.reset();
+    status.textContent = "Kod połączenia jest gotowy.";
+  }, {
+    400: "Podaj krótką nazwę urządzenia i zaznacz oba pola potwierdzenia.",
+    409: "Odłącz jedno z urządzeń, aby dodać kolejne.",
+    428: "Wyloguj się i zaloguj nowym kodem, aby potwierdzić włączenie synchronizacji.",
+  });
+});
+
+pairForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const code = find("#device-code").value.trim().toUpperCase().replace(/[- ]/g, "");
+  void act(event.submitter, async () => {
+    await pairDevice(code);
+    pairForm.reset();
+    await refreshDevice();
+    if (!dashboard.hidden) await refreshDashboard();
+    status.textContent = "Urządzenie połączone. Kolejna ukończona runda pojawi się na koncie rodzica.";
+  }, { 400: "Wpisz dziesięć znaków z kodu.", 403: "Kod jest błędny, wykorzystany lub wygasł.", 409: "Ta przeglądarka jest już połączona.", 507: "Przeglądarka blokuje zapis potrzebny do połączenia." });
+});
+
+removeDialog.addEventListener("close", () => {
+  if (removeDialog.returnValue !== "remove" || !pendingRemoval) return;
+  const { device, button } = pendingRemoval;
+  pendingRemoval = null;
+  void act(button, async () => {
+    await familyRequest(api, "odlacz", { data: { id: device.id } });
+    await refreshDashboard();
+    await refreshDevice();
+    status.textContent = "Urządzenie odłączone. Usunięto jego historię online.";
+  });
+});
+
+find("#logout-parent").addEventListener("click", event => {
+  void act(event.currentTarget, async () => {
+    await familyRequest(api, "wyloguj", { data: {} });
+    dashboard.hidden = true;
+    pairCode.hidden = true;
+    codeForm.hidden = true;
+    emailForm.hidden = false;
+    emailForm.reset();
+    login.hidden = false;
+    status.textContent = "Wylogowano z panelu rodzica.";
+  });
+});
+
+find("#refresh-parent").addEventListener("click", event => {
+  void act(event.currentTarget, refreshDashboard);
+});
+
+Promise.all([refreshDashboard(), refreshDevice()]).catch(() => {
+  status.textContent = "Synchronizacja jest chwilowo niedostępna. Możesz wrócić do gry lub odświeżyć tę stronę.";
+});

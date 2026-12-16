@@ -1,0 +1,40 @@
+.parent main { width: min(94%, 680px); margin-block: 28px; }
+.parent .brand { margin: 20px 0 12px; }
+.parent main > p { margin: 10px 0; }
+.parent h2 { margin: 0 0 8px; }
+.parent section, .parent details, .parent form { margin-block: 16px; }
+.parent summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 650; color: var(--purple); }
+.parent details { border-top: 1px solid var(--line); }
+.parent form { display: grid; gap: 9px; }
+.parent label { font-weight: 600; }
+.parent input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  background: #fff;
+  border: 1px solid #c7bddb;
+  border-radius: 9px;
+}
+.parent .parent-primary, .parent .parent-secondary {
+  min-height: 44px;
+  width: fit-content;
+  padding: 8px 15px;
+  border-radius: 9px;
+  line-height: 1.3;
+  white-space: normal;
+}
+.parent .parent-primary { background: var(--purple); color: #fff; }
+.parent .parent-primary:not(:disabled):hover { background: #51309b; color: #fff; }
+.parent .parent-secondary { color: var(--purple); border: 1px solid #c7bddb; }
+.parent .parent-check { display: flex; align-items: flex-start; gap: 9px; padding: 6px 0; font-weight: 400; }
+.parent .parent-check input { flex: none; margin-top: 4px; }
+.parent #parent-status:empty { display: none; }
+.parent #parent-status { color: var(--ink); }
+.parent #pairing-value { display: inline-block; font: 650 2rem/1.5 var(--display); letter-spacing: .12em; }
+.parent .connected-device { background: var(--soft); border-radius: 13px; padding: 13px; margin-block: 10px; }
+.parent .connected-device h3 { overflow-wrap: anywhere; }
+.parent .connected-device ul { display: grid; gap: 11px; margin: 13px 0; padding-left: 19px; }
+.parent .connected-device small { display: block; overflow-wrap: anywhere; }
+.parent dialog { width: min(90%, 450px); padding: 20px; }
+.parent dialog::backdrop { background: #20113799; }
+.parent .parent-buttons { display: flex; flex-wrap: wrap; margin-bottom: 0; }

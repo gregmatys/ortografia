@@ -1232,7 +1232,6 @@ p.result-topic { margin: 8px 0 0; color: var(--cover-muted); }
   font: 700 clamp(.93rem, 3vw, 1.12rem)/1.18 var(--display-font);
 }
 
-.player-profile,
 .my-progress-player {
   display: flex;
   align-items: center;
@@ -1243,45 +1242,7 @@ p.result-topic { margin: 8px 0 0; color: var(--cover-muted); }
   overflow-wrap: anywhere;
 }
 
-.player-name-button {
-  position: relative;
-  display: inline-flex;
-  max-width: 100%;
-  min-height: 44px;
-  align-items: center;
-  padding: 5px 10px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-#player-display-name,
 #my-progress-name { text-transform: uppercase; }
-#player-display-name { overflow-wrap: anywhere; }
-
-.edit-player-label {
-  position: absolute;
-  z-index: 2;
-  inset-block-start: 100%;
-  left: 50%;
-  padding: 4px 9px;
-  border: 1px solid var(--divider);
-  border-radius: 6px;
-  background: var(--cover-edge);
-  font-size: .79rem;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
-@media (hover: hover) {
-  .player-name-button:hover[aria-expanded="false"] .edit-player-label { opacity: 1; }
-}
-
-.player-name-button:focus-visible[aria-expanded="false"] .edit-player-label { opacity: 1; }
 
 .player-slot {
   width: min(100%, 375px);
@@ -1326,10 +1287,17 @@ p.result-topic { margin: 8px 0 0; color: var(--cover-muted); }
 .new-record { margin-bottom: 12px; }
 .result-save-status { color: var(--cover-muted); font-size: .875rem; }
 .new-record { color: var(--lemon); }
-#retry-save-button { margin-bottom: 12px; }
 #retry-mistakes-button { grid-column: 1 / -1; }
 
 #my-progress-screen > .key { margin-top: 18px; }
+.progress-options {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 23px;
+}
+.progress-options .soft-button { text-transform: none; }
 .coin-rule { margin: 8px 0 16px; color: var(--cover-muted); font-size: .875rem; }
 .my-progress-results {
   display: grid;
@@ -1414,7 +1382,6 @@ p.result-topic { margin: 8px 0 0; color: var(--cover-muted); }
   .play-modes { --mode-inset: 2px; margin-top: 5px; }
   .topic-tiles { gap: 10px 12px; margin-top: 11px; }
   .topic-choice { --topic-height: 64px; }
-  #start-screen .player-profile { margin: 0; }
 }
 
 @media (max-width: 435px) {
@@ -1435,18 +1402,8 @@ p.result-topic { margin: 8px 0 0; color: var(--cover-muted); }
   #result-screen { padding-block: 11px 20px; }
   .round-result { margin-block: 8px 11px; }
   .result-comment { margin-bottom: 12px; }
-  #result-player-slot .player-setup { margin-block: 10px 16px; }
   .result-actions { gap: 14px 12px; }
   .result-actions .key { padding-inline: 14px; }
-}
-
-@media (min-width: 360px) and (max-width: 435px) {
-  #result-player-slot .player-setup {
-    grid-template-columns: minmax(0, 1fr) max-content;
-    align-items: center;
-  }
-  #result-player-slot .player-setup :is(label, span) { grid-column: 1 / -1; }
-  #result-player-slot .player-form-actions { grid-column: 2; grid-row: 2; }
 }
 
 @media (max-width: 375px) {

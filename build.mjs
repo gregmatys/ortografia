@@ -33,6 +33,7 @@ function replaceOne(content, from, to) {
 }
 const read = file => readFileSync(file, 'utf8');
 let app = read(bank+'/app.js');
+const legacyRecording = app.includes('async function recordResult(round) {');
 const inject = (at, code) => { app = replaceOne(app, at, at + '\n' + code); };
 if (!mobile) {
 inject('  renderCombo();\n  setScreen("quiz");', '  statystyki.runda(topic.id, state.mode, state.level, state.isMistakeRound, state.questions.length);');
@@ -41,17 +42,19 @@ inject('  const choice = chosenButton.dataset.answer;','  statystyki.odpowiedz(c
 inject('  const open = elements.kropkaTip.getAttribute("aria-expanded") !== "true";','  if (open) statystyki.podpowiedz();');
 inject('renderTopics();','statystyki.otwarcie();');
 }
-// Wariant OVH korzysta z lokalnej historii. Nie wysyła imion ani historii do API starej strony.
-const removeBlock = (from, until) => {
-  const pos = app.indexOf(from), end = app.indexOf(until, pos + from.length);
-  if (pos < 0 || end < 0) throw Error('Sprawdź integrację zapisu: ' + from);
-  app = app.slice(0,pos) + app.slice(end);
-};
-removeBlock('      if (state.name) {\n        const snapshot = roundPayload(state);','\n    }\n  } else {\n    state.streak');
-removeBlock('async function recordResult(round) {','function retryMistakes() {');
-app = app.replace(', saveRound }', ' }').replace('clearPendingRound, ', '').replace('pendingRounds, queueRound, ', '')
-  .replace('  void recordResult(round);','')
-  .replace(/^.*(?:recordResult\(state\)|syncPendingRounds\(\)).*$/gm,'');
+// Starsze źródła wskazane przez QUIZ_ROOT odwołują się jeszcze do zapisu w Sites.
+if (legacyRecording) {
+  const removeBlock = (from, until) => {
+    const pos = app.indexOf(from), end = app.indexOf(until, pos + from.length);
+    if (pos < 0 || end < 0) throw Error('Sprawdź integrację zapisu: ' + from);
+    app = app.slice(0,pos) + app.slice(end);
+  };
+  removeBlock('      if (state.name) {\n        const snapshot = roundPayload(state);','\n    }\n  } else {\n    state.streak');
+  removeBlock('async function recordResult(round) {','function retryMistakes() {');
+  app = app.replace(', saveRound }', ' }').replace('clearPendingRound, ', '').replace('pendingRounds, queueRound, ', '')
+    .replace('  void recordResult(round);','')
+    .replace(/^.*(?:recordResult\(state\)|syncPendingRounds\(\)).*$/gm,'');
+}
 if (/\b(?:syncRound|syncPendingRounds|recordResult|roundPayload|queueRound|saveRound)\b/.test(app)) throw Error('Niekompletna integracja');
 const stamp = text => createHash('sha256').update(text).digest('hex').slice(0,12);
 const measurement = read(root+'/pomiar.js');
@@ -59,20 +62,25 @@ if (!mobile) app = 'import { statystyki } from "./pomiar.js?v='+stamp(measuremen
 let page = read(dir + '/app/quiz.html').replaceAll('mistrz ortografii','OrtoLama');
 page = page.replace(/\/quiz\/app\.js\?v=[^"]+/, '/quiz/app.js?v='+stamp(app));
 page = replaceOne(page, '<a href="/postepy">Panel autora</a>', '<a href="/prywatnosc.html">Prywatność</a>');
+if (!mobile && !legacyRecording) {
+  const sync = read(root+'/family/progress-sync.js');
+  page = page.replace('</body>', '<script type="module" src="/family/progress-sync.js?v='+stamp(sync)+'"></script>\n</body>');
+}
 if (!page.includes('app.js?v='+stamp(app))) throw Error('Brak odwołania do aplikacji');
 mkdirSync(output, {recursive:true});
 if (!mobile && existsSync(output+'/index.html') && !existsSync(output+'/api/katalog.json')) throw Error('Nieznany katalog docelowy');
 cpSync(bank,output+'/quiz',{recursive:true,filter:f=>!['app.js','recording.js'].includes(f.split('/').pop())});
 cpSync(bank+'/fonts',output+'/quiz/typefaces',{recursive:true});
-if (!mobile) for (const file of ['admin','api','prywatnosc.html','.htaccess']) cpSync(root+'/'+file,output+'/'+file,{recursive:true});
+if (!mobile) for (const file of ['admin','api','family','rodzic.html','prywatnosc.html','.htaccess']) cpSync(root+'/'+file,output+'/'+file,{recursive:true});
 if (!mobile) writeFileSync(output+'/api/katalog.json',JSON.stringify(meta));
 writeFileSync(output+'/quiz/app.js',app);
 if (!mobile) writeFileSync(output+'/quiz/pomiar.js',measurement);
 const storage = read(bank+'/recording.js');
-writeFileSync(output+'/quiz/recording.js', storage.slice(0,storage.indexOf('function recordingCode()'))
-  .replace(/^const CODE_KEY = .*$/m,'') + storage.slice(storage.indexOf('export function getPlayerName()'),storage.indexOf('export async function saveRound')));
+writeFileSync(output+'/quiz/recording.js', legacyRecording ? storage.slice(0,storage.indexOf('function recordingCode()'))
+  .replace(/^const CODE_KEY = .*$/m,'') + storage.slice(storage.indexOf('export function getPlayerName()'),storage.indexOf('export async function saveRound')) : storage);
 writeFileSync(output+'/quiz/manifest.webmanifest',read(bank+'/manifest.webmanifest').replaceAll('mistrz ortografii','OrtoLama'));
 if (mobile) {
+  page = page.replace(/^ *<a[^\n]*id="parent-area"[^\n]*<\/a>\n/m, '');
   page = page.replace('initial-scale=1', 'initial-scale=1, viewport-fit=cover');
   page = page.replace('<head>', `<head>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">`);

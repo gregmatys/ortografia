@@ -8,9 +8,10 @@ output.mkdir(exist_ok=True)
 project = root / 'src' if (root / 'src').is_dir() else root.parent / '.sites-checkout'
 def files():
     for path in ('README.md','configure.php','setup-admin.mjs','build.mjs','pomiar.js','prywatnosc.html','.gitignore','.htaccess','release.py',
-                 'tests/cgi.mjs','tests/demo.mjs','tests/stats.test.mjs','tests/integration.test.mjs'):
+                 'rodzic.html','tests/cgi.mjs','tests/demo.mjs','tests/stats.test.mjs','tests/integration.test.mjs',
+                 'tests/family.test.mjs'):
         yield root/path, path
-    for folder in ('admin','api','dist'):
+    for folder in ('admin','api','family','dist'):
         for file in sorted((root/folder).rglob('*')):
             if file.is_file():
                 yield file, str(file.relative_to(root))

@@ -1,7 +1,5 @@
-import { platform } from "./platform.js";
 import { appStorage } from "./storage.js";
 const prefix = "ortografia-runda-v1:";
-const pendingPrefix = "ortografia-zapis-rundy-v1:";
 const temporaryEntries = new Map();
 
 function readRound(value) {
@@ -46,7 +44,7 @@ export function isRoundStorageKey(key) {
 }
 
 export function readPlayerRounds() {
-  return readCompletedRounds().filter(round => platform.native || round.anonymous !== true);
+  return readCompletedRounds();
 }
 
 export function readCoinBalance() {
@@ -74,41 +72,11 @@ export function storePlayerRound(id, result) {
   return storeEntry(prefix + id, { ...result, id, schemaVersion: 1, updatedAt: Date.now() });
 }
 
-export function claimGuestProgress(name) {
+export function updateLocalPlayerName(name, previousName) {
   for (const [key, value] of readEntries(prefix)) {
     const round = readRound(value);
-    if (round?.anonymous === true && !round.playerName && round.finishedAt !== null) {
+    if (round && (round.playerName ?? "") === previousName) {
       storeEntry(key, { ...round, playerName: name });
     }
   }
-}
-
-export function pendingRounds() {
-  return [...readEntries(pendingPrefix).values()].flatMap(entry => {
-    try {
-      const round = JSON.parse(entry);
-      return round && typeof round.id === "string" && Array.isArray(round.answers) ? [round] : [];
-    } catch {
-      return [];
-    }
-  });
-}
-
-export function queueRound(round) {
-  // Każdy stan ma osobny klucz, więc odpowiedź na stary zapis nie usuwa nowszego.
-  storeEntry(pendingKey(round), round);
-}
-
-export function clearPendingRound(round) {
-  const key = pendingKey(round);
-  temporaryEntries.delete(key);
-  try {
-    appStorage.removeItem(key);
-  } catch {
-    // Ponowienie tego samego zapisu jest bezpieczne.
-  }
-}
-
-function pendingKey(round) {
-  return `${pendingPrefix}${round.id}:${round.answers.length}:${round.completed}`;
 }

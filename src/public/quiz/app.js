@@ -2,8 +2,8 @@ import { platform, roundId, isFocusVisible, animateFrames } from "./platform.js"
 import { appStorage } from "./storage.js";
 import { listeningPairs, mixedTopic, quizModes } from "./quiz-topics.js?v=nowe-slowa";
 import { formatRoundTime, isAvailableAtLevel, modeLabels, normalizePlayerName, practiceTargetOf, roundLength, wordAssetSlug } from "./quiz-rules.js?v=nowe-slowa";
-import { getPlayerName, rememberPlayerName, saveRound } from "./recording.js";
-import { claimGuestProgress, clearPendingRound, isRoundStorageKey, pendingRounds, queueRound, readCoinBalance, readCompletedRounds, readPlayerRounds, storePlayerRound } from "./player-progress.js?v=poziomy";
+import { getPlayerName, rememberPlayerName } from "./recording.js?v=gra-gosc";
+import { isRoundStorageKey, readCoinBalance, readCompletedRounds, readPlayerRounds, storePlayerRound, updateLocalPlayerName } from "./player-progress.js?v=gra-gosc";
 import { explanationRecordingUrl, pairRecordingUrl, summaryRecordingUrl, wordRecordingUrl } from "./word-recordings.js?v=zasady-magdalena";
 import { pairTimings } from "./pair-timings.js";
 import { explanationFor, previousRound, roundSummary } from "./round-summary.js?v=reakcje";
@@ -28,16 +28,10 @@ const elements = {
   comboCount: document.querySelector("#combo-count"),
   roundCoins: document.querySelector("#round-coins"),
   roundCoinCount: document.querySelector("#round-coin-count"),
-  playerProfile: document.querySelector("#player-profile"),
-  playerDisplayName: document.querySelector("#player-display-name"),
   editPlayerButton: document.querySelector("#edit-player-button"),
   playerForm: document.querySelector("#player-form"),
-  startPlayerSlot: document.querySelector("#start-player-slot"),
-  resultPlayerSlot: document.querySelector("#result-player-slot"),
   playerName: document.querySelector("#player-name"),
-  editPlayerHint: document.querySelector("#edit-player-hint"),
   playerError: document.querySelector("#player-error"),
-  savePlayerButton: document.querySelector("#save-player-button"),
   cancelPlayerButton: document.querySelector("#cancel-player-button"),
   myProgressScreen: document.querySelector("#my-progress-screen"),
   myProgressTitle: document.querySelector("#my-progress-title"),
@@ -97,7 +91,6 @@ const elements = {
   replaySummary: document.querySelector("#replay-summary"),
   newRecord: document.querySelector("#new-record"),
   resultSaveStatus: document.querySelector("#result-save-status"),
-  retrySaveButton: document.querySelector("#retry-save-button"),
   answerEffects: document.querySelector("#answer-effects"),
 };
 
@@ -176,14 +169,6 @@ function readGuestBestScore(topic) {
   }
 }
 
-function saveGuestBestScore(topic, score) {
-  try {
-    appStorage.setItem(`${topic.id}-best-score`, String(score));
-  } catch {
-    // Gra pozostaje dostępna przy zablokowanej pamięci przeglądarki.
-  }
-}
-
 function coinLabel(amount) {
   return `${amount} ${coinsByCount[plurals.select(amount)]}`;
 }
@@ -204,9 +189,10 @@ function renderCombo() {
   elements.combo.dataset.active = String(state.streak > 0);
 }
 
-function renderPlayerProfile() {
-  elements.playerProfile.hidden = !playerName;
-  elements.playerDisplayName.textContent = playerName;
+function renderPlayerName() {
+  elements.myProgressName.textContent = playerName;
+  elements.myProgressName.hidden = !playerName;
+  elements.editPlayerButton.textContent = playerName ? "Zmień pseudonim" : "Ustaw pseudonim";
 }
 
 function renderGreeting() {
@@ -221,15 +207,9 @@ function resetNameError() {
   elements.playerName.removeAttribute("aria-invalid");
 }
 
-function openPlayerForm(slot, action) {
-  slot.append(elements.playerForm);
+function openPlayerForm() {
   elements.playerName.value = playerName;
-  elements.savePlayerButton.textContent = action;
-  const isOnMenu = slot === elements.startPlayerSlot;
-  elements.editPlayerHint.hidden = !isOnMenu;
-  elements.playerName.setAttribute("aria-describedby", isOnMenu ? "edit-player-hint player-error" : "player-error");
-  elements.cancelPlayerButton.hidden = !isOnMenu;
-  elements.editPlayerButton.setAttribute("aria-expanded", String(isOnMenu));
+  elements.editPlayerButton.setAttribute("aria-expanded", "true");
   resetNameError();
   elements.playerForm.hidden = false;
 }
@@ -439,7 +419,6 @@ function showTopics(event) {
   cancelAdvance();
   stopQuizAudio();
   closePlayerForm();
-  renderPlayerProfile();
   if (roundGreetingPending) renderGreeting();
   state = null;
   setScreen("start");
@@ -510,8 +489,7 @@ function showMyProgress() {
   stopQuizAudio();
   closePlayerForm();
   state = null;
-  elements.myProgressName.textContent = playerName;
-  elements.myProgressName.hidden = !playerName;
+  renderPlayerName();
   renderTopicLevels(readCompletedRounds());
   renderMyProgress(readPlayerRounds());
   setScreen("progress");
@@ -546,8 +524,6 @@ function startQuiz(topic, name, { mode = "game", target = null, mistakes = null 
     answered: false,
     isMistakeRound: Boolean(mistakes),
     completedAt: null,
-    nameSaved: false,
-    saving: false,
   };
 
   const roundTitle = target === null ? topic.title : `Nauka · ${target}`;
@@ -694,11 +670,6 @@ function chooseAnswer(chosenButton) {
     state.streak += 1;
     if (state.mode === "game") {
       storePlayerRound(state.id, localResult(state, true));
-      if (state.name) {
-        const snapshot = roundPayload(state);
-        queueRound(snapshot);
-        void syncRound(snapshot);
-      }
     }
   } else {
     state.streak = 0;
@@ -820,15 +791,10 @@ function showResult() {
   const previous = previousRound(round, history);
   round.completedAt = Date.now();
   roundGreetingPending = true;
-  elements.newRecord.hidden = true;
-  if (!round.name) {
-    if (round.mode === "game" && !round.isMistakeRound && round.score > readGuestBestScore(round.topic)) {
-      saveGuestBestScore(round.topic, round.score);
-      elements.newRecord.hidden = false;
-    }
-    storePlayerRound(round.id, localResult(round, true));
-    renderCoinBalance();
-  }
+  const previousBest = Math.max(personalRecord(round.topic, history) ?? 0, readGuestBestScore(round.topic));
+  elements.newRecord.hidden = round.mode !== "game" || round.isMistakeRound || round.score <= previousBest;
+  const saved = storePlayerRound(round.id, localResult(round, !round.name));
+  renderCoinBalance();
 
   const details = [round.topic.title, modeLabels[round.mode], round.target,
     round.isMistakeRound ? "Powtórka błędów" : null];
@@ -840,27 +806,28 @@ function showResult() {
   elements.resultTime.hidden = round.mode !== "timed";
   elements.resultTime.textContent = `Czas odpowiedzi ${formatRoundTime(round.durationMs)}`;
   elements.retryMistakesButton.hidden = round.mistakes.length === 0;
-  elements.resultSaveStatus.hidden = true;
-  elements.retrySaveButton.hidden = true;
+  elements.resultSaveStatus.classList.toggle("sr-only", saved);
+  elements.resultSaveStatus.hidden = false;
+  elements.resultSaveStatus.textContent = saved
+    ? "Wynik zapisany na tym urządzeniu."
+    : "Wynik dostępny do zamknięcia tej strony.";
   renderRoundSummary(round, previous);
   setScreen("result");
 
-  if (round.name) {
-    saveNamedRound(round);
-    elements.playAgainButton.focus({ preventScroll: true });
-  } else {
-    if (!platform.native) openPlayerForm(elements.resultPlayerSlot, "Zapisz wynik");
-    elements.resultTitle.focus({ preventScroll: true });
-  }
+  elements.resultTitle.focus({ preventScroll: true });
   renderResultLevel(round, before);
+  window.dispatchEvent(new Event("ortolama:round-completed"));
   if (platform.native) {
     appStorage.removeItem(activeRoundKey);
     elements.resultSaveStatus.hidden = false;
     elements.resultSaveStatus.textContent = "Zapisuję wynik na urządzeniu…";
     void appStorage.flush().then(() => {
-      if (state === round) elements.resultSaveStatus.textContent = "Wynik zapisany na tym urządzeniu.";
+      if (state === round) elements.resultSaveStatus.textContent = "Wynik zapisany na tym urządzeniu.";
     }).catch(() => {
-      if (state === round) elements.resultSaveStatus.textContent = "Nie udało się trwale zapisać wyniku. Spróbuj ponownie w komunikacie zapisu.";
+      if (state === round) {
+        elements.resultSaveStatus.classList.remove("sr-only");
+        elements.resultSaveStatus.textContent = "Nie udało się zapisać wyniku na urządzeniu.";
+      }
     });
   }
   if (elements.soundEffects.checked) {
@@ -882,81 +849,10 @@ function localResult(round, anonymous) {
     level: round.level,
     durationMs: round.mode === "timed" ? round.durationMs : null,
     coins: round.mode === "game" ? round.score : 0,
+    mistakes: round.completedAt === null ? undefined : round.mistakes.map(({ word, topicId }) => ({ word, topicId })),
     playerName: round.name,
     anonymous,
   };
-}
-
-function saveNamedRound(round) {
-  if (round.nameSaved) return;
-  round.nameSaved = true;
-  const previousBest = personalRecord(round.topic, readPlayerRounds()) ?? 0;
-  const isNewRecord = round.mode === "game" && !round.isMistakeRound && round.score > previousBest;
-  const persisted = storePlayerRound(round.id, localResult(round, false));
-  renderCoinBalance();
-
-  elements.newRecord.hidden = !isNewRecord;
-  elements.resultSaveStatus.hidden = false;
-  elements.resultSaveStatus.textContent = persisted
-    ? "Wynik zapisany w Moich postępach."
-    : "Wynik dostępny do zamknięcia tej strony.";
-  void recordResult(round);
-}
-
-async function recordResult(round) {
-  if (!round?.name || round.saving) return;
-  round.saving = true;
-  if (state === round && !elements.resultScreen.hidden) {
-    elements.resultSaveStatus.textContent = "Zapisuję wynik w historii autora…";
-    elements.retrySaveButton.hidden = true;
-  }
-
-  const snapshot = roundPayload(round);
-  queueRound(snapshot);
-  let saved;
-  try {
-    saved = await syncRound(snapshot);
-  } finally {
-    round.saving = false;
-  }
-
-  if (state !== round || elements.resultScreen.hidden) return;
-  if (saved) {
-    elements.resultSaveStatus.textContent = "Wynik zapisany w historii autora.";
-  } else {
-    elements.resultSaveStatus.textContent = "Nie udało się zapisać wyniku w historii autora.";
-    elements.retrySaveButton.hidden = false;
-  }
-}
-
-function roundPayload(round) {
-  return {
-    id: round.id,
-    name: round.name,
-    topicId: round.topic.id,
-    mode: round.mode,
-    target: round.target,
-    durationMs: round.mode === "timed" ? round.durationMs : null,
-    review: round.isMistakeRound,
-    answers: [...round.answers],
-    completed: round.completedAt !== null,
-  };
-}
-
-async function syncRound(snapshot) {
-  try {
-    if (await saveRound(snapshot) === 200) {
-      clearPendingRound(snapshot);
-      return true;
-    }
-  } catch {
-    // Zachowaj próbę, aby wysłać ją po wznowieniu połączenia.
-  }
-  return false;
-}
-
-async function syncPendingRounds() {
-  for (const snapshot of pendingRounds()) await syncRound(snapshot);
 }
 
 function retryMistakes() {
@@ -971,27 +867,20 @@ function changePlayerName(event) {
   const value = elements.playerName.value.trim();
   const name = normalizePlayerName(value);
   if (!name) {
-    elements.playerError.textContent = value ? "Wpisz poprawne imię." : "Wpisz swoje imię.";
+    elements.playerError.textContent = value ? "Wpisz pseudonim z liter." : "Wpisz pseudonim.";
     elements.playerError.hidden = false;
     elements.playerName.setAttribute("aria-invalid", "true");
     elements.playerName.focus();
     return;
   }
 
-  if (!playerName) claimGuestProgress(name);
-  const changedPlayer = name !== playerName;
+  if (name !== playerName) updateLocalPlayerName(name, playerName);
   playerName = name;
   rememberPlayerName(name);
-  renderPlayerProfile();
+  renderPlayerName();
+  renderTopicLevels(readCompletedRounds());
   closePlayerForm();
-  if (!elements.resultScreen.hidden) {
-    state.name = name;
-    saveNamedRound(state);
-    elements.playAgainButton.focus({ preventScroll: true });
-  } else {
-    if (changedPlayer) renderGreeting();
-    elements.editPlayerButton.focus({ preventScroll: true });
-  }
+  elements.editPlayerButton.focus({ preventScroll: true });
 }
 
 function stopQuizAudio() {
@@ -1269,8 +1158,7 @@ function toggleNameForm(event) {
     closePlayerForm();
     return;
   }
-  openPlayerForm(elements.startPlayerSlot, "Zapisz imię");
-  animateEntrance(elements.startPlayerSlot);
+  openPlayerForm();
   elements.playerName.focus();
 }
 elements.editPlayerButton.addEventListener("click", toggleNameForm);
@@ -1283,7 +1171,6 @@ elements.playAgainButton.addEventListener("click", () => {
   startQuiz(state.topic, state.name, { mode: state.mode });
 });
 elements.retryMistakesButton.addEventListener("click", retryMistakes);
-elements.retrySaveButton.addEventListener("click", () => void recordResult(state));
 elements.speakButton.addEventListener("click", speakCurrentWord);
 elements.replayPair.addEventListener("click", speakCurrentPair);
 elements.kropkaTip.addEventListener("click", () => {
@@ -1306,7 +1193,6 @@ window.addEventListener("storage", event => {
     renderMyProgress(readPlayerRounds());
   }
 });
-window.addEventListener("online", () => void syncPendingRounds());
 
 document.addEventListener("keydown", event => {
   if (elements.quizScreen.hidden || !state || state.answered || suspended || event.repeat || event.metaKey || event.ctrlKey) return;
@@ -1397,10 +1283,8 @@ if (platform.native) {
 
 restoreSoundEffects();
 renderCoinBalance();
-renderPlayerProfile();
 renderGreeting();
 renderTopics();
 animateEntrance(elements.startScreen);
-void syncPendingRounds();
 
 restoreActiveRound();

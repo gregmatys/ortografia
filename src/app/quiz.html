@@ -9,7 +9,7 @@
     <link rel="manifest" href="/quiz/manifest.webmanifest" />
     <link rel="icon" href="/quiz/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/quiz/typefaces/Fredoka-Polski.woff2?v=ogonek-a" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/quiz/styles.css?v=poziomy" />
+    <link rel="stylesheet" href="/quiz/styles.css?v=gra-gosc" />
     <link rel="stylesheet" href="/quiz/kropka.css?v=reakcje" />
   </head>
   <body>
@@ -84,14 +84,6 @@
               </span>
             </label>
           </fieldset>
-          <div id="player-profile" class="player-profile" data-enter hidden>
-            <span>Grasz jako</span>
-            <button id="edit-player-button" class="player-name-button" type="button" aria-labelledby="player-display-name edit-player-label" aria-controls="player-form" aria-expanded="false">
-              <strong id="player-display-name"></strong>
-              <span id="edit-player-label" class="edit-player-label">Zmień imię</span>
-            </button>
-          </div>
-          <div id="start-player-slot" class="player-slot"></div>
           <div id="topic-list" class="topic-tiles" role="group" aria-label="Wybierz temat"></div>
           <noscript>Włącz JavaScript w przeglądarce, aby zagrać.</noscript>
         </section>
@@ -189,23 +181,9 @@
           </div>
           <p id="new-record" class="new-record" data-enter hidden>Nowy rekord!</p>
           <p id="result-save-status" class="result-save-status" role="status" data-enter hidden></p>
-          <button id="retry-save-button" class="soft-button" type="button" hidden>Spróbuj zapisać ponownie</button>
-
-          <div id="result-player-slot" class="player-slot">
-            <form id="player-form" class="player-setup" data-enter hidden>
-              <label for="player-name" data-enter>Wpisz swoje imię</label>
-              <input id="player-name" name="given-name" type="text" autocomplete="given-name" maxlength="32" aria-describedby="player-error" data-enter />
-              <span id="edit-player-hint" data-enter hidden>Imię będzie zapamiętane w tej sesji.</span>
-              <span id="player-error" class="form-error" role="alert" hidden>Wpisz swoje imię.</span>
-              <div class="player-form-actions">
-                <button id="save-player-button" class="key" type="submit" data-enter>Zapisz wynik</button>
-                <button id="cancel-player-button" class="soft-button" type="button" data-enter hidden>Anuluj</button>
-              </div>
-            </form>
-          </div>
 
           <div class="result-actions">
-            <button id="play-again-button" class="key" type="button" data-enter>Zagraj ponownie</button>
+            <button id="play-again-button" class="key" type="button" data-enter>Graj dalej</button>
             <a id="choose-topic-link" class="key key-blue" href="/" data-enter>Zmień temat</a>
             <button id="retry-mistakes-button" class="key key-mint" type="button" data-enter hidden>Poćwicz błędy</button>
           </div>
@@ -215,7 +193,7 @@
           <h2 id="my-progress-title" class="view-title" tabindex="-1" data-enter>Moje postępy</h2>
           <p class="my-progress-player" data-enter><strong id="my-progress-name" hidden></strong><span>Wyniki z tej przeglądarki</span></p>
           <p class="coin-rule" data-enter>W trybie Gra każda poprawna odpowiedź daje jedną monetę.</p>
-          <p id="my-progress-empty" data-enter>Zapisz wynik po rundzie, aby zobaczyć go tutaj.</p>
+          <p id="my-progress-empty" data-enter>Po ukończeniu rundy jej wynik pojawi się tutaj.</p>
           <div id="my-progress-results" class="my-progress-results" hidden>
             <div id="my-progress-levels" data-enter hidden>
               <h3>Poziomy trudności</h3>
@@ -231,6 +209,22 @@
             </div>
           </div>
           <button id="my-progress-back" class="key" type="button" data-enter>Wybierz temat</button>
+          <div class="progress-options">
+            <button id="edit-player-button" class="soft-button" type="button" aria-controls="player-form" aria-expanded="false">Ustaw pseudonim</button>
+            <a href="/rodzic.html" class="soft-button" id="parent-area">Dla rodzica</a>
+          </div>
+          <div class="player-slot">
+            <form id="player-form" class="player-setup" hidden>
+              <label for="player-name">Pseudonim</label>
+              <input id="player-name" type="text" autocomplete="off" maxlength="32" aria-describedby="edit-player-hint player-error" />
+              <span id="edit-player-hint">Pseudonim zapisze się na tym urządzeniu.</span>
+              <span id="player-error" class="form-error" role="alert" hidden>Wpisz pseudonim.</span>
+              <div class="player-form-actions">
+                <button id="save-player-button" class="key" type="submit">Zapisz pseudonim</button>
+                <button id="cancel-player-button" class="soft-button" type="button">Anuluj</button>
+              </div>
+            </form>
+          </div>
         </section>
       </main>
     </div>

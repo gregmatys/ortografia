@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,13 +17,17 @@ export function sandbox(t) {
     process.env.OL_TEST_DSN?{ORTOLAMA_DSN:process.env.OL_TEST_DSN,ORTOLAMA_DB_USER:process.env.OL_TEST_USER||'root'}:{}) };
   const setup=spawnSync(process.env.PHP || 'php',[root+'/configure.php',box,origin],{input:password,encoding:'utf8',env});
   assert.equal(setup.status,0,setup.stderr);
+  const capture = box+'/mail';
+  writeFileSync(capture, '');
+  const captureScript = box+'/capture-mail';
+  writeFileSync(captureScript, '#!/bin/sh\ncat >> "$OL_TEST_MAIL"\n', {mode:0o700});
   function cgi(path,body,options={}) {
     const [url,query='']=path.split('?');
     const script=url==='/admin/'?'/admin/index.php':url;
     const method=body===undefined?'GET':'POST';
     const input=typeof body==='object'?JSON.stringify(body):body||'';
-    const result=spawnSync(process.env.PHP_CGI || 'php-cgi',['-d','session.save_path='+box,'-d','display_errors=0'],{input,encoding:'utf8',maxBuffer:10e6,env:{
-      ...env, REDIRECT_STATUS:'200',GATEWAY_INTERFACE:'CGI/1.1',SERVER_PROTOCOL:'HTTP/1.1',REQUEST_URI:path,
+    const result=spawnSync(process.env.PHP_CGI || 'php-cgi',['-d','session.save_path='+box,'-d','display_errors=0','-d','sendmail_path='+captureScript],{input,encoding:'utf8',maxBuffer:10e6,env:{
+      ...env, OL_TEST_MAIL:capture, REDIRECT_STATUS:'200',GATEWAY_INTERFACE:'CGI/1.1',SERVER_PROTOCOL:'HTTP/1.1',REQUEST_URI:path,
       SCRIPT_FILENAME:root+'/dist'+script,SCRIPT_NAME:script,DOCUMENT_ROOT:root+'/dist',QUERY_STRING:query,
       HTTP_HOST:'ortolama.test',HTTPS:'on',HTTP_ORIGIN:origin,HTTP_SEC_FETCH_SITE:'same-origin',REMOTE_ADDR:'192.0.2.6',
       CONTENT_TYPE:typeof body==='object'?'application/json':'application/x-www-form-urlencoded',
@@ -51,5 +55,5 @@ export function sandbox(t) {
     return JSON.parse(r.body);
   }
   function emit(e,options) {return cgi('/api/pomiar.php',{nonce:crypto.randomUUID(),...e},options);}
-  return {cgi,emit,login,report,box};
+  return {cgi,emit,login,report,box,mail:()=>readFileSync(capture,'utf8')};
 }
