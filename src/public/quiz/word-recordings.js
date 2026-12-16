@@ -115,7 +115,7 @@ const files = new Map([
   ["stół", "stol.mp3"],
   ["but", "but.mp3"],
   ["wóz", "woz.mp3"],
-  ["ul", "ul.mp3"],
+  ["ul", "ul.mp3?v=wymowa"],
   ["róża", "roza.mp3"],
   ["bułka", "bulka.mp3"],
   ["królik", "krolik.mp3"],

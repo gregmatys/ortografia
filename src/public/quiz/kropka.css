@@ -103,25 +103,31 @@
   flex: none;
   min-height: 44px;
   margin-left: auto;
-  padding: 5px 10px;
+  scroll-margin-block-end: max(16px, env(safe-area-inset-bottom));
+  padding: 5px 16px;
   color: inherit;
   background: color-mix(in srgb, currentColor 9%, transparent);
   border: 0;
   border-radius: 9px;
-  font: 600 .95rem/1.1 var(--display-font);
+  font: 650 .95rem/1.1 var(--display-font);
   cursor: pointer;
   --focus-ring: var(--cover-edge);
 }
 #feedback-next:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
 
-@container (max-width: 370px) {
+@container (max-width: 455px) {
   .reaction-note { --kropka-size: 46px; }
   .reaction-note.is-wrong {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .is-wrong [role="status"] { grid-row: span 2; }
-  #feedback-next { padding-inline: 5px; margin: 0; }
+  #feedback-next {
+    grid-column: 2;
+    justify-self: end;
+    min-width: 108px;
+    min-height: 48px;
+    margin: 0;
+  }
 }
 
 .kropka-tip .kropka-bubble {

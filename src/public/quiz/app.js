@@ -4,7 +4,7 @@ import { listeningPairs, mixedTopic, quizModes } from "./quiz-topics.js?v=nowe-s
 import { formatRoundTime, isAvailableAtLevel, modeLabels, normalizePlayerName, practiceTargetOf, roundLength, wordAssetSlug } from "./quiz-rules.js?v=nowe-slowa";
 import { getPlayerName, rememberPlayerName } from "./recording.js?v=gra-gosc";
 import { isRoundStorageKey, readCoinBalance, readCompletedRounds, readPlayerRounds, storePlayerRound, updateLocalPlayerName } from "./player-progress.js?v=gra-gosc";
-import { explanationRecordingUrl, pairRecordingUrl, summaryRecordingUrl, wordRecordingUrl } from "./word-recordings.js?v=zasady-magdalena";
+import { explanationRecordingUrl, pairRecordingUrl, summaryRecordingUrl, wordRecordingUrl } from "./word-recordings.js?v=wymowa";
 import { pairTimings } from "./pair-timings.js";
 import { explanationFor, previousRound, roundSummary } from "./round-summary.js?v=reakcje";
 import { MAX_LEVEL, topicLevel } from "./difficulty.js?v=nowe-slowa";
@@ -336,7 +336,6 @@ function answerButton(option, index) {
   button.type = "button";
   button.className = index % 2 ? "key answer key-blue" : "key answer key-lavender";
   button.dataset.answer = option;
-  button.dataset.enter = "question";
   button.addEventListener("click", () => chooseAnswer(button));
   return button;
 }
@@ -383,6 +382,20 @@ function animateEntrance(container, selector = "[data-enter]") {
     animation.id = "quiz-entrance";
   });
   if (container === elements.startScreen) animateTopicChoices();
+}
+
+function animateAnswerChoices() {
+  const stagger = 92;
+  // Przy dwóch odpowiedziach odtwarzamy dwa ostatnie „pu” z nagrania.
+  playSoundEffect(elements.questionAudio, (3 - answerButtons.length) * stagger / 1000);
+  if (reducedMotion.matches || typeof elements.quizScreen.animate !== "function") return;
+  answerButtons.forEach((button, index) => {
+    animateFrames(button, [
+      { opacity: .16, translate: "0 8px", scale: .94 },
+      { opacity: 1, translate: "0 -1px", scale: 1.02, offset: .74 },
+      { opacity: 1, translate: "none", scale: 1 },
+    ], { delay: index * stagger, duration: 210, easing: "cubic-bezier(.16,.84,.32,1)", fill: "backwards" });
+  });
 }
 
 function setScreen(screenName) {
@@ -537,7 +550,7 @@ function startQuiz(topic, name, { mode = "game", target = null, mistakes = null 
   renderCombo();
   setScreen("quiz");
   renderQuestion();
-  playSoundEffect(elements.questionAudio);
+  animateAnswerChoices();
 }
 
 function renderQuestion() {
@@ -655,6 +668,7 @@ function chooseAnswer(chosenButton) {
     else if (button.dataset.answer === question.answer) button.dataset.state = "revealed";
   });
   if (question.pair || !isCorrect) stopQuizAudio();
+  else elements.questionAudio.pause();
   if (question.pair) {
     elements.replayPair.disabled = true;
     revealPair(question);
@@ -696,8 +710,13 @@ function chooseAnswer(chosenButton) {
   elements.feedbackExplanation.hidden = !text;
   elements.feedbackNext.hidden = isCorrect;
   elements.feedback.hidden = false;
-  if (!isCorrect && isFocusVisible(chosenButton)) elements.feedbackNext.focus({ preventScroll: true });
   playSoundEffect(isCorrect ? elements.correctAudio : elements.wrongAudio);
+  if (!isCorrect) {
+    if (isFocusVisible(chosenButton)) elements.feedbackNext.focus({ preventScroll: true });
+    if (elements.feedbackNext.getBoundingClientRect().bottom > window.innerHeight - 16) {
+      elements.feedbackNext.scrollIntoView({ block: "end" });
+    }
+  }
   animateAnswer(chosenButton, isCorrect);
   const correctDelay = question.pair ? 3500 : 1200;
   const wrongDelay = Math.min(4500, 2100 + text.length * 26);
@@ -724,9 +743,10 @@ function nextQuestion() {
   kropkaVoice.stop();
   if (state.currentIndex < state.questions.length - 1) {
     state.currentIndex += 1;
+    window.scrollTo({ top: 0 });
     renderQuestion();
     animateEntrance(elements.quizScreen, '[data-enter="question"]');
-    playSoundEffect(elements.questionAudio);
+    animateAnswerChoices();
   } else {
     showResult();
   }
@@ -919,9 +939,9 @@ function saveSoundEffects() {
   }
 }
 
-function playSoundEffect(player) {
+function playSoundEffect(player, start = 0) {
   if (!elements.soundEffects.checked) return;
-  player.currentTime = 0;
+  player.currentTime = start;
   void player.play().catch(() => {});
 }
 

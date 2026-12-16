@@ -281,7 +281,10 @@ button { font: inherit; font-weight: 700; }
   background: url("./coin.svg") center / contain no-repeat;
 }
 
-.header-quiz-controls .coin-balance { font-variant-numeric: tabular-nums; }
+.header-quiz-controls .coin-balance {
+  padding-inline-end: 14px;
+  font-variant-numeric: tabular-nums;
+}
 
 .sr-only {
   position: absolute;
@@ -1390,6 +1393,7 @@ p.result-topic { margin: 8px 0 0; color: var(--cover-muted); }
   .brand .letter-stack { font-size: clamp(.82rem, 3.8vw, 1.05rem); }
   .header-actions, .header-quiz-controls { gap: 2px 3px; }
   .coin-balance { padding-inline: 5px; font-size: .9rem; }
+  .header-quiz-controls .coin-balance { padding-inline-end: 10px; }
   .coin-icon { width: 19px; height: 19px; }
   .soft-button { padding-inline: 10px; font-size: .79rem; }
   .book-main { padding-top: 11px; }
@@ -1411,7 +1415,7 @@ p.result-topic { margin: 8px 0 0; color: var(--cover-muted); }
   .brand { gap: 5px; font-size: clamp(.9rem, 4.55vw, 1.12rem); }
   .header-actions,
   .header-quiz-controls { column-gap: 2px; }
-  .header-quiz-controls .coin-balance { gap: 3px; padding-inline: 3px; font-size: .76rem; }
+  .header-quiz-controls .coin-balance { gap: 3px; padding-inline: 3px 8px; font-size: .76rem; }
 }
 
 @media (min-width: 1024px) {
