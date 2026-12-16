@@ -22,7 +22,7 @@ Liczniki pokazują procent poprawnych odpowiedzi i najdłuższą serię trafie�
 
 Przycisk **Dalej** prowadzi do ekranu głównego, gdzie Kropka przeskakuje na punkt kolejnej rundy. Po powtórce błędów zostaje na miejscu. Przy włączonym ograniczeniu ruchu od razu widać wynik i docelowe położenie Kropki. Na starcie gracz wybiera **Graj dalej** albo **Wybierz temat**. Po rundzie z pomyłkami na ekranie wyboru tematu dostępna jest opcja **Poćwicz błędy**. Odznaki, trasa i rekordy są w „Moich postępach”.
 
-Na WWW gra rozpoczyna się bez formularza. Opcjonalny pseudonim ustawia się i zmienia w „Moich postępach”. Jego zmiana zachowuje historię. Po rundzie **Graj dalej** od razu rozpoczyna kolejną z tego samego tematu lub kolejny krok ścieżki. **Zmień temat** otwiera kafelki.
+Na WWW gra rozpoczyna się bez formularza. Opcjonalny pseudonim ustawia się i zmienia w „Moich postępach”. Jego zmiana zachowuje historię.
 
 Przy pierwszym uruchomieniu na iOS Kropka pyta o imię. Wystarczy pseudonim. Aplikacja zapamiętuje gracza na urządzeniu. Dotknięcie sylwetki lub imienia otwiera listę utworzonych profili i pozwala dodać kolejnego gracza. Każdy nowy gracz zaczyna od pierwszej rundy.
 

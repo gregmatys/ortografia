@@ -239,8 +239,11 @@ test('WWW zachowuje wygląd, formularz, grę i lokalne wyniki', async ({ browse
   await expect(page.locator('.book-footer')).toBeVisible();
   for(let i=0;i<12;i++){await answer(page);await next(page);}
   await expect(page.locator('#player-form')).toBeHidden();
-  await expect(page.locator('#play-again-button')).toBeVisible();
-  await expect(page.locator('#choose-topic-link')).toBeVisible();
+  await expect(page.locator('#result-screen .result-actions > *')).toHaveText(['Dalej']);
+  await page.locator('#result-home').tap();
+  await expect(page.locator('#home-path [aria-current=step] .path-number')).toHaveText('2');
+  await expect(page.locator('#start-auto')).toHaveText('Graj dalej');
+  await expect(page.locator('#choose-topic')).toBeVisible();
   await page.locator('#my-progress-button').tap();
   await page.locator('#edit-player-button').tap();
   await expect(page.locator('#player-form')).toBeVisible();
@@ -312,7 +315,7 @@ test('WWW: rodzic potwierdza zgodę i widzi rundę z innej przeglądarki', asy
     await child.locator('#choose-topic').tap();
     await child.locator('[data-topic="o-czy-u"]').tap();
     for (let i=0;i<12;i++) { await answer(child,i!==0); await next(child); }
-    await expect(child.locator('#play-again-button')).toBeVisible();
+    await expect(child.locator('#result-home')).toBeVisible();
     await expect.poll(async () => {
       await parent.reload();
       await expect(parent.locator('#parent-dashboard')).toBeVisible();

@@ -166,7 +166,7 @@ test("iOS offline · awanse, wznowienie po odpowiedzi, powtórka i zmiana profi
     expect(saved().score).toBe(11);
     await page.waitForTimeout(1100);
     await page.screenshot({path:testInfo.outputPath("iphone-se-result.png"),fullPage:true});
-    await expect(page.locator("#result-screen .result-actions button:visible")).toHaveText(["Dalej"]);
+    await expect(page.locator("#result-screen .result-actions > *")).toHaveText(["Dalej"]);
     await expect(page.locator("#result-title")).toHaveText("Runda 3");
     await page.locator("#result-home").tap();
     await expect(page.locator("#home-path [aria-current=step] .path-number")).toHaveText("4");
@@ -246,7 +246,7 @@ test("WWW · zapis pakietu, ponowne otwarcie offline, Graj dalej i edycja pseud
     await expect(page.locator("#result-screen .path-paper")).toHaveCount(0);
     await page.waitForTimeout(1050);
     await page.screenshot({path:testInfo.outputPath("www-result.png"),fullPage:true});
-    await expect(page.locator("#play-again-button")).toBeVisible();
+    await expect(page.locator("#result-screen .result-actions > *")).toHaveText(["Dalej"]);
     await page.locator("#result-home").tap();
     await expect(page.locator("#home-path [aria-current=step] .path-number")).toHaveText("2");
     await page.locator("#my-progress-button").tap();
@@ -318,8 +318,7 @@ test("iPad · pięć rund, wyzwanie, odznaki, pełna trasa i ponowne otwarcie",
         await expect(page.locator(".reward-coin")).toHaveCount(0);
         await page.screenshot({path:testInfo.outputPath("ipad-result.png"),fullPage:true});
       }
-      await expect(page.locator("#play-again-button")).toBeHidden();
-      await expect(page.locator("#choose-topic-link")).toBeHidden();
+      await expect(page.locator("#result-screen .result-actions > *")).toHaveText(["Dalej"]);
       await expect(page.locator("#result-title")).toHaveText(n === 5 ? "Runda 5 · Trzy z rzędu!" : "Runda " + n);
       if (n === 5) await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.locator("#result-home").tap();

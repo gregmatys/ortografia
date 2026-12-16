@@ -101,8 +101,6 @@ const elements = {
   replaySummary: document.querySelector("#replay-summary"),
   resultSaveStatus: document.querySelector("#result-save-status"),
   resultHome: document.querySelector("#result-home"),
-  playAgainButton: document.querySelector("#play-again-button"),
-  chooseTopicLink: document.querySelector("#choose-topic-link"),
   answerEffects: document.querySelector("#answer-effects"),
 };
 
@@ -974,11 +972,6 @@ function showResult() {
   elements.resultSaveStatus.textContent = saved
     ? "Wynik zapisany na tym urządzeniu."
     : "Wynik dostępny do zamknięcia tej strony.";
-  const directReplay = !platform.native;
-  elements.playAgainButton.hidden = elements.chooseTopicLink.hidden = !directReplay;
-  elements.resultHome.classList.toggle("key", !directReplay);
-  elements.resultHome.classList.toggle("path-primary", !directReplay);
-  elements.resultHome.classList.toggle("soft-button", directReplay);
   renderRoundSummary(round, previous, pathSteps(history).length + 1);
   setScreen("result");
   renderRoundStats(round);
@@ -1370,10 +1363,6 @@ elements.startAuto.addEventListener("click", startAuto);
 document.querySelector("#choose-topic").addEventListener("click", showTopics);
 document.querySelector("#topics-back").addEventListener("click", showHome);
 elements.resultHome.addEventListener("click", showHome);
-elements.chooseTopicLink.addEventListener("click", showTopics);
-elements.playAgainButton.addEventListener("click", () => {
-  startQuiz(state.topic, state.name, { mode: state.mode, auto: Boolean(state.step) });
-});
 elements.myProgressBack.addEventListener("click", showHome);
 elements.myProgressButton.addEventListener("click", showMyProgress);
 function toggleNameForm(event) {
