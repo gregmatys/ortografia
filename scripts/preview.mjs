@@ -6,8 +6,11 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../dist/", import.meta.url));
 const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".mp3": "audio/mpeg",
+  ".jpg": "image/jpeg", ".ico": "image/x-icon", ".png": "image/png",
   ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".ttf": "font/ttf",
   ".webmanifest": "application/manifest+json" };
+const publicPaths = new Set(["/index.html", "/prywatnosc.html", "/admin/panel.css", "/ortolama-sw.js", "/family/progress-sync.js",
+  "/og-image.jpg", "/favicon.ico", "/apple-touch-icon.png"]);
 
 // WebKit sprawdza pierwsze dwa bajty MP3, zanim odtworzy nagranie do końca.
 export function audioResponse(data, range) {
@@ -32,7 +35,7 @@ export function preview() {
       if (req.method === "POST") { res.writeHead(204).end(); return; }
       const path = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
       const file = resolve(root, "." + path);
-      if ((!file.startsWith(root+"quiz/") && !["/index.html", "/prywatnosc.html", "/admin/panel.css", "/ortolama-sw.js", "/family/progress-sync.js"].includes(path)) ||
+      if ((!file.startsWith(root+"quiz/") && !publicPaths.has(path)) ||
         !types[extname(file)]) throw Error();
       const data = await readFile(file);
       if (file.endsWith(".mp3")) {

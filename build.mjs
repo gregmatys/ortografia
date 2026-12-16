@@ -78,8 +78,14 @@ mkdirSync(output, {recursive:true});
 if (!mobile && existsSync(output+'/index.html') && !existsSync(output+'/api/katalog.json')) throw Error('Nieznany katalog docelowy');
 cpSync(bank,output+'/quiz',{recursive:true,filter:f=>!(mobile && f.endsWith('/offline-worker.js')) && !['app.js','recording.js'].includes(f.split('/').pop())});
 cpSync(bank+'/fonts',output+'/quiz/typefaces',{recursive:true});
-if (!mobile) for (const file of ['admin','api','family','rodzic.html','prywatnosc.html','.htaccess']) cpSync(root+'/'+file,output+'/'+file,{recursive:true});
-if (!mobile) writeFileSync(output+'/api/katalog.json',JSON.stringify(meta));
+if (!mobile) {
+  for (const file of ['admin','api','family','rodzic.html','prywatnosc.html','.htaccess']) cpSync(root+'/'+file,output+'/'+file,{recursive:true});
+  // Starszy szablon z QUIZ_ROOT nie zawiera metadanych udostępniania.
+  if (page.includes('<!-- web-only -->')) {
+    for (const file of ['og-image.jpg','favicon.ico','apple-touch-icon.png']) cpSync(dir+'/public/'+file,output+'/'+file);
+  }
+  writeFileSync(output+'/api/katalog.json',JSON.stringify(meta));
+}
 writeFileSync(output+'/quiz/app.js',app);
 if (!mobile) writeFileSync(output+'/quiz/pomiar.js',measurement);
 const storage = read(bank+'/recording.js');
@@ -87,6 +93,7 @@ writeFileSync(output+'/quiz/recording.js', legacyRecording ? storage.slice(0,sto
   .replace(/^const CODE_KEY = .*$/m,'') + storage.slice(storage.indexOf('export function getPlayerName()'),storage.indexOf('export async function saveRound')) : storage);
 writeFileSync(output+'/quiz/manifest.webmanifest',read(bank+'/manifest.webmanifest').replaceAll('mistrz ortografii','OrtoLama'));
 if (mobile) {
+  page = page.replace(/<!-- web-only -->[\s\S]*?<!-- \/web-only -->\s*/g, '');
   page = page.replace(/^ *<a[^\n]*id="parent-area"[^\n]*<\/a>\n/m, '');
   page = page.replace('initial-scale=1', 'initial-scale=1, viewport-fit=cover');
   page = page.replace('<head>', `<head>

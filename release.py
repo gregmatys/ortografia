@@ -18,6 +18,9 @@ def files():
     # Pliki bazowe zmieniane w kompilacji. Pozostałe źródła odtwarza się z katalogu quiz.
     for path in ('app/quiz.html','public/quiz/app.js','public/quiz/recording.js','public/quiz/manifest.webmanifest'):
         yield project/path,'src/'+path
+    for name in ('og-image.jpg','favicon.ico','apple-touch-icon.png'):
+        if (root/'dist'/name).is_file():
+            yield root/'dist'/name,'src/public/'+name
 
 secrets = [f.read_bytes().strip() for f in [root/'private/haslo-panelu.txt'] if f.exists()]
 config = root/'.ortolama/config.php'
