@@ -13,7 +13,9 @@ export function createKropkaVoice(player) {
     stop();
     const request = new AbortController();
     current = request;
-    for (const line of lines) {
+    for (const [index, line] of lines.entries()) {
+      // Po komentarzu daj odtwarzaczowi zakończyć poprzedni plik przed wskazówką.
+      if (index && !request.signal.aborted) await new Promise(resolve => window.setTimeout(resolve, 300));
       if (request.signal.aborted) break;
       await playLine(player, line, request.signal);
     }
@@ -45,7 +47,7 @@ function playLine(player, { url, text }, signal) {
     function detachAudio() {
       player.removeEventListener("ended", finish);
       player.removeEventListener("error", readText);
-      player.pause();
+      if (!player.paused) player.pause();
     }
 
     function finish() {

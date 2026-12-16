@@ -1,4 +1,6 @@
 import { appStorage } from "./storage.js";
+import { learningHistory, playerKey, playerHistory } from "./learning-history.js";
+
 const prefix = "ortografia-runda-v1:";
 const temporaryEntries = new Map();
 
@@ -33,9 +35,32 @@ function readEntries(entryPrefix) {
   return entries;
 }
 
+export function readRounds() {
+  return [...readEntries(prefix).values()].map(readRound).filter(Boolean);
+}
+
+// Podsumowanie można odtworzyć z prób. Współbieżny zapis z innej karty,
+// dopisanie imienia lub wznowienie zmieniają listę wersji źródłowych.
+export function readLearning(name, profile) {
+  const key = "ortolama-learning-v1:" + (profile || playerKey(name));
+  const rounds = playerHistory(readRounds(), name, profile).filter(r => r.practice?.length);
+  const revision = rounds.map(r => [r.id, r.updatedAt, r.practice.length].join("/")).sort().join(",");
+  try {
+    const saved = JSON.parse(appStorage.getItem(key));
+    if (saved?.schemaVersion === 1 && saved.revision === revision && saved.items && saved.rules && saved.fixed) {
+      return saved;
+    }
+  } catch { /* Odtwórz historię z dziennika. */ }
+  const summary = learningHistory(rounds);
+  try {
+    if (rounds.length) appStorage.setItem(key, JSON.stringify({ ...summary, revision }));
+    else appStorage.removeItem(key);
+  } catch { /* Pamięć podręczna jest opcjonalna. */ }
+  return summary;
+}
+
 export function readCompletedRounds() {
-  return [...readEntries(prefix).values()].map(readRound)
-    .filter(round => round && round.finishedAt !== null)
+  return readRounds().filter(round => round.finishedAt !== null)
     .sort((first, second) => second.finishedAt - first.finishedAt);
 }
 
@@ -69,14 +94,21 @@ function storeEntry(key, value) {
 }
 
 export function storePlayerRound(id, result) {
-  return storeEntry(prefix + id, { ...result, id, schemaVersion: 1, updatedAt: Date.now() });
+  const key = prefix + id;
+  // Stara karta lub wznowiony zapis nie cofnie już zakończonej rundy.
+  try {
+    const saved = readRound(temporaryEntries.get(key) ?? appStorage.getItem(key));
+    if (saved?.finishedAt != null) return result.finishedAt !== null && !temporaryEntries.has(key);
+    if (saved?.practice?.length > result.practice?.length) return false;
+  } catch { /* storeEntry ma też zapis tymczasowy. */ }
+  return storeEntry(key, { ...result, id, schemaVersion: 2, updatedAt: Date.now() });
 }
 
 export function updateLocalPlayerName(name, previousName) {
   for (const [key, value] of readEntries(prefix)) {
     const round = readRound(value);
-    if (round && (round.playerName ?? "") === previousName) {
-      storeEntry(key, { ...round, playerName: name });
+    if (round && playerKey(round.playerName) === playerKey(previousName) && !round.profile) {
+      storeEntry(key, { ...round, playerName: name, anonymous: false, updatedAt: Date.now() });
     }
   }
 }

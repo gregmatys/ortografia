@@ -1,6 +1,6 @@
 # Audyt prywatności iOS — 15 grudnia 2026
 
-Aplikacja nie wysyła wyników, nazw, identyfikatorów gracza ani zdarzeń. Nie pobiera imienia. Formularz WWW jest niedostępny w iOS, a moduł `recording.js` zastąpiony lokalną implementacją bez sieci. Nie ma backendu synchronizacji. Losowy identyfikator rundy służy wyłącznie spójności lokalnych rekordów.
+Aplikacja nie wysyła wyników, nazw, identyfikatorów gracza ani zdarzeń. Przy pierwszym uruchomieniu prosi o imię lub pseudonim. Nazwę gracza zapisuje lokalnie w Preferences. W wynikach i przerwanych rundach gracza wskazuje wyłącznie identyfikator profilu. Formularz WWW jest niedostępny w iOS, a moduł `recording.js` zastąpiony lokalną implementacją bez sieci. Nie ma backendu synchronizacji. Losowy identyfikator rundy służy wyłącznie spójności lokalnych rekordów.
 
 ## SDK i API
 

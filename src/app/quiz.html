@@ -9,14 +9,15 @@
     <link rel="manifest" href="/quiz/manifest.webmanifest" />
     <link rel="icon" href="/quiz/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/quiz/typefaces/Fredoka-Polski.woff2?v=ogonek-a" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/quiz/styles.css?v=reakcje-dzwiek" />
-    <link rel="stylesheet" href="/quiz/kropka.css?v=dalej-prawo" />
+    <link rel="stylesheet" href="/quiz/styles.css?v=sciezka" />
+    <link rel="stylesheet" href="/quiz/kropka.css?v=dalej-prawo-sciezka" />
+    <link rel="stylesheet" href="/quiz/learning-path.css" />
   </head>
   <body>
     <a class="skip-link" href="#app">Przejdź do quizu</a>
     <div class="page-shell">
       <header class="book-header">
-        <a id="home-link" class="brand" href="/" aria-label="mistrz ortografii, wybierz temat">
+        <a id="home-link" class="brand" href="/" aria-label="mistrz ortografii, strona główna">
           <span class="letter-stack" aria-hidden="true"><span>ó</span><span>ś</span><span>ż</span></span>
           <span class="brand-name">mistrz ortografii</span>
         </a>
@@ -35,7 +36,7 @@
               </svg>
             </label>
           </div>
-          <button id="my-progress-button" class="header-icon-button" type="button" aria-label="Moje postępy" title="Moje postępy">
+          <button id="my-progress-button" class="header-icon-button" type="button" aria-label="Moje postępy" aria-controls="my-progress-screen" title="Moje postępy">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <path d="M3.5 20h17" />
               <rect x="5" y="12.5" width="3" height="7.5" rx=".8" />
@@ -52,6 +53,53 @@
             <span class="kropka" aria-hidden="true"></span>
             <span class="kropka-bubble">W co dziś gramy?</span>
           </h1>
+          <div class="path-paper" id="home-path" data-enter></div>
+          <div class="start-actions">
+            <button type="button" id="resume-round" class="key key-mint" hidden></button>
+            <button type="button" id="start-auto" class="key path-primary" data-enter>Zaczynajmy</button>
+            <button type="button" id="choose-topic" class="key key-blue" data-enter>Wybierz temat</button>
+          </div>
+          <button type="button" class="player-name-button" id="local-profile" aria-controls="players-screen" hidden>
+            <strong id="local-profile-name"></strong>
+            <span class="sr-only">Zmień gracza</span>
+          </button>
+        </section>
+
+        <section id="players-screen" class="other-view" aria-labelledby="players-title" hidden>
+          <h2 class="view-title" id="players-title" tabindex="-1" data-enter>
+            <span id="profile-intro" class="kropka-welcome" hidden>
+              <span class="kropka" aria-hidden="true"></span>
+              <span class="kropka-bubble">Cześć, tu Kropka!<br>Jak masz na imię?</span>
+            </span>
+            <span id="profile-heading">Wybierz gracza</span>
+          </h2>
+          <div id="profile-picker" data-enter>
+            <div id="profile-list"></div>
+            <button type="button" class="key key-blue" id="add-profile"><span aria-hidden="true">+</span> Dodaj gracza</button>
+            <details id="previous-games" hidden>
+              <summary>Przywróć postępy</summary>
+              <div></div>
+            </details>
+            <button type="button" class="soft-button" id="players-back"><span class="back-mark" aria-hidden="true"></span>Wróć</button>
+          </div>
+          <form id="new-profile" class="player-setup" hidden novalidate data-enter>
+            <span id="previous-game" hidden></span>
+            <label for="new-profile-name">Imię lub pseudonim</label>
+            <input id="new-profile-name" type="text" maxlength="32" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="new-profile-error" required />
+            <span class="form-error" id="new-profile-error" role="alert" hidden></span>
+            <div class="player-form-actions">
+              <button type="submit" class="key key-mint">Dodaj</button>
+              <button type="button" class="soft-button" id="cancel-profile">Anuluj</button>
+            </div>
+          </form>
+        </section>
+
+        <section id="topics-screen" class="other-view" aria-labelledby="topics-title" hidden>
+          <div class="topics-heading" data-enter>
+            <a href="/" class="soft-button" id="topics-back"><span class="back-mark" aria-hidden="true"></span>Start</a>
+            <h2 id="topics-title" tabindex="-1">Wybierz temat</h2>
+          </div>
+          <button id="retry-mistakes-button" class="key key-mint" type="button" data-enter hidden>Poćwicz błędy</button>
           <fieldset id="play-modes" class="play-modes" data-enter>
             <legend class="sr-only">Tryb rundy</legend>
             <label data-enter>
@@ -90,20 +138,23 @@
 
         <section id="quiz-screen" class="practice" aria-label="Pytanie" hidden>
           <div class="round-head">
-            <a id="quiz-back" href="/" class="soft-button" data-enter><span class="back-mark" aria-hidden="true"></span>Tematy</a>
-            <strong id="quiz-topic" class="topic-tag" data-enter></strong>
-          </div>
-          <div class="round-progress">
-            <span id="quiz-level" class="round-level" data-enter hidden></span>
-            <progress id="quiz-progress" class="round-meter" aria-label="Postęp rundy" value="0" max="1" data-enter></progress>
-            <span id="round-timer" class="round-timer" role="timer" aria-label="Czas rundy" data-enter hidden>0:00</span>
-            <span class="combo" id="combo" data-active="false" aria-live="polite" aria-atomic="true" data-enter>
-              <span class="sr-only">Kombo</span>
-              <svg class="combo-bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
-                <path d="M13.5 2.7a.8.8 0 0 1 1.4.65l-1.05 6.05h4.3a.8.8 0 0 1 .62 1.31L10.5 21.3a.8.8 0 0 1-1.4-.65l1.05-6.05h-4.3a.8.8 0 0 1-.62-1.31Z" />
+            <button type="button" id="quiz-back" class="soft-button" aria-label="Zamknij rundę" data-enter>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+                <path d="M5 5l14 14M19 5 5 19"/>
               </svg>
-              <strong>×<span id="combo-count">0</span></strong>
-            </span>
+            </button>
+            <strong id="quiz-topic" class="topic-tag" data-enter hidden></strong>
+            <div class="round-progress">
+              <progress id="quiz-progress" class="round-meter" aria-label="Postęp rundy" value="0" max="1" data-enter></progress>
+              <span id="round-timer" class="round-timer" role="timer" aria-label="Czas rundy" data-enter hidden>0:00</span>
+              <span class="combo" id="combo" data-active="false" aria-live="polite" aria-atomic="true" data-enter>
+                <span class="sr-only">Kombo</span>
+                <svg class="combo-bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                  <path d="M13.5 2.7a.8.8 0 0 1 1.4.65l-1.05 6.05h4.3a.8.8 0 0 1 .62 1.31L10.5 21.3a.8.8 0 0 1-1.4-.65l1.05-6.05h-4.3a.8.8 0 0 1-.62-1.31Z" />
+                </svg>
+                <strong>×<span id="combo-count">0</span></strong>
+              </span>
+            </div>
           </div>
 
           <div id="spelling-question" class="leaf" data-enter>
@@ -156,59 +207,90 @@
         </section>
 
         <section id="result-screen" class="other-view" aria-labelledby="result-title" hidden>
-          <h2 id="result-title" class="view-title" tabindex="-1" data-enter>Runda za Tobą!</h2>
-          <p id="result-topic" class="result-topic" data-enter></p>
-          <div class="round-result" role="status">
-            <strong id="final-score" class="result-score" data-enter></strong>
-            <span id="result-label" data-enter></span>
-            <span id="result-time" class="round-timer" data-enter hidden></span>
-            <span id="round-coins" class="coin-balance round-coins" data-enter hidden>
-              <span class="coin-icon" aria-hidden="true"></span><span id="round-coin-count"></span>
-            </span>
-          </div>
-          <p id="result-level" class="result-level" role="status" data-enter hidden></p>
-          <div class="kropka-summary" data-enter>
-            <span id="kropka-result" class="kropka" aria-hidden="true"></span>
-            <div class="result-comment">
-              <div>
-                <p data-enter><strong>Kropka</strong> <span id="result-message"></span></p>
-                <p id="result-hint" data-enter hidden></p>
-              </div>
+          <div class="result-content">
+            <div class="result-hero">
+              <span id="kropka-result" class="kropka" aria-hidden="true"></span>
+              <svg class="result-stars" viewBox="0 0 240 180" aria-hidden="true">
+                <path d="M37 33Q39 46 50 48Q39 50 37 63Q35 50 24 48Q35 46 37 33M195 18Q196 28 204 29Q196 30 195 40Q194 30 186 29Q194 28 195 18"/>
+                <path fill="var(--blue)" d="M17 81Q18 89 25 90Q18 91 17 99Q16 91 9 90Q16 89 17 81M218 58Q220 68 228 70Q220 72 218 82Q216 72 208 70Q216 68 218 58"/>
+              </svg>
               <button id="replay-summary" class="key key-blue listen" type="button" aria-label="Odsłuchaj komentarz Kropki" title="Odsłuchaj komentarz Kropki" data-enter>
                 <img class="speaker" src="/quiz/replay-speaker.svg" width="24" height="24" alt="" />
               </button>
             </div>
+            <div class="result-heading" data-enter>
+              <h2 id="result-title" tabindex="-1"></h2>
+              <p id="result-message"></p>
+            </div>
+            <span id="result-label" class="sr-only" role="status"></span>
+            <div class="round-result" aria-hidden="true">
+              <div class="round-stat" data-enter>
+                Wynik
+                <strong>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><path d="m7.5 12 3 3 6-6"/>
+                  </svg>
+                  <span id="final-score"></span>
+                </strong>
+              </div>
+              <div class="round-stat best-series" data-enter>
+                Z rzędu
+                <strong>
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 1 3 14h7l-1 9 12-14h-8z"/></svg>
+                  <span id="result-streak"></span>
+                </strong>
+              </div>
+              <div class="round-stat" id="round-coins" data-enter hidden>
+                Monety
+                <strong><span class="coin-icon"></span><span id="round-coin-count"></span></strong>
+              </div>
+              <div class="round-stat" id="round-time" data-enter hidden>
+                Czas
+                <strong id="result-time"></strong>
+              </div>
+            </div>
+            <div id="result-corrections" data-enter hidden>
+              <p class="result-words">Do poprawy <strong id="result-words"></strong></p>
+              <p id="result-hint" hidden></p>
+            </div>
           </div>
-          <p id="new-record" class="new-record" data-enter hidden>Nowy rekord!</p>
           <p id="result-save-status" class="result-save-status" role="status" data-enter hidden></p>
 
           <div class="result-actions">
-            <button id="play-again-button" class="key" type="button" data-enter>Graj dalej</button>
-            <a id="choose-topic-link" class="key key-blue" href="/" data-enter>Zmień temat</a>
-            <button id="retry-mistakes-button" class="key key-mint" type="button" data-enter hidden>Poćwicz błędy</button>
+            <button id="result-home" class="key path-primary" type="button" data-enter>Dalej</button>
+            <button id="play-again-button" class="key path-primary" type="button" data-enter hidden>Graj dalej</button>
+            <a id="choose-topic-link" class="key key-blue" href="/" data-enter hidden>Zmień temat</a>
           </div>
         </section>
 
         <section id="my-progress-screen" class="other-view" aria-labelledby="my-progress-title" hidden>
           <h2 id="my-progress-title" class="view-title" tabindex="-1" data-enter>Moje postępy</h2>
           <p class="my-progress-player" data-enter><strong id="my-progress-name" hidden></strong><span>Wyniki z tej przeglądarki</span></p>
-          <p class="coin-rule" data-enter>W trybie Gra każda poprawna odpowiedź daje jedną monetę.</p>
-          <p id="my-progress-empty" data-enter>Po ukończeniu rundy jej wynik pojawi się tutaj.</p>
-          <div id="my-progress-results" class="my-progress-results" hidden>
-            <div id="my-progress-levels" data-enter hidden>
-              <h3>Poziomy trudności</h3>
-              <ul id="my-progress-level-list" class="progress-list"></ul>
+          <div id="progress-path" class="path-paper" data-enter></div>
+          <ul id="badges" aria-label="Zdobyte odznaki" data-enter></ul>
+          <p id="my-progress-empty" data-enter>Tutaj pojawią się Twoje wyniki.</p>
+          <details id="my-progress-results" data-enter hidden>
+            <summary class="soft-button">
+              <span>Zobacz szczegóły</span>
+              <span>Ukryj szczegóły</span>
+            </summary>
+            <div class="my-progress-results">
+              <div id="my-progress-levels" hidden>
+                <h3>Poziomy trudności</h3>
+                <ul id="my-progress-level-list" class="progress-list"></ul>
+              </div>
+              <div id="my-progress-records">
+                <h3>Rekordy</h3>
+                <ul id="my-progress-topics" class="progress-list"></ul>
+              </div>
+              <div>
+                <h3>Ostatnie rundy</h3>
+                <ul id="my-progress-rounds" class="progress-list"></ul>
+              </div>
             </div>
-            <div id="my-progress-records" data-enter>
-              <h3>Rekordy</h3>
-              <ul id="my-progress-topics" class="progress-list"></ul>
-            </div>
-            <div data-enter>
-              <h3>Ostatnie rundy</h3>
-              <ul id="my-progress-rounds" class="progress-list"></ul>
-            </div>
-          </div>
-          <button id="my-progress-back" class="key" type="button" data-enter>Wybierz temat</button>
+            <p class="coin-rule">W trybie Gra każda poprawna odpowiedź daje jedną monetę.</p>
+          </details>
+          <button id="my-progress-back" class="key" type="button" data-enter>Wróć</button>
           <div class="progress-options">
             <button id="edit-player-button" class="soft-button" type="button" aria-controls="player-form" aria-expanded="false">Ustaw pseudonim</button>
             <a href="/rodzic.html" class="soft-button" id="parent-area">Dla rodzica</a>

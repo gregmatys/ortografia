@@ -1,11 +1,11 @@
 /* Kropka korzysta z kolorów bieżącego motywu gry. */
 .kropka-welcome,
-.kropka-tip,
-.kropka-summary {
+.kropka-tip {
+  --dot-size: clamp(9px, 2.7vw, 13px);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 13px;
+  gap: calc(2.9 * var(--dot-size));
 }
 
 .kropka {
@@ -29,52 +29,63 @@
   background: url("./kropka.webp") 0 0 / 200% 200% no-repeat;
 }
 
-.kropka-welcome { --kropka-size: clamp(88px, 16vh, 144px); }
+.kropka-welcome {
+  --kropka-size: clamp(88px, 16vh, 144px);
+  --bubble-lift: calc(.28 * var(--kropka-size));
+}
 .kropka[data-pose="think"]::before { background-position: 100% 0; }
 .kropka[data-pose="run"] { width: calc(.8 * var(--kropka-size)); }
 .kropka[data-pose="run"]::before { background-position: 0 100%; }
-.kropka-welcome .kropka-bubble { font: 600 clamp(1.25rem, 3.1vw, 2rem)/1.15 var(--display-font); }
-
-.kropka-bubble,
-.kropka-summary .result-comment {
-  position: relative;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 
 .kropka-bubble {
-  padding: .5em .75em;
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--paper-edge);
-  border-radius: 14px;
-  text-wrap: balance;
+  border: 0;
+  border-radius: 1.35em;
+  box-shadow: 0 2px 0 var(--paper-edge);
 }
 
-.kropka-bubble::before,
-.kropka-summary .result-comment::before {
+.kropka-bubble { text-wrap: balance; }
+
+.kropka-bubble::after {
   content: "";
   position: absolute;
-  left: -7px;
-  top: calc(50% - 6px);
-  width: 12px;
-  height: 12px;
-  transform: rotate(45deg);
-  border: 1px solid var(--paper-edge);
-  border-width: 0 0 1px 1px;
+  right: calc(100% + .45em);
+  top: calc(50% - .5em);
+  font-size: var(--dot-size);
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
   background: var(--paper);
+  box-shadow: -1.12em .72em 0 -.17em var(--paper);
+  pointer-events: none;
 }
+
+.kropka-welcome .kropka { margin-top: var(--bubble-lift); }
+.kropka-welcome .kropka-bubble {
+  margin-bottom: var(--bubble-lift);
+  padding: .6em 1em;
+  font: 600 clamp(1.25rem, 3.1vw, 2rem)/1.15 var(--display-font);
+}
+.kropka-welcome .kropka-bubble::after { top: 50%; }
 
 /* W czasie pytania wykorzystujemy wolne miejsce na informację o wyniku. */
 .kropka-tip {
   --kropka-size: 56px;
-  max-width: min(100%, 455px);
+  --dot-size: 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  width: min(100%, 455px);
   padding: 0;
   border: 0;
   border-radius: 14px;
   background: transparent;
   cursor: pointer;
-  text-align: left;
+  text-align: center;
 }
 
 .kropka-face { width: var(--kropka-size); }
@@ -133,27 +144,23 @@
 .kropka-tip .kropka-bubble {
   display: grid;
   align-items: center;
-  min-height: 44px;
-  padding: 7px 12px;
   font: 500 .96rem/1.26 var(--display-font);
 }
 
-.kropka-label { display: flex; align-items: center; gap: 6px; }
-.kropka-tip:hover .kropka-bubble { box-shadow: 0 0 0 2px var(--lemon); }
-.kropka-tip[aria-expanded="true"] .kropka-label,
-.kropka-tip[aria-expanded="false"] #kropka-text { display: none; }
-
-.kropka-summary {
-  --kropka-size: clamp(78px, 20vw, 114px);
-  margin: 0 auto 15px;
+/* Oba napisy zajmują tę samą komórkę. Rozwinięcie dymka nie przesuwa Kropki. */
+.kropka-label, #kropka-text {
+  grid-area: 1 / 1;
+  padding: 8px 14px;
 }
+.kropka-label { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
+.kropka-tip:hover .kropka-bubble { --paper: #ffefb0; --paper-edge: var(--lemon); }
+.kropka-tip[aria-expanded="true"] .kropka-label,
+.kropka-tip[aria-expanded="false"] #kropka-text { visibility: hidden; }
 
-.kropka-summary .result-comment { margin: 0; }
 .kropka[data-pose="cup"] { width: calc(.8 * var(--kropka-size)); }
 .kropka[data-pose="cup"]::before { background-position: 100% 100%; }
 
 @media (max-width: 610px), (max-height: 700px) {
   .kropka-welcome { --kropka-size: clamp(66px, 11vh, 86px); }
-  .kropka-summary { --kropka-size: clamp(70px, 20vw, 90px); margin-bottom: 12px; }
   .kropka-tip { --kropka-size: 50px; }
 }

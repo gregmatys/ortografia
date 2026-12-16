@@ -2,8 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mixedTopic, listeningPairs } from '../dist/quiz/quiz-topics.js';
-import { explanationFor } from '../dist/quiz/round-summary.js';
+import { explanationFor, summaryClips } from '../dist/quiz/round-summary.js';
 import { explanationRecordingUrl, summaryRecordingUrl } from '../dist/quiz/word-recordings.js';
+
+test('każdy komentarz po rundzie ma nagranie Kropki zgodne z tekstem', () => {
+  for (const { id, text } of summaryClips()) {
+    const clip = readFileSync(new URL(summaryRecordingUrl(id)));
+    assert.ok(clip.includes(text) || clip.includes(text.replaceAll('\u00a0', ' ')), id);
+  }
+});
 
 test('każda zasada i każdy przykład mają nagranie zgodne z tekstem Kropki', () => {
   for (const question of [...mixedTopic.questions, ...listeningPairs.questions]) {

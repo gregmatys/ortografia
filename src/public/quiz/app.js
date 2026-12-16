@@ -1,19 +1,29 @@
 import { platform, roundId, isFocusVisible, animateFrames } from "./platform.js";
 import { appStorage } from "./storage.js";
 import { listeningPairs, mixedTopic, quizModes } from "./quiz-topics.js?v=nowe-slowa";
-import { formatRoundTime, isAvailableAtLevel, modeLabels, normalizePlayerName, practiceTargetOf, roundLength, wordAssetSlug } from "./quiz-rules.js?v=nowe-slowa";
+import { formatRoundTime, isAvailableAtLevel, normalizePlayerName, practiceTargetOf, roundLength, wordAssetSlug } from "./quiz-rules.js?v=nowe-slowa";
 import { getPlayerName, rememberPlayerName } from "./recording.js?v=gra-gosc";
-import { isRoundStorageKey, readCoinBalance, readCompletedRounds, readPlayerRounds, storePlayerRound, updateLocalPlayerName } from "./player-progress.js?v=gra-gosc";
+import { isRoundStorageKey, readCoinBalance, readCompletedRounds, readLearning, storePlayerRound, updateLocalPlayerName } from "./player-progress.js?v=sciezka";
 import { explanationRecordingUrl, pairRecordingUrl, summaryRecordingUrl, wordRecordingUrl } from "./word-recordings.js?v=wymowa";
 import { pairTimings } from "./pair-timings.js";
 import { explanationFor, previousRound, roundSummary } from "./round-summary.js?v=reakcje";
 import { MAX_LEVEL, topicLevel } from "./difficulty.js?v=nowe-slowa";
 import { roundQuestions, shuffle } from "./round-questions.js?v=nowe-slowa";
 import { kropkaHint, kropkaReaction, praisePlan } from "./kropka.js?v=reakcje";
-import { kropkaGreeting } from "./kropka-greetings.js?v=powitania";
-import { createKropkaVoice } from "./kropka-voice.js?v=reakcje";
+import { kropkaGreeting, rememberGreeting } from "./kropka-greetings.js?v=sciezka";
+import { createKropkaVoice } from "./kropka-voice.js?v=komentarz";
+
+import { attempt, playerHistory, playerKey, ruleKey, taskKey } from "./learning-history.js";
+import { adaptiveRound, nextStep } from "./adaptive-round.js";
+import { achievements } from "./achievements.js";
+import { pathSteps, renderPath, renderBadges } from "./learning-path.js";
+import { setupLocalProfiles } from "./local-profiles.js";
 
 const elements = {
+  topicsScreen: document.querySelector("#topics-screen"),
+  playersScreen: document.querySelector("#players-screen"),
+  homePath: document.querySelector("#home-path"),
+  resume: document.querySelector("#resume-round"),
   startScreen: document.querySelector("#start-screen"),
   startTitle: document.querySelector("#start-title"),
   playModes: document.querySelector("#play-modes"),
@@ -21,7 +31,7 @@ const elements = {
   homeLink: document.querySelector("#home-link"),
   quizBack: document.querySelector("#quiz-back"),
   myProgressButton: document.querySelector("#my-progress-button"),
-  chooseTopicLink: document.querySelector("#choose-topic-link"),
+  startAuto: document.querySelector("#start-auto"),
   coinCount: document.querySelector("#coin-count"),
   coinTarget: document.querySelector("#coin-target"),
   combo: document.querySelector("#combo"),
@@ -46,11 +56,7 @@ const elements = {
   myProgressBack: document.querySelector("#my-progress-back"),
   quizScreen: document.querySelector("#quiz-screen"),
   quizTopic: document.querySelector("#quiz-topic"),
-  quizLevel: document.querySelector("#quiz-level"),
   resultScreen: document.querySelector("#result-screen"),
-  resultTopic: document.querySelector("#result-topic"),
-  resultLevel: document.querySelector("#result-level"),
-  playAgainButton: document.querySelector("#play-again-button"),
   retryMistakesButton: document.querySelector("#retry-mistakes-button"),
   speakButton: document.querySelector("#speak-button"),
   wordAudio: document.querySelector("#word-audio"),
@@ -85,12 +91,18 @@ const elements = {
   finalScore: document.querySelector("#final-score"),
   resultLabel: document.querySelector("#result-label"),
   resultTitle: document.querySelector("#result-title"),
+  resultStreak: document.querySelector("#result-streak"),
+  roundTime: document.querySelector("#round-time"),
   resultTime: document.querySelector("#result-time"),
   resultMessage: document.querySelector("#result-message"),
+  resultCorrections: document.querySelector("#result-corrections"),
+  resultWords: document.querySelector("#result-words"),
   resultHint: document.querySelector("#result-hint"),
   replaySummary: document.querySelector("#replay-summary"),
-  newRecord: document.querySelector("#new-record"),
   resultSaveStatus: document.querySelector("#result-save-status"),
+  resultHome: document.querySelector("#result-home"),
+  playAgainButton: document.querySelector("#play-again-button"),
+  chooseTopicLink: document.querySelector("#choose-topic-link"),
   answerEffects: document.querySelector("#answer-effects"),
 };
 
@@ -98,7 +110,6 @@ const topicById = new Map(quizModes.map(topic => [topic.id, topic]));
 const progressDate = new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium", timeStyle: "short" });
 const plurals = new Intl.PluralRules("pl");
 const coinsByCount = { one: "moneta", few: "monety", many: "monet" };
-const answersByCount = { one: "poprawna odpowiedź", few: "poprawne odpowiedzi", many: "poprawnych odpowiedzi" };
 const topicArtwork = {
   "n-czy-ni": "słońce",
   "c-czy-ci": "ciasto",
@@ -130,7 +141,50 @@ const soundEffectsKey = "ortografia-efekty-dzwiekowe";
 const recentMessagesKey = "ortografia-komentarze";
 const kropkaVoice = createKropkaVoice(elements.summaryAudio);
 
+const selectedPlayerKey = "ortolama-player-v1";
 let playerName = getPlayerName();
+if (!platform.native && !playerName) {
+  try { playerName = normalizePlayerName(appStorage.getItem(selectedPlayerKey)); } catch { /* Gość. */ }
+}
+const localProfile = platform.native ? setupLocalProfiles({
+  open() { setScreen("players"); },
+  close(changed, first) {
+    if (changed) {
+      renderHome();
+      renderGreeting(first);
+    }
+    setScreen("start");
+    if (first) {
+      elements.homeLink.setAttribute("href", "/");
+      elements.startTitle.focus({ preventScroll: true });
+      restoreActiveRound(true);
+    }
+  },
+}) : { id: "" };
+let learning;
+
+function ownRounds() {
+  return playerHistory(readCompletedRounds(), playerName, localProfile.id);
+}
+
+function refreshLearning() {
+  learning = readLearning(playerName, localProfile.id);
+}
+
+function renderHome() {
+  refreshLearning();
+  const saved = readActiveRound();
+  elements.resume.hidden = !saved;
+  if (saved) elements.resume.textContent = "Wznów · " + saved.topic.title;
+  const rounds = ownRounds();
+  const steps = pathSteps(rounds);
+  elements.startAuto.textContent = steps.length ? "Graj dalej" : "Zaczynajmy";
+  renderPath(elements.homePath, steps, learning, {
+    level: topicLevel(mixedTopic, rounds, playerName).level,
+    move: roundGreetingPending && !rounds[0]?.review,
+  });
+}
+
 let roundGreetingPending = false;
 let state = null;
 let answerButtons = [];
@@ -160,15 +214,6 @@ function personalRecord(topic, rounds) {
   return best;
 }
 
-function readGuestBestScore(topic) {
-  try {
-    const stored = Number(appStorage.getItem(`${topic.id}-best-score`));
-    return Number.isInteger(stored) && stored >= 0 && stored <= roundLength(topic) ? stored : 0;
-  } catch {
-    return 0;
-  }
-}
-
 function coinLabel(amount) {
   return `${amount} ${coinsByCount[plurals.select(amount)]}`;
 }
@@ -195,8 +240,16 @@ function renderPlayerName() {
   elements.editPlayerButton.textContent = playerName ? "Zmień pseudonim" : "Ustaw pseudonim";
 }
 
-function renderGreeting() {
-  const { text, pose = "smile" } = kropkaGreeting(readCompletedRounds(), playerName, roundGreetingPending);
+function renderGreeting(first = false) {
+  const rounds = ownRounds();
+  if (first && !rounds.length) {
+    const text = "Miło Cię poznać! Zagramy?";
+    elements.startTitle.querySelector(".kropka-bubble").textContent = text;
+    rememberGreeting(text);
+    return;
+  }
+  const step = nextStep(pathSteps(rounds).length, learning, Date.now(), topicLevel(mixedTopic, rounds, playerName).level);
+  const { text, pose = "smile" } = kropkaGreeting(rounds, playerName, roundGreetingPending, new Date(), step);
   elements.startTitle.querySelector(".kropka-bubble").textContent = text;
   elements.startTitle.querySelector(".kropka").dataset.pose = pose;
   roundGreetingPending = false;
@@ -381,7 +434,7 @@ function animateEntrance(container, selector = "[data-enter]") {
     ], { delay: index * interval, duration: 230, easing: "cubic-bezier(.16,.84,.32,1)", fill: "backwards" });
     animation.id = "quiz-entrance";
   });
-  if (container === elements.startScreen) animateTopicChoices();
+  if (container === elements.topicsScreen) animateTopicChoices();
 }
 
 function animateAnswerChoices() {
@@ -401,6 +454,8 @@ function animateAnswerChoices() {
 function setScreen(screenName) {
   const screens = {
     start: elements.startScreen,
+    players: elements.playersScreen,
+    topics: elements.topicsScreen,
     quiz: elements.quizScreen,
     result: elements.resultScreen,
     progress: elements.myProgressScreen,
@@ -411,6 +466,7 @@ function setScreen(screenName) {
   });
 
   document.body.classList.toggle("is-playing", screenName === "quiz");
+  document.body.classList.remove("is-correcting");
   elements.myProgressButton.hidden = screenName === "quiz";
   window.scrollTo({ top: 0 });
   queueMicrotask(() => animateEntrance(screens[screenName]));
@@ -425,17 +481,47 @@ function cancelAdvance({ keepConfetti = false } = {}) {
   if (!keepConfetti) elements.answerEffects.replaceChildren();
 }
 
-function showTopics(event) {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  if (platform.native) appStorage.removeItem(activeRoundKey);
+function leaveScreen(event) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
   event.preventDefault();
+  if (state && !elements.quizScreen.hidden) {
+    suspended = false;
+    if (state.answers.length || state.hintUsed) {
+      saveActiveRound(true);
+      refreshLearning();
+    } else clearActiveRound();
+  }
   cancelAdvance();
   stopQuizAudio();
   closePlayerForm();
-  if (roundGreetingPending) renderGreeting();
   state = null;
+  return true;
+}
+
+function showHome(event) {
+  if (platform.native && !localProfile.name) return;
+  if (!leaveScreen(event)) return;
   setScreen("start");
+  renderHome();
+  if (roundGreetingPending) renderGreeting();
   elements.startTitle.focus({ preventScroll: true });
+}
+
+function lastMistakes() {
+  const round = ownRounds()[0];
+  const topic = topicById.get(round?.topicId);
+  if (!topic || !Array.isArray(round.practice)) return null;
+  const missed = new Set(round.practice.filter(entry => entry?.correct === false).map(entry => entry.task));
+  const mistakes = topic.questions.filter(question => missed.has(taskKey(question)));
+  if (!mistakes.length) return null;
+  return { topic, options: { mode: round.mode, target: round.target, mistakes, sourceLevel: round.sourceLevel ?? round.level } };
+}
+
+function showTopics(event) {
+  if (!leaveScreen(event)) return;
+  elements.retryMistakesButton.hidden = !lastMistakes();
+  setScreen("topics");
+  document.querySelector("#topics-title").focus({ preventScroll: true });
 }
 
 function progressItem(title, score, total, details) {
@@ -466,6 +552,10 @@ function renderTopicLevels(rounds) {
 }
 
 function renderMyProgress(rounds) {
+  refreshLearning();
+  renderTopicLevels(rounds);
+  renderBadges(document.querySelector("#badges"), achievements(rounds, learning));
+  renderPath(document.querySelector("#progress-path"), pathSteps(rounds), learning, { full: true, level: topicLevel(mixedTopic, rounds, playerName).level });
   const history = rounds.filter(round => topicById.has(round.topicId));
   const records = [];
   for (const topic of quizModes) {
@@ -497,19 +587,27 @@ function renderMyProgress(rounds) {
 }
 
 function showMyProgress() {
-  if (platform.native) appStorage.removeItem(activeRoundKey);
   cancelAdvance();
   stopQuizAudio();
   closePlayerForm();
   state = null;
   renderPlayerName();
-  renderTopicLevels(readCompletedRounds());
-  renderMyProgress(readPlayerRounds());
+  elements.editPlayerButton.hidden = platform.native;
+  if (platform.native) {
+    elements.myProgressName.textContent = localProfile.name;
+    elements.myProgressName.hidden = !localProfile.name;
+  }
+  elements.myProgressResults.open = false;
+  renderMyProgress(ownRounds());
   setScreen("progress");
   elements.myProgressTitle.focus({ preventScroll: true });
 }
 
-function startQuiz(topic, name, { mode = "game", target = null, mistakes = null } = {}) {
+function startAuto() {
+  startQuiz(mixedTopic, playerName, { auto: true });
+}
+
+function startQuiz(topic, name, { mode = "game", target = null, mistakes = null, auto = false, sourceLevel = null } = {}) {
   cancelAdvance();
   stopQuizAudio();
   closePlayerForm();
@@ -517,7 +615,10 @@ function startQuiz(topic, name, { mode = "game", target = null, mistakes = null 
     const targets = [...new Set(topic.questions.filter(question => isAvailableAtLevel(question, 1)).map(practiceTargetOf))];
     target = targets[Math.floor(Math.random() * targets.length)];
   }
-  const level = target === null && !mistakes ? topicLevel(topic, readCompletedRounds(), name)?.level : null;
+  const rounds = ownRounds();
+  refreshLearning();
+  const level = target === null && !mistakes ? topicLevel(topic, rounds, name)?.level : null;
+  const plan = auto ? adaptiveRound(learning, { level, completed: pathSteps(rounds).length }) : null;
   state = {
     topic,
     name,
@@ -525,7 +626,12 @@ function startQuiz(topic, name, { mode = "game", target = null, mistakes = null 
     mode,
     target,
     level: level ?? null,
-    questions: mistakes ? shuffle(mistakes) : roundQuestions(topic, target, level),
+    profile: localProfile.id,
+    practice: [],
+    step: plan?.step ?? null,
+    sourceLevel: sourceLevel ?? level ?? null,
+    questions: plan ? plan.entries.map(entry => entry.question) :
+      mistakes ? shuffle(mistakes) : roundQuestions(topic, target, level),
     praise: praisePlan(),
     currentIndex: 0,
     score: 0,
@@ -539,29 +645,38 @@ function startQuiz(topic, name, { mode = "game", target = null, mistakes = null 
     completedAt: null,
   };
 
-  const roundTitle = target === null ? topic.title : `Nauka · ${target}`;
-  elements.quizTopic.textContent = mistakes ? "Powtórka błędów" : roundTitle;
-  elements.quizLevel.hidden = state.level === null;
-  elements.quizLevel.textContent = state.level === null ? "" : `Poziom ${state.level}`;
-  elements.progress.max = state.questions.length;
-  elements.progress.value = 0;
-  elements.roundTimer.hidden = mode !== "timed";
-  elements.combo.hidden = mode !== "game";
-  renderCombo();
-  setScreen("quiz");
+  openQuiz();
   renderQuestion();
   animateAnswerChoices();
 }
 
-function renderQuestion() {
-  if (platform.native) saveActiveRound(false);
+// W wersji WWW pomiar odróżnia wznowienie od rozpoczęcia nowej rundy.
+function openQuiz(resuming = false) {
+  const { topic, mode, target, isMistakeRound, step } = state;
+  const roundTitle = target === null ? topic.title : `Nauka · ${target}`;
+  elements.quizBack.setAttribute("aria-label", step
+    ? "Zamknij rundę i wróć do ekranu głównego"
+    : "Zamknij rundę i wróć do tematów");
+  elements.quizTopic.textContent = isMistakeRound ? "Powtórka błędów" :
+    step === "challenge" ? "Wyzwanie · 3 z rzędu" : step ? "" : roundTitle;
+  elements.quizTopic.hidden = !elements.quizTopic.textContent;
+  elements.progress.max = state.questions.length;
+  elements.progress.value = state.currentIndex + Number(state.answered);
+  elements.roundTimer.hidden = mode !== "timed";
+  elements.combo.hidden = mode !== "game";
+  renderCombo();
+  setScreen("quiz");
+}
+
+function renderQuestion(restoreHint = false) {
   const question = state.questions[state.currentIndex];
   const activeElement = document.activeElement;
   const moveFocus = activeElement !== elements.soundEffects &&
     (!elements.quizScreen.contains(activeElement) || elements.answerGrid.contains(activeElement) ||
       activeElement === elements.feedbackNext);
   state.answered = false;
-  state.hintUsed = false;
+  state.hintUsed = restoreHint;
+  saveActiveRound();
   if (state.mode === "timed") {
     state.questionStartedAt = performance.now();
     updateRoundTimer();
@@ -571,9 +686,10 @@ function renderQuestion() {
   finishCoinFlight();
   elements.kropkaTip.hidden = state.mode === "timed";
   elements.kropkaTip.setAttribute("aria-expanded", "false");
-  elements.kropkaText.textContent = "";
+  elements.kropkaText.textContent = elements.kropkaTip.hidden ? "" : kropkaHint(question);
   elements.feedback.hidden = true;
   elements.feedback.classList.remove("is-wrong");
+  document.body.classList.remove("is-correcting");
   const pair = Boolean(question.pair);
   elements.spellingQuestion.hidden = pair;
   elements.pairExercise.hidden = !pair;
@@ -660,6 +776,7 @@ function chooseAnswer(chosenButton) {
   const isCorrect = choice === question.answer;
   platform.feedback(isCorrect);
   state.answers.push({ topicId: question.topicId, word: question.word, choice });
+  state.practice.push(attempt(question, isCorrect, state.hintUsed));
   elements.progress.value = state.currentIndex + 1;
 
   answerButtons.forEach(button => {
@@ -682,15 +799,13 @@ function chooseAnswer(chosenButton) {
   if (isCorrect) {
     state.score += 1;
     state.streak += 1;
-    if (state.mode === "game") {
-      storePlayerRound(state.id, localResult(state, true));
-    }
   } else {
     state.streak = 0;
     state.mistakes.push(question);
   }
 
-  if (platform.native) saveActiveRound(true);
+  saveActiveRound();
+  storePlayerRound(state.id, localResult(state, !state.name));
   renderCombo();
   const { face, praise } = kropkaReaction(state, isCorrect);
   const lesson = isCorrect ? null : explanationFor(question);
@@ -705,13 +820,20 @@ function chooseAnswer(chosenButton) {
   const correction = question.pair
     ? `Poprawna odpowiedź to „${question.answer}”.`
     : `Tak piszemy „${question.word}”.`;
-  elements.feedbackTitle.textContent = isCorrect ? praise?.text ?? "Dobrze!" : correction;
+  const known = learning.items[taskKey(question)];
+  const rule = learning.rules[ruleKey(question)];
+  const encouragement = !state.hintUsed && !state.isMistakeRound && !question.pair &&
+    (known?.stage >= 2 ? "To słowo już świetnie znasz!" :
+      known?.needsWork ? "Udało się! Teraz już pasuje!" :
+      rule?.errors && rule.streak === 2 ? `Coraz lepiej idzie Ci z „${question.answer}”!` : "");
+  elements.feedbackTitle.textContent = isCorrect ? praise?.text ?? (encouragement || "Dobrze!") : correction;
   elements.feedbackText.textContent = text;
   elements.feedbackExplanation.hidden = !text;
   elements.feedbackNext.hidden = isCorrect;
   elements.feedback.hidden = false;
   playSoundEffect(isCorrect ? elements.correctAudio : elements.wrongAudio);
   if (!isCorrect) {
+    document.body.classList.add("is-correcting");
     if (isFocusVisible(chosenButton)) elements.feedbackNext.focus({ preventScroll: true });
     if (elements.feedbackNext.getBoundingClientRect().bottom > window.innerHeight - 16) {
       elements.feedbackNext.scrollIntoView({ block: "end" });
@@ -762,7 +884,7 @@ function spokenHint({ hint, rule, mistake }) {
   return { text: hint, url };
 }
 
-function renderRoundSummary(round, previous) {
+function renderRoundSummary(round, previous, roundNumber) {
   const summary = roundSummary(round, previous, recentMessages);
   const { title, pose, message, hint } = summary;
   recentMessages = [...recentMessages.filter(id => id !== message.id), message.id].slice(-72);
@@ -772,12 +894,53 @@ function renderRoundSummary(round, previous) {
     // Kolejność pozostaje w pamięci do zamknięcia strony.
   }
 
-  elements.resultTitle.textContent = title;
+  const challengeWon = round.step === "challenge" && round.practice.some((_, index, events) =>
+    index >= 2 && events.slice(index - 2, index + 1).every(e => e.correct));
+  elements.resultTitle.textContent = round.isMistakeRound ? title :
+    `Runda ${roundNumber}` + (challengeWon ? " · Trzy z rzędu!" : "");
   elements.kropkaResult.dataset.pose = pose;
   elements.resultMessage.textContent = message.text;
+  const example = summary.mistake ?? round.mistakes.find(q => q.rule === summary.rule);
+  const words = [...new Set([example, ...round.mistakes].filter(Boolean).map(q => q.pair ? q.answer : q.word))];
+  elements.resultCorrections.hidden = !words.length;
+  elements.resultWords.textContent = words.slice(0, 3).join(", ") + (words.length > 3 ? ` + ${words.length - 3}` : "");
   elements.resultHint.textContent = hint;
   elements.resultHint.hidden = !hint;
   currentSummary = [spokenMessage(message), spokenHint(summary)].filter(Boolean);
+}
+
+function renderRoundStats(round) {
+  const total = round.questions.length;
+  const percent = Math.round(100 * round.score / total);
+  let consecutive = 0, best = 0;
+  for (const { correct } of round.practice) {
+    consecutive = correct ? consecutive + 1 : 0;
+    best = Math.max(best, consecutive);
+  }
+  const timed = round.mode === "timed";
+  const coins = round.mode === "game" && round.score > 0;
+  elements.roundCoins.hidden = !coins;
+  elements.roundTime.hidden = !timed;
+  // Czytnik ekranu ogłasza gotowy wynik tylko raz, niezależnie od animacji.
+  elements.resultLabel.textContent = `${percent}%. Poprawne odpowiedzi ${round.score} z ${total}. Najdłuższa seria ${best}.`
+    + (coins ? ` +${coinLabel(round.score)}.` : "")
+    + (timed ? ` Czas ${formatRoundTime(round.durationMs)}.` : "");
+
+  function draw(fraction) {
+    elements.finalScore.textContent = Math.round(percent * fraction) + "%";
+    elements.resultStreak.textContent = String(Math.round(best * fraction));
+    if (coins) elements.roundCoinCount.textContent = "+" + Math.round(round.score * fraction);
+    if (timed) elements.resultTime.textContent = formatRoundTime(round.durationMs * fraction);
+  }
+  if (reducedMotion.matches || !window.requestAnimationFrame) return draw(1);
+  const start = performance.now();
+  function tick(now) {
+    if (state !== round || elements.resultScreen.hidden) return;
+    const t = reducedMotion.matches ? 1 : Math.min(1, Math.max(0, (now - start - 150) / 650));
+    draw(1 - (1 - t) ** 3);
+    if (t < 1) window.requestAnimationFrame(tick);
+  }
+  tick(start);
 }
 
 function playRoundSummary({ messageOnly = false } = {}) {
@@ -786,73 +949,60 @@ function playRoundSummary({ messageOnly = false } = {}) {
   void kropkaVoice.play(messageOnly ? currentSummary.slice(0, 1) : currentSummary);
 }
 
-function renderResultLevel(round, before) {
-  elements.resultLevel.hidden = !before;
-  if (!before) return;
-
-  const { level, remaining, requiredScore } = topicLevel(round.topic, readCompletedRounds(), round.name);
-  if (level > before.level) {
-    elements.resultLevel.textContent = `Awans na poziom ${level}!`;
-  } else {
-    const target = round.questions.length;
-    const goal = remaining === 1 ? "runda" : "rundy";
-    elements.resultLevel.textContent = remaining === 0 ? `Poziom ${level} · Wszystkie poziomy odblokowane!` :
-      `Poziom ${level} · Do awansu ${remaining} ${goal} z wynikiem ${requiredScore}/${target} lub lepszym.`;
-  }
-}
-
 function showResult() {
   cancelAdvance({ keepConfetti: true });
   stopQuizAudio();
   const round = state;
   if (round.completedAt !== null) return;
-  const history = readCompletedRounds();
+  const history = ownRounds();
   const before = round.level === null ? null : topicLevel(round.topic, history, round.name);
   const previous = previousRound(round, history);
   round.completedAt = Date.now();
+  if (before) {
+    const after = topicLevel(round.topic, [localResult(round, !round.name), ...history], round.name);
+    if (after.level > before.level) round.unlocked = after.level;
+  }
+  const previousAwards = achievements(history, learning);
+  refreshLearning();
+  round.earned = achievements([localResult(round, !round.name), ...history], learning)
+    .filter(id => !previousAwards.includes(id));
   roundGreetingPending = true;
-  const previousBest = Math.max(personalRecord(round.topic, history) ?? 0, readGuestBestScore(round.topic));
-  elements.newRecord.hidden = round.mode !== "game" || round.isMistakeRound || round.score <= previousBest;
   const saved = storePlayerRound(round.id, localResult(round, !round.name));
   renderCoinBalance();
-
-  const details = [round.topic.title, modeLabels[round.mode], round.target,
-    round.isMistakeRound ? "Powtórka błędów" : null];
-  elements.resultTopic.textContent = details.filter(Boolean).join(" · ");
-  elements.finalScore.textContent = String(round.score);
-  elements.resultLabel.textContent = answersByCount[plurals.select(round.score)];
-  elements.roundCoins.hidden = round.mode !== "game" || round.score === 0;
-  elements.roundCoinCount.textContent = `+${coinLabel(round.score)}`;
-  elements.resultTime.hidden = round.mode !== "timed";
-  elements.resultTime.textContent = `Czas odpowiedzi ${formatRoundTime(round.durationMs)}`;
-  elements.retryMistakesButton.hidden = round.mistakes.length === 0;
   elements.resultSaveStatus.classList.toggle("sr-only", saved);
   elements.resultSaveStatus.hidden = false;
   elements.resultSaveStatus.textContent = saved
     ? "Wynik zapisany na tym urządzeniu."
     : "Wynik dostępny do zamknięcia tej strony.";
-  renderRoundSummary(round, previous);
+  const directReplay = !platform.native;
+  elements.playAgainButton.hidden = elements.chooseTopicLink.hidden = !directReplay;
+  elements.resultHome.classList.toggle("key", !directReplay);
+  elements.resultHome.classList.toggle("path-primary", !directReplay);
+  elements.resultHome.classList.toggle("soft-button", directReplay);
+  renderRoundSummary(round, previous, pathSteps(history).length + 1);
   setScreen("result");
+  renderRoundStats(round);
 
+  if (!elements.roundCoins.hidden) animateRoundCoins(round.score);
   elements.resultTitle.focus({ preventScroll: true });
-  renderResultLevel(round, before);
-  window.dispatchEvent(new Event("ortolama:round-completed"));
+  clearActiveRound();
+  window.dispatchEvent(new window.Event("ortolama:round-completed"));
   if (platform.native) {
-    appStorage.removeItem(activeRoundKey);
+    elements.resultSaveStatus.classList.add("sr-only");
     elements.resultSaveStatus.hidden = false;
     elements.resultSaveStatus.textContent = "Zapisuję wynik na urządzeniu…";
     void appStorage.flush().then(() => {
-      if (state === round) elements.resultSaveStatus.textContent = "Wynik zapisany na tym urządzeniu.";
+      if (state === round) elements.resultSaveStatus.textContent = "Wynik zapisany na tym urządzeniu.";
     }).catch(() => {
       if (state === round) {
         elements.resultSaveStatus.classList.remove("sr-only");
-        elements.resultSaveStatus.textContent = "Nie udało się zapisać wyniku na urządzeniu.";
+        elements.resultSaveStatus.textContent = "Nie udało się trwale zapisać wyniku. Spróbuj ponownie w komunikacie zapisu.";
       }
     });
   }
   if (elements.soundEffects.checked) {
     // Nie powtarzaj od razu tej samej zasady. Głośnik odtwarza zawsze całość.
-    const lastHint = round.streak === 0 && explanationFor(round.questions[round.questions.length - 1]).hint;
+    const lastHint = round.streak === 0 && explanationFor(round.questions[round.questions.length - 1])?.hint;
     playRoundSummary({ messageOnly: lastHint === currentSummary[1]?.text });
   }
 }
@@ -864,9 +1014,15 @@ function localResult(round, anonymous) {
     total: round.questions.length,
     review: round.isMistakeRound,
     finishedAt: round.completedAt,
+    profile: round.profile,
+    step: round.step,
+    unlocked: round.unlocked,
+    earned: round.earned,
+    practice: round.practice,
     mode: round.mode,
     target: round.target,
     level: round.level,
+    sourceLevel: round.sourceLevel,
     durationMs: round.mode === "timed" ? round.durationMs : null,
     coins: round.mode === "game" ? round.score : 0,
     mistakes: round.completedAt === null ? undefined : round.mistakes.map(({ word, topicId }) => ({ word, topicId })),
@@ -876,30 +1032,40 @@ function localResult(round, anonymous) {
 }
 
 function retryMistakes() {
-  if (state?.mistakes.length) {
-    startQuiz(state.topic, state.name, { mode: state.mode, target: state.target, mistakes: state.mistakes });
-  }
+  const review = lastMistakes();
+  if (review) startQuiz(review.topic, playerName, review.options);
 }
 
 function changePlayerName(event) {
   event.preventDefault();
   if (elements.playerForm.hidden) return;
-  const value = elements.playerName.value.trim();
-  const name = normalizePlayerName(value);
+  const name = normalizePlayerName(elements.playerName.value);
   if (!name) {
-    elements.playerError.textContent = value ? "Wpisz pseudonim z liter." : "Wpisz pseudonim.";
+    elements.playerError.textContent = "Wpisz pseudonim z liter.";
     elements.playerError.hidden = false;
     elements.playerName.setAttribute("aria-invalid", "true");
     elements.playerName.focus();
     return;
   }
 
-  if (name !== playerName) updateLocalPlayerName(name, playerName);
+  if (name !== playerName) {
+    updateLocalPlayerName(name, playerName);
+    const previous = activeRoundKey();
+    const destination = activeRoundKey(name);
+    try {
+      const round = appStorage.getItem(previous);
+      if (round && destination !== previous && !appStorage.getItem(destination)) {
+        appStorage.setItem(destination, round);
+        appStorage.removeItem(previous);
+      }
+      appStorage.setItem(selectedPlayerKey, name);
+    } catch { /* Pseudonim działa w bieżącej sesji. */ }
+  }
   playerName = name;
   rememberPlayerName(name);
-  renderPlayerName();
-  renderTopicLevels(readCompletedRounds());
   closePlayerForm();
+  renderPlayerName();
+  renderMyProgress(ownRounds());
   elements.editPlayerButton.focus({ preventScroll: true });
 }
 
@@ -1094,6 +1260,33 @@ function addConfetti(fragment, startX, startY) {
   }
 }
 
+function pulseCoinTarget() {
+  if (!reducedMotion.matches) {
+    elements.coinTarget.animate([{ scale: 1 }, { scale: 1.32 }, { scale: 1 }], { duration: 250 });
+  }
+}
+
+function animateRoundCoins(amount) {
+  if (reducedMotion.matches) return;
+  const source = elements.roundCoins.querySelector(".coin-icon").getBoundingClientRect();
+  const target = elements.coinTarget.getBoundingClientRect();
+  if (!source.width || !target.width || source.top >= innerHeight) return;
+  const x = source.left + source.width / 2;
+  const y = source.top + source.height / 2;
+  const count = Math.min(amount, 5);
+  for (let i = 0; i < count; i++) {
+    const coin = addEffect(elements.answerEffects, "coin-icon coin-flight reward-coin", {
+      "origin-x": `${x}px`,
+      "origin-y": `${y}px`,
+      "travel-x": `${target.left + target.width / 2 - x}px`,
+      "travel-y": `${target.top + target.height / 2 - y}px`,
+      arc: `${Math.min(innerWidth - x - 24, 36 + i * 15)}px`,
+      delay: `${430 + i * 75}ms`,
+    });
+    if (i === count - 1) coin.addEventListener("animationend", pulseCoinTarget, { once: true });
+  }
+}
+
 function addGoldEffects(fragment, key) {
   const startX = key.left + key.width / 2;
   const startY = key.top + key.height * .28;
@@ -1101,6 +1294,11 @@ function addGoldEffects(fragment, key) {
 
   if (state.mode !== "game") return;
   const target = elements.coinTarget.getBoundingClientRect();
+  if (!target.width) {
+    // Podczas rundy na iOS licznik monet jest ukryty razem z nagłówkiem.
+    renderCoinBalance();
+    return;
+  }
   const coin = addEffect(fragment, "coin-icon coin-flight", {
     "origin-x": `${startX}px`,
     "origin-y": `${startY}px`,
@@ -1111,9 +1309,7 @@ function addGoldEffects(fragment, key) {
   coin.addEventListener("animationend", () => {
     if (flyingCoin !== coin) return;
     finishCoinFlight(coin);
-    if (!reducedMotion.matches) {
-      elements.coinTarget.animate([{ scale: 1 }, { scale: 1.32 }, { scale: 1 }], { duration: 250 });
-    }
+    pulseCoinTarget();
   }, { once: true });
   coin.addEventListener("animationcancel", () => finishCoinFlight(coin), { once: true });
 }
@@ -1168,10 +1364,17 @@ function addEffect(fragment, className, properties) {
   return piece;
 }
 
-elements.homeLink.addEventListener("click", showTopics);
-elements.quizBack.addEventListener("click", showTopics);
+elements.homeLink.addEventListener("click", showHome);
+elements.quizBack.addEventListener("click", event => state?.step ? showHome(event) : showTopics(event));
+elements.startAuto.addEventListener("click", startAuto);
+document.querySelector("#choose-topic").addEventListener("click", showTopics);
+document.querySelector("#topics-back").addEventListener("click", showHome);
+elements.resultHome.addEventListener("click", showHome);
 elements.chooseTopicLink.addEventListener("click", showTopics);
-elements.myProgressBack.addEventListener("click", showTopics);
+elements.playAgainButton.addEventListener("click", () => {
+  startQuiz(state.topic, state.name, { mode: state.mode, auto: Boolean(state.step) });
+});
+elements.myProgressBack.addEventListener("click", showHome);
 elements.myProgressButton.addEventListener("click", showMyProgress);
 function toggleNameForm(event) {
   if (event.currentTarget.getAttribute("aria-expanded") === "true") {
@@ -1187,17 +1390,13 @@ elements.cancelPlayerButton.addEventListener("click", () => {
   elements.editPlayerButton.focus();
 });
 elements.playerForm.addEventListener("submit", changePlayerName);
-elements.playAgainButton.addEventListener("click", () => {
-  startQuiz(state.topic, state.name, { mode: state.mode });
-});
 elements.retryMistakesButton.addEventListener("click", retryMistakes);
 elements.speakButton.addEventListener("click", speakCurrentWord);
 elements.replayPair.addEventListener("click", speakCurrentPair);
 elements.kropkaTip.addEventListener("click", () => {
   if (!state || state.answered || state.mode === "timed" || elements.quizScreen.hidden) return;
   const open = elements.kropkaTip.getAttribute("aria-expanded") !== "true";
-  if (open) state.hintUsed = true;
-  elements.kropkaText.textContent = open ? kropkaHint(state.questions[state.currentIndex]) : "";
+  if (open) { state.hintUsed = true; saveActiveRound(); }
   elements.kropkaTip.setAttribute("aria-expanded", String(open));
 });
 elements.feedbackNext.addEventListener("click", nextQuestion);
@@ -1208,10 +1407,9 @@ window.addEventListener("storage", event => {
   if (event.storageArea !== localStorage) return;
   if (event.key === soundEffectsKey || event.key === null) restoreSoundEffects();
   renderCoinBalance();
-  if (!elements.myProgressScreen.hidden && isRoundStorageKey(event.key)) {
-    renderTopicLevels(readCompletedRounds());
-    renderMyProgress(readPlayerRounds());
-  }
+  if (!isRoundStorageKey(event.key)) return;
+  if (!elements.myProgressScreen.hidden) renderMyProgress(ownRounds());
+  if (!elements.startScreen.hidden) renderHome();
 });
 
 document.addEventListener("keydown", event => {
@@ -1224,29 +1422,41 @@ document.addEventListener("keydown", event => {
   chooseAnswer(answerButtons[index]);
 });
 
-const activeRoundKey = "ortolama-active-round-v1";
+function activeRoundKey(name = playerName) {
+  const key = "ortolama-active-round-v1";
+  const owner = localProfile.id || playerKey(name);
+  return owner ? key + ":" + owner : key;
+}
 let suspended = false;
-function saveActiveRound(answered = state?.answered) {
-  if (!platform.native || !state || state.completedAt !== null) return;
+function clearActiveRound() {
+  try {
+    const saved = JSON.parse(appStorage.getItem(activeRoundKey()));
+    if (saved?.round?.id === state.id) appStorage.removeItem(activeRoundKey());
+  } catch { /* Pamięć przeglądarki może być zablokowana. */ }
+}
+
+function saveActiveRound(paused = false) {
+  if (!state || state.completedAt !== null) return;
   const { topic, ...round } = state;
-  appStorage.setItem(activeRoundKey, JSON.stringify({ schemaVersion: 1, topicId: topic.id,
-    round: { ...round, praise: [...state.praise], answered, name: "" } }));
+  try {
+    appStorage.setItem(activeRoundKey(), JSON.stringify({ schemaVersion: 1, topicId: topic.id,
+      round: { ...round, paused, praise: [...state.praise], name: "" } }));
+  } catch { /* W razie braku miejsca pierwszeństwo ma zapis wyniku. */ }
 }
 function suspendGame() {
   if (!platform.native || suspended) return;
-  suspended = true;
-  if (state && !elements.quizScreen.hidden && !state.answered && state.mode === "timed") {
+  suspended = !elements.quizScreen.hidden;
+  if (suspended && !state.answered && state.mode === "timed") {
     state.durationMs += Math.max(0, Math.round(performance.now() - state.questionStartedAt));
   }
   cancelAdvance();
   stopQuizAudio();
   saveActiveRound();
   void appStorage.flush().catch(() => {});
-  document.querySelector("#ios-resume").hidden = false;
 }
 function resumeGame() {
+  if (!suspended || document.hidden) return;
   suspended = false;
-  document.querySelector("#ios-resume").hidden = true;
   if (!state || elements.quizScreen.hidden) return;
   if (state.answered) nextQuestion();
   else {
@@ -1258,10 +1468,9 @@ function resumeGame() {
     else speakCurrentWord();
   }
 }
-function restoreActiveRound() {
-  if (!platform.native) return;
+function readActiveRound() {
   try {
-    const saved = JSON.parse(appStorage.getItem(activeRoundKey) || "null");
+    const saved = JSON.parse(appStorage.getItem(activeRoundKey()) || "null");
     const round = saved?.round;
     const topic = topicById.get(saved?.topicId);
     if (saved?.schemaVersion !== 1 || !topic || !round || round.completedAt !== null ||
@@ -1272,39 +1481,44 @@ function restoreActiveRound() {
         !Number.isInteger(round.score) || round.score < 0 || round.score > round.questions.length ||
         !Number.isFinite(round.durationMs) || round.durationMs < 0 ||
         !round.questions.every(q => q && typeof q.word === "string" && Array.isArray(q.options) && q.options.includes(q.answer))) return;
-    state = { ...round, topic, name: "", praise: new Map(Array.isArray(round.praise) ? round.praise : []) };
-    renderCombo();
-    // Powrót czeka na świadome dotknięcie, bez odtwarzania dźwięku przy uruchomieniu.
-    elements.quizTopic.textContent = round.isMistakeRound ? "Powtórka błędów" : topic.title;
-    elements.quizLevel.hidden = state.level === null;
-    elements.quizLevel.textContent = state.level === null ? "" : `Poziom ${state.level}`;
-    elements.progress.max = state.questions.length;
-    elements.progress.value = state.currentIndex + (state.answered ? 1 : 0);
-    elements.roundTimer.hidden = state.mode !== "timed";
-    elements.combo.hidden = state.mode !== "game";
-    setScreen("quiz");
-    suspended = true;
-    document.querySelector("#ios-resume").hidden = false;
-    document.querySelector("#ios-resume-button").addEventListener("click", () => {
-      if (state.answered) {
-        if (state.currentIndex === state.questions.length - 1) { suspended = false; showResult(); return; }
-        state.currentIndex += 1;
-      }
-      renderQuestion();
-      cancelAdvance();
-    }, { once: true, capture: true });
+    if (typeof round.id !== "string" || (round.profile ?? "") !== localProfile.id ||
+        ownRounds().some(r => r.id === round.id)) return;
+    return { ...round, topic, name: playerName, profile: localProfile.id,
+      practice: Array.isArray(round.practice) ? round.practice : [],
+      praise: new Map(Array.isArray(round.praise) ? round.praise : []) };
   } catch { /* Uszkodzony checkpoint nie usuwa zapisanych wyników. */ }
 }
+
+function restoreActiveRound(onBoot = false) {
+  const round = readActiveRound();
+  if (onBoot && round?.paused) return;
+  if (!round) { elements.resume.hidden = true; return; }
+  state = round;
+  refreshLearning();
+  closePlayerForm();
+  openQuiz(true);
+  if (state.answered) nextQuestion();
+  else {
+    renderQuestion(Boolean(state.hintUsed));
+    if (!onBoot) animateAnswerChoices();
+  }
+}
+elements.resume.addEventListener("click", () => restoreActiveRound());
 if (platform.native) {
-  document.addEventListener("visibilitychange", () => { if (document.hidden) suspendGame(); });
   window.addEventListener("ortolama:suspend", suspendGame);
-  document.querySelector("#ios-resume-button").addEventListener("click", resumeGame);
+  window.addEventListener("ortolama:resume", resumeGame);
 }
 
 restoreSoundEffects();
 renderCoinBalance();
-renderGreeting();
 renderTopics();
-animateEntrance(elements.startScreen);
-
-restoreActiveRound();
+if (platform.native && !localProfile.name) {
+  elements.homeLink.removeAttribute("href");
+  localProfile.welcome();
+  rememberGreeting(document.querySelector("#profile-intro .kropka-bubble").innerText);
+} else {
+  renderHome();
+  renderGreeting();
+  animateEntrance(elements.startScreen);
+  if (platform.native) restoreActiveRound(true);
+}

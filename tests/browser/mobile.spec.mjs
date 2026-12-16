@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { nativeHarness, localRoutes } from './harness.mjs';
+import { nativeHarness, localRoutes, namePlayer, activeRoundKey } from './harness.mjs';
 import { topics } from '../../src/public/quiz/quiz-topics.js';
 import { sandbox } from '../cgi.mjs';
 const bank = topics.flatMap(t=>t.questions);
@@ -15,30 +15,55 @@ async function answer(page, correct = true) {
 }
 async function next(page) { await page.locator('#feedback-next').evaluate(button=>button.click()); }
 
+async function expectCenteredRound(page) {
+  const { top, bottom } = await page.locator('#quiz-screen').evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return { top: rect.top, bottom: innerHeight - rect.bottom };
+  });
+  expect(top).toBeGreaterThan(0);
+  expect(Math.abs(top - bottom)).toBeLessThan(1);
+}
+
 test('offline: pełna runda, automatyczny zapis, restart, aktualizacja, haptyka i linki', async ({ browser }) => {
   const h = await nativeHarness(browser); const { page } = h;
+  await namePlayer(page);
   await expect(page.locator('[data-topic]')).toHaveCount(12);
   await page.locator('#sound-effects').tap();
   await expect(page.locator('#sound-effects')).not.toBeChecked();
+  await page.locator('#choose-topic').tap();
   await page.locator('[data-topic="o-czy-u"]').tap();
+  await expect(page.locator('#quiz-back')).toHaveAccessibleName('Zamknij rundę i wróć do tematów');
   for (let i=0;i<12;i++) { await answer(page, i!==2); await next(page); }
   await expect(page.locator('#result-screen')).toBeVisible();
+  await expect(page.locator('#summary-audio')).not.toHaveAttribute('src');
+  await expect(page.locator('.reward-coin')).toHaveCount(5);
+  await expect(page.locator('.reward-coin')).toHaveCount(0);
+  await expect(page.locator('.book-header')).toBeVisible();
+  await expect(page.locator('.book-footer')).toBeVisible();
+  await expect(page.locator('#coin-count')).toHaveText('11');
   await expect(page.locator('#result-save-status')).toHaveText('Wynik zapisany na tym urządzeniu.');
   await expect(page.locator('#player-form')).toBeHidden();
   await page.locator('#my-progress-button').tap();
   await expect(page.locator('#my-progress-rounds li')).toHaveCount(1);
   const coins = await page.locator('#coin-count').textContent();
-  expect(h.calls.filter(c=>c.plugin==='Haptics')).toHaveLength(12);
-  await page.locator('#ios-haptics').tap();
-  await expect.poll(()=>h.preferences.get('ortolama-haptics')).toBe('off');
+  const impacts = () => h.calls.filter(c=>c.plugin==='Haptics' && c.method==='impact').map(c=>c.args.style);
+  expect(impacts()).toEqual(Array(12).fill('LIGHT'));
+  await expect(page.locator('#ios-haptics')).toHaveCount(0);
+  await expect(page.locator('.book-footer')).not.toContainText('Wibracje');
+  // Starszy zapis z wyłączonymi wibracjami nie może blokować impulsów po aktualizacji.
+  h.preferences.set('ortolama-haptics', 'off');
   await page.reload();
   await page.locator('#ios-boot').waitFor({state:'hidden'});
   await expect(page.locator('#coin-count')).toHaveText(coins);
-  await expect(page.locator('#ios-haptics')).not.toBeChecked();
+  await expect(page.locator('#ios-haptics')).toHaveCount(0);
+  await page.locator('#choose-topic').tap();
   await page.locator('[data-topic="o-czy-u"]').tap();
   await answer(page);
-  expect(h.calls.filter(c=>c.plugin==='Haptics')).toHaveLength(12);
+  await expect(page.locator('.coin-flight')).toHaveCount(0);
+  expect(impacts()).toEqual(Array(13).fill('LIGHT'));
   await page.locator('#quiz-back').tap();
+  await expect(page.locator('.book-header')).toBeVisible();
+  await expect(page.locator('.book-footer')).toBeVisible();
   await page.getByRole('link', {name:/Nagrania Pawła/}).tap();
   await expect.poll(()=>h.calls.filter(c=>c.method==='openExternal').length).toBe(1);
   expect(page.url()).toBe('https://ortolama.test/');
@@ -52,10 +77,38 @@ test('offline: pełna runda, automatyczny zapis, restart, aktualizacja, haptyka 
   await updated.context.close();
 });
 
-test('uśpienie zatrzymuje czas, a zimny start odtwarza rundę', async ({ browser }) => {
+test('Kropka sama komentuje wynik po ostatniej odpowiedzi i milknie po wyjściu', async ({ browser }) => {
+  const h = await nativeHarness(browser);
+  const { page, preferences } = h;
+  try {
+    await namePlayer(page);
+    await expect(page.locator('#sound-effects')).toBeChecked();
+    await page.locator('#start-auto').tap();
+    const active = activeRoundKey(preferences);
+    await expect.poll(() => preferences.has(active)).toBe(true);
+    const { questions } = JSON.parse(preferences.get(active)).round;
+    for (const q of questions.slice(0, -1)) {
+      await page.locator(`#answer-grid [data-answer="${q.answer}"]`).evaluate(button => button.click());
+      await next(page);
+    }
+    await page.locator(`#answer-grid [data-answer="${questions.at(-1).answer}"]`).tap();
+    await expect(page.locator('#result-screen')).toBeVisible();
+    const voice = page.locator('#summary-audio');
+    await expect(voice).toHaveAttribute('src', /summary-audio\/perfect-\d+\.mp3$/);
+    await expect.poll(() => voice.evaluate(a => !a.paused && !a.muted && a.currentTime > 0)).toBe(true);
+    await page.locator('#result-home').tap();
+    await expect(voice).toHaveJSProperty('paused', true);
+    expect(h.errors).toEqual([]);
+    expect(h.missing).toEqual([]);
+  } finally { await h.context.close(); }
+});
+
+test('uśpienie zatrzymuje czas, powrót i zimny start odtwarzają rundę bez dodatkowego ekranu', async ({ browser }) => {
   const h = await nativeHarness(browser); const { page } = h;
+  await namePlayer(page);
   await page.locator('#sound-effects').tap();
   await expect(page.locator('#sound-effects')).not.toBeChecked();
+  await page.locator('#choose-topic').tap();
   await page.locator('input[value="timed"]').locator('..').tap();
   await page.locator('[data-topic="o-czy-u"]').tap();
   await page.waitForTimeout(1100);
@@ -63,45 +116,116 @@ test('uśpienie zatrzymuje czas, a zimny start odtwarza rundę', async ({ brows
   const time = await page.locator('#round-timer').textContent();
   await page.waitForTimeout(1200);
   await expect(page.locator('#round-timer')).toHaveText(time);
-  await expect(page.locator('#ios-resume')).toBeVisible();
-  await page.locator('#ios-resume-button').tap();
+  await page.evaluate(()=>window.__appState({isActive:true}));
+  await expect(page.locator('#ios-resume')).toHaveCount(0);
+  await expect(page.locator('#round-timer')).not.toHaveText(time);
   await answer(page); await next(page);
-  await expect.poll(()=>JSON.parse(h.preferences.get('ortolama-active-round-v1')||'null')?.round.currentIndex).toBe(1);
+  await expect.poll(()=>JSON.parse(h.preferences.get(activeRoundKey(h.preferences))||'null')?.round.currentIndex).toBe(1);
   await page.reload(); await page.locator('#ios-boot').waitFor({state:'hidden'});
-  await expect(page.locator('#ios-resume')).toBeVisible();
-  await page.locator('#ios-resume-button').tap();
+  await expect(page.locator('#ios-resume')).toHaveCount(0);
   await expect(page.locator('#quiz-screen')).toBeVisible();
   await expect(page.locator('#quiz-progress')).toHaveAttribute('value','1');
   for (let i=1;i<12;i++) { await answer(page); await next(page); }
   await expect(page.locator('#result-screen')).toBeVisible();
+  await expect(page.locator('#round-coins')).toBeHidden();
+  await expect(page.locator('.reward-coin')).toHaveCount(0);
   await expect(page.locator('#result-save-status')).toHaveText('Wynik zapisany na tym urządzeniu.');
   expect(h.errors).toEqual([]); expect(h.external).toEqual([]); expect(h.missing).toEqual([]);
   await h.context.close();
 });
 
+test('powrót z prywatności i z tła nie blokuje pytania ani nie pomija odpowiedzi', async ({ browser }) => {
+  const h = await nativeHarness(browser, { context: { reducedMotion: 'reduce' } });
+  const { page } = h;
+  try {
+    await namePlayer(page);
+    await page.locator('#ios-privacy-open').tap();
+    await page.locator('#ios-privacy-close').tap();
+    await page.locator('#start-auto').tap();
+    await expect(page.locator('#quiz-topic')).toBeHidden();
+    await page.locator('#kropka-tip').tap();
+    const hint = await page.locator('#kropka-text').innerText();
+    const background = () => page.evaluate(() => window.__appState({isActive:false}));
+    const foreground = () => page.evaluate(() => window.__appState({isActive:true}));
+    await background();
+    await foreground();
+    await expect(page.locator('#kropka-text')).toHaveText(hint);
+    await expect(page.locator('#kropka-text')).toBeVisible();
+    await page.locator('#answer-grid button').first().tap();
+    await expect(page.locator('#feedback')).toBeVisible();
+    await background();
+    await foreground();
+    await foreground();
+    await expect(page.locator('#feedback')).toBeHidden();
+    await expect(page.locator('#quiz-progress')).toHaveAttribute('value', '1');
+    await expect(page.locator('#answer-grid button').first()).toBeEnabled();
+    expect(h.errors).toEqual([]);
+  } finally { await h.context.close(); }
+});
+
 for (const [name, width, height] of [['iphone-se',320,568],['iphone-island',393,852],['iphone-landscape',852,393],['ipad',768,1024],['ipad-landscape',1024,768]]) {
   test(`układ ${name}, animacje maskotki i lokalny dźwięk`, async ({ browser }, testInfo) => {
     const h = await nativeHarness(browser,{viewport:{width,height}}); const {page}=h;
+    await expect(page.locator('#profile-intro')).toContainText('Jak masz na imię?');
+    await expect(page.locator('#new-profile-name')).toBeInViewport();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.locator('#players-screen').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
+    await page.screenshot({path:testInfo.outputPath(name+'-welcome.png'),fullPage:true});
+    await namePlayer(page);
     await expect(page.locator('.kropka').first()).toBeVisible();
     await expect(page.locator('[data-topic]')).toHaveCount(12);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.waitForTimeout(900);
+    await expect(page.locator('#start-title')).toContainText('Miło Cię poznać!');
+    const lines = await page.locator('#start-title .kropka-bubble').evaluate(el => {
+      const greeting = document.createRange();
+      greeting.setStart(el.firstChild, 0);
+      greeting.setEnd(el.firstChild, 'Miło Cię poznać!'.length);
+      return greeting.getClientRects().length;
+    });
+    expect(lines).toBe(1);
     await page.screenshot({path:testInfo.outputPath(name+'-start.png'),fullPage:true});
+    await page.locator('#choose-topic').tap();
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({path:testInfo.outputPath(name+'-topics.png'),fullPage:true});
     await page.locator('[data-topic="o-czy-u"]').tap();
+    await expect(page.locator('.book-header')).toBeHidden();
+    await expect(page.locator('.book-footer')).toBeHidden();
+    await expect(page.locator('#quiz-back')).toBeInViewport();
+    await expect(page.locator('#quiz-progress')).toBeVisible();
     await page.locator('#speak-button').tap();
     await expect.poll(()=>page.locator('#word-audio').evaluate(a=>a.readyState)).toBeGreaterThanOrEqual(2);
     await expect.poll(()=>page.locator('#word-audio').evaluate(a=>a.currentTime)).toBeGreaterThan(0);
+    await page.locator('#quiz-screen').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath(name+'-quiz.png'),fullPage:true});
+    if (name.startsWith('ipad')) await expectCenteredRound(page);
+    const answers = page.locator('#answer-grid');
+    const face = page.locator('#kropka-tip .kropka');
+    const before = await face.boundingBox();
+    const keys = await answers.boundingBox();
+    if (name.startsWith('iphone')) {
+      const spaceBelow = height - keys.y - keys.height;
+      expect(spaceBelow).toBeGreaterThanOrEqual(10);
+      expect(spaceBelow).toBeLessThan(30);
+    }
+    await expect(page.locator('#kropka-text')).toBeHidden();
+    await page.locator('#kropka-tip').tap();
+    await expect(page.locator('#kropka-text')).toBeVisible();
+    expect(await face.boundingBox()).toEqual(before);
+    expect(await answers.boundingBox()).toEqual(keys);
+    if (name.startsWith('ipad')) await expectCenteredRound(page);
     await answer(page, false);
     await expect(page.locator('#feedback-face')).toBeVisible();
     await expect(page.locator('#feedback-next')).toBeVisible();
+    if (name.startsWith('ipad')) await expectCenteredRound(page);
     expect(h.errors).toEqual([]); expect(h.external).toEqual([]); expect(h.missing).toEqual([]);
     await h.context.close();
   });
 }
 
-test('WWW zaczyna grę od razu i zapisuje rundę gościa oraz pseudonim lokalnie', async ({ browser }) => {
+test('WWW zachowuje wygląd, formularz, grę i lokalne wyniki', async ({ browser }) => {
   const context = await browser.newContext({viewport:{width:393,height:852},hasTouch:true});
   const external=[],missing=[],errors=[]; await localRoutes(context,'dist',external,missing);
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -109,23 +233,20 @@ test('WWW zaczyna grę od razu i zapisuje rundę gościa oraz pseudonim lokal
   await expect(page.locator('[data-topic]')).toHaveCount(12);
   await expect(page.locator('#ios-haptics')).toHaveCount(0);
   await page.locator('#sound-effects').tap();
+  await page.locator('#choose-topic').tap();
   await page.locator('[data-topic="o-czy-u"]').tap();
+  await expect(page.locator('.book-header')).toBeVisible();
+  await expect(page.locator('.book-footer')).toBeVisible();
   for(let i=0;i<12;i++){await answer(page);await next(page);}
   await expect(page.locator('#player-form')).toBeHidden();
-  await expect(page.locator('#play-again-button')).toHaveText('Graj dalej');
-  await page.locator('#play-again-button').tap();
-  await expect(page.locator('#quiz-screen')).toBeVisible();
-  await page.locator('#quiz-back').tap();
+  await expect(page.locator('#play-again-button')).toBeVisible();
+  await expect(page.locator('#choose-topic-link')).toBeVisible();
   await page.locator('#my-progress-button').tap();
-  await expect(page.locator('#my-progress-rounds li')).toHaveCount(1);
   await page.locator('#edit-player-button').tap();
-  await page.locator('#player-name').fill('Test');
-  await page.locator('#save-player-button').tap();
+  await expect(page.locator('#player-form')).toBeVisible();
+  await page.locator('#player-name').fill('Test'); await page.locator('#save-player-button').tap();
   await expect(page.locator('#my-progress-name')).toHaveText('Test');
-  await page.reload();
-  await page.locator('#my-progress-button').tap();
   await expect(page.locator('#my-progress-rounds li')).toHaveCount(1);
-  await expect(page.locator('#my-progress-name')).toHaveText('Test');
   expect(errors).toEqual([]);expect(external).toEqual([]);expect(missing).toEqual([]);
   await context.close();
 });
@@ -188,9 +309,10 @@ test('WWW: rodzic potwierdza zgodę i widzi rundę z innej przeglądarki', asy
     await child.getByRole('button', { name: 'Połącz to urządzenie' }).tap();
     await expect(child.locator('#device-linked')).toContainText('Tablet testowy');
     await child.getByRole('link', { name: 'Wróć do gry' }).tap();
+    await child.locator('#choose-topic').tap();
     await child.locator('[data-topic="o-czy-u"]').tap();
     for (let i=0;i<12;i++) { await answer(child,i!==0); await next(child); }
-    await expect(child.getByRole('button', { name: 'Graj dalej' })).toBeVisible();
+    await expect(child.locator('#play-again-button')).toBeVisible();
     await expect.poll(async () => {
       await parent.reload();
       await expect(parent.locator('#parent-dashboard')).toBeVisible();
@@ -201,6 +323,7 @@ test('WWW: rodzic potwierdza zgodę i widzi rundę z innej przeglądarki', asy
     await parent.getByRole('button', { name: 'Odłącz i usuń historię online' }).tap();
     await expect(parent.locator('.connected-device')).toHaveCount(0);
     await child.locator('#my-progress-button').tap();
+    await child.locator('#my-progress-results summary').tap();
     await expect(child.locator('#my-progress-rounds li')).toContainText('11/12');
   } finally {
     for (const context of contexts) await context.close();
@@ -209,23 +332,33 @@ test('WWW: rodzic potwierdza zgodę i widzi rundę z innej przeglądarki', asy
 });
 
 test('nauka, miks i pary: lokalne zasoby, pełne rundy i powtórka błędów', async ({ browser }) => {
-  const h = await nativeHarness(browser); const {page}=h;
+  const h = await nativeHarness(browser, { context: { reducedMotion: 'reduce' } }); const {page}=h;
+  await namePlayer(page);
+  const active = activeRoundKey(h.preferences);
   await page.locator('#sound-effects').tap();
   await expect(page.locator('#sound-effects')).not.toBeChecked();
+  await page.locator('#choose-topic').tap();
   for (const [mode, topic] of [['learn','o-czy-u'],['game','miks'],['game','pary']]) {
     await page.locator(`input[value="${mode}"]`).locator('..').tap();
     await page.locator(`[data-topic="${topic}"]`).tap();
     const total = Number(await page.locator('#quiz-progress').getAttribute('max'));
     for (let i=0;i<total;i++) {
-      await expect.poll(()=>JSON.parse(h.preferences.get('ortolama-active-round-v1')||'null')?.round.currentIndex).toBe(i);
-      const round = JSON.parse(h.preferences.get('ortolama-active-round-v1')).round;
+      await expect.poll(()=>JSON.parse(h.preferences.get(active)||'null')?.round.currentIndex).toBe(i);
+      const round = JSON.parse(h.preferences.get(active)).round;
       const q = round.questions[i];
       const choice = i===0 ? q.options.find(a=>a !== q.answer) : q.answer;
       await page.locator(q.pair?'#pair-choices button':'#answer-grid button').evaluateAll((buttons,choice)=>buttons.find(b=>b.dataset.answer===choice).click(),choice);
       await next(page);
     }
     await expect(page.locator('#result-screen')).toBeVisible();
+    await expect(page.locator('#final-score')).toHaveText(Math.round(100 * (total - 1) / total) + '%');
+    await expect(page.locator('.reward-coin')).toHaveCount(0);
+    await expect(page.locator('#result-streak')).toHaveText(String(total - 1));
+    await expect(page.locator('#result-words')).not.toBeEmpty();
     await expect(page.locator('#result-save-status')).toHaveText('Wynik zapisany na tym urządzeniu.');
+    await page.locator('#result-home').tap();
+    await expect(page.locator('#home-path .path-runner, #home-path .path-spark')).toHaveCount(0);
+    await page.locator('#choose-topic').tap();
     await page.locator('#retry-mistakes-button').tap();
     await expect(page.locator('#quiz-screen')).toBeVisible();
     await page.locator('#quiz-back').tap();

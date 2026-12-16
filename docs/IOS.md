@@ -43,7 +43,7 @@ Do opisu testów: darmowa polska gra ortograficzna dla klas 1–3, działa offli
 - iPhone z Dynamic Island i mały iPhone; iPad w pionie, poziomie i Split View; safe areas, dolny pasek, duży tekst, VoiceOver, Reduce Motion.
 - Pierwsze uruchomienie w trybie samolotowym; wszystkie tematy, Nauka/Gra/Na czas, pary, podpowiedzi, awanse, monety i powtórki.
 - Odtwarzanie MP3 po kliknięciu, automatyczne wypowiedzi, przełącznik dźwięku, wyciszenie systemowe, słuchawki, przerwanie rozmową telefoniczną.
-- Delikatne wibracje na fizycznym iPhonie oraz wyłączenie ich w stopce. Symulator nie potwierdza wibracji; część iPadów nie ma odpowiedniego silnika.
+- Na fizycznym iPhonie sprawdź delikatny impuls po każdej odpowiedzi, także po wyciszeniu dźwięku. Wibracje są domyślnie włączone. W stopce nie ma przełącznika.
 - Głos polski zainstalowany w systemie: awaryjna synteza offline. Bez tego głosu pozostają nagrania; brak głosu nie może blokować gry.
 - Tło i blokada ekranu w trakcie pytania/odpowiedzi, wznowienie bez naliczania czasu tła, zabicie procesu, ponowny start. Zachowanie stanu przy ostatniej odpowiedzi i na ekranie wyniku.
 - Aktualizacja przez instalację kolejnego buildu z tym samym Bundle ID **bez odinstalowania**: wyniki, poziomy, monety i ustawienia zostają. Usunięcie aplikacji usuwa dane.

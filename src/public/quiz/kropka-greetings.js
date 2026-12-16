@@ -61,22 +61,41 @@ try {
   // Brak dostępu lub uszkodzony wpis nie blokuje gry.
 }
 
-export function kropkaGreeting(rounds, playerName, afterRound = false, now = new Date()) {
+export function kropkaGreeting(rounds, playerName, afterRound = false, now = new Date(), step = null) {
   const player = normalizePlayerName(playerName).toLocaleLowerCase("pl");
   const ownRounds = rounds.filter(round => normalizePlayerName(round.playerName).toLocaleLowerCase("pl") === player);
+  const guide = {
+    review: [
+      { text: "Pamiętasz jeszcze te słówka?", pose: "think" },
+      { text: "Wróćmy do kilku słówek!" },
+    ],
+    new: [
+      { text: "Odkryjmy nowe słowa!", pose: "run" },
+      { text: "Mam dla Ciebie nowe słówka!" },
+    ],
+    challenge: [
+      { text: "Mam dla Ciebie wyzwanie!", pose: "cup" },
+      { text: "Spróbujemy trafić trzy z rzędu?", pose: "run" },
+    ],
+  }[step]?.find(option => !recent.includes(option.text));
   const progress = progressGreeting(ownRounds, now);
   const firstVisit = !afterRound && !recent.length && !rounds.length;
   const pool = firstVisit ? introductions : [...(afterRound ? nextRound : welcomeBack), ...invitations];
   const available = pool.filter(greeting => !recent.includes(greeting.text));
-  const greeting = progress && !recent.includes(progress.text) && Math.random() < .5
+  const greeting = guide && (step === "challenge" || Math.random() < .55) ? guide :
+    progress && !recent.includes(progress.text) && Math.random() < .5
     ? progress
     : available[Math.floor(Math.random() * available.length)];
 
-  recent = [...recent, greeting.text].slice(-historySize);
+  rememberGreeting(greeting.text);
+  return greeting;
+}
+
+export function rememberGreeting(text) {
+  recent = [...recent, text].slice(-historySize);
   try {
     appStorage.setItem(historyKey, JSON.stringify(recent));
   } catch {
     // Gra działa też bez dostępu do pamięci przeglądarki.
   }
-  return greeting;
 }

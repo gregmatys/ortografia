@@ -70,11 +70,15 @@ def publish(sftp):
 
     # Najpierw ochrona katalogu i zasoby. Dokument startowy publikujemy na końcu.
     upload(sftp, build / '.htaccess', posixpath.join(web_root, '.htaccess'))
-    published_separately = {build / name for name in ('.htaccess', 'index.html', 'deployment.json')}
+    worker = build / 'ortolama-sw.js'
+    published_separately = {build / name for name in ('.htaccess', 'index.html', 'deployment.json')} | {worker}
     for path in files:
         if path.is_file() and path not in published_separately:
             upload(sftp, path, posixpath.join(web_root, path.relative_to(build).as_posix()))
     upload(sftp, build / 'index.html', posixpath.join(web_root, 'index.html'))
+    # Nowy pakiet offline pobiera stronę dopiero po publikacji wszystkich zasobów.
+    if worker.is_file():
+        upload(sftp, worker, posixpath.join(web_root, worker.name))
     redirect = Path('deploy/ovh/redirect.htaccess')
     for redirect_root in redirect_roots:
         upload(sftp, redirect, posixpath.join(redirect_root, '.htaccess'))

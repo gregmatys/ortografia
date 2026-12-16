@@ -1,4 +1,4 @@
-import { readCompletedRounds } from "/quiz/player-progress.js?v=gra-gosc";
+import { readCompletedRounds } from "/quiz/player-progress.js?v=sciezka";
 
 const linkKey = "ortolama-family-device-v1";
 const syncPrefix = "ortolama-family-sent-v1:";

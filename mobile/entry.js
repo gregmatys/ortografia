@@ -19,17 +19,13 @@ async function start() {
   useStorageAdapter(storage);
   configurePlatform({
     native: true,
-    feedback(correct) {
-      if (appStorage.getItem('ortolama-haptics') === 'off') return;
-      // Delikatny impuls; brak silnika haptycznego na iPadzie jest normalny.
+    feedback() {
+      // Brak obsługi wibracji na urządzeniu nie blokuje gry.
       void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
     },
     speak: text => Native.speak({ text }),
     stopSpeech() { void Native.stopSpeech().catch(() => {}); },
   });
-  const haptics = document.querySelector('#ios-haptics');
-  haptics.checked = appStorage.getItem('ortolama-haptics') !== 'off';
-  haptics.addEventListener('change', () => appStorage.setItem('ortolama-haptics', haptics.checked ? 'on' : 'off'));
   document.querySelector('#ios-storage-retry').addEventListener('click', () => {
     void appStorage.flush().catch(() => {});
   });
@@ -53,11 +49,19 @@ async function start() {
       void Native.openExternal({ url: url.href }).catch(() => {});
     }
   }, true);
+  // WebKit i iOS mogą zgłaszać powrót w różnej kolejności.
+  let active = true;
+  function syncActivity() {
+    window.dispatchEvent(new Event(active && !document.hidden ? 'ortolama:resume' : 'ortolama:suspend'));
+  }
+  document.addEventListener('visibilitychange', syncActivity);
   await App.addListener('appStateChange', ({ isActive }) => {
-    if (!isActive) window.dispatchEvent(new Event('ortolama:suspend'));
+    active = isActive;
+    syncActivity();
   });
   // import() gwarantuje odczyt Preferences przed inicjalizacją historii i ustawień.
   await import('../dist-ios/quiz/app.js');
+  if (!active || document.hidden) syncActivity();
   boot.hidden = true;
 }
 start().catch(error => {

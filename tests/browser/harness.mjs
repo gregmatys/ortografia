@@ -1,5 +1,18 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
+import { audioResponse } from '../../scripts/preview.mjs';
+
+export async function namePlayer(page, name = 'Pola') {
+  await page.locator('#new-profile-name').fill(name);
+  await page.locator('#new-profile button[type=submit]').tap();
+  await page.locator('#start-screen').waitFor({ state: 'visible' });
+}
+
+export function activeRoundKey(preferences) {
+  const id = preferences.get('ortolama-profile-v1');
+  return 'ortolama-active-round-v1' + (id ? ':' + id : '');
+}
+
 const types = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.mp3':'audio/mpeg', '.webp':'image/webp', '.svg':'image/svg+xml', '.woff2':'font/woff2', '.ttf':'font/ttf', '.webmanifest':'application/manifest+json' };
 export async function nativeHarness(browser, options = {}) {
   const preferences = options.preferences ?? new Map();
@@ -42,6 +55,8 @@ export async function localRoutes(context, folder, external, missing) {
     if (url.hostname !== 'ortolama.test') { external.push(url.href); return route.abort(); }
     const path = resolve(folder, '.'+(url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname)));
     if (!path.startsWith(resolve(folder)+'/') || !existsSync(path)) { missing.push(url.pathname); return route.fulfill({ status:404, body:'Brak zasobu' }); }
-    return route.fulfill({ body: readFileSync(path), contentType: types[extname(path)] ?? 'application/octet-stream' });
+    const body = readFileSync(path);
+    if (path.endsWith('.mp3')) return route.fulfill(audioResponse(body, route.request().headers().range));
+    return route.fulfill({ body, contentType: types[extname(path)] ?? 'application/octet-stream' });
   });
 }

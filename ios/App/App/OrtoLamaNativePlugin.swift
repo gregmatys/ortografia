@@ -55,8 +55,15 @@ public final class OrtoLamaNativePlugin: CAPPlugin, CAPBridgedPlugin {
         observers.append(NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
         ) { [weak self] notification in
-            if let value = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-               value == AVAudioSession.InterruptionType.began.rawValue { self?.suspend() }
+            guard let value = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
+            if value == AVAudioSession.InterruptionType.began.rawValue {
+                self?.suspend()
+            } else if value == AVAudioSession.InterruptionType.ended.rawValue {
+                DispatchQueue.main.async { [weak self] in
+                    guard UIApplication.shared.applicationState == .active else { return }
+                    self?.webView?.evaluateJavaScript("window.dispatchEvent(new Event('ortolama:resume'))", completionHandler: nil)
+                }
+            }
         })
         observers.append(NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main

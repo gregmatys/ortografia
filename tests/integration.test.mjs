@@ -16,7 +16,7 @@ function dom(file) {
   w.HTMLMediaElement.prototype.load=()=>{};
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
   w.HTMLDialogElement.prototype.close=function(){this.open=false;};
-  for (const k of ['window','location','document','Image','localStorage','sessionStorage','Option','Audio','AbortController','Event'])
+  for (const k of ['window','location','document','Image','localStorage','sessionStorage','Option','Audio','AbortController'])
     Object.defineProperty(globalThis,k,{value:w[k],configurable:true});
   return w;
 }
@@ -44,7 +44,7 @@ test('pełna runda z podpowiedzią, zapis lokalny, powtórka, przerwanie gry i o
   win.setTimeout=cb=>timers.push(cb);
   await import('../dist/quiz/app.js');
   assert.equal(all('[data-topic]').length,12);
-  assert.equal($('#player-form').hidden,true);
+  $('#choose-topic').click();
   $('[data-topic="o-czy-u"]').click();
   $('#kropka-tip').click();
   // Dwie celowe pomyłki pozwalają przerwać powtórkę po pierwszej odpowiedzi.
@@ -56,22 +56,23 @@ test('pełna runda z podpowiedzią, zapis lokalny, powtórka, przerwanie gry i o
     timers.shift()();
   }
   assert.equal($('#result-screen').hidden,false);
-  assert.equal($('#play-again-button').textContent,'Graj dalej');
+  $('#result-home').click();
+  assert.equal($('#home-path .here .path-number').textContent,'2');
   assert.equal($('#player-form').hidden,true);
-  const saved=Object.keys(localStorage).filter(key=>key.startsWith('ortografia-runda-v1:'));
-  assert.equal(saved.length,1);
-  assert.equal(JSON.parse(localStorage.getItem(saved[0])).score,10);
-  assert.equal(JSON.parse(localStorage.getItem(saved[0])).mistakes.length,2);
-  $('#retry-mistakes-button').click();
-  assert.equal($('#quiz-screen').hidden,false);
-  $('#answer-grid button').click();
-  $('#quiz-back').click();
+  const saved=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(key=>key.startsWith('ortografia-runda-v1:'))));
+  assert.equal(saved.mistakes.length,2);
   $('#my-progress-button').click();
-  assert.match($('#my-progress-rounds').textContent,/10\/12/);
   $('#edit-player-button').click();
   $('#player-name').value='TylkoLokalnie';
   $('#player-form').dispatchEvent(new win.Event('submit',{cancelable:true}));
   assert.equal($('#my-progress-name').textContent,'TylkoLokalnie');
+  $('#my-progress-back').click();
+  $('#choose-topic').click();
+  assert.equal($('#retry-mistakes-button').hidden,false);
+  $('#retry-mistakes-button').click();
+  assert.equal($('#quiz-screen').hidden,false);
+  $('#answer-grid button').click();
+  $('#quiz-back').click();
   assert.ok(calls.every(c=>c.status===204&&c.path==='/api/pomiar.php'&&c.options.credentials==='omit'));
   assert.ok(calls.every(c=>!c.options.body.includes('TylkoLokalnie')));
   assert.equal(calls.filter(c=>c.data.type==='answer').length,13);

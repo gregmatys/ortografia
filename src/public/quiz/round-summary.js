@@ -152,6 +152,17 @@ export function summaryClips() {
   return Object.keys(messages).flatMap(clipsFor);
 }
 
+// Zachowujemy numery nagrań, ale w podsumowaniu pomijamy zapowiedzi kolejnej gry.
+const feedbackIds = {
+  almost: ["almost-1", "almost-2"],
+  strong: ["strong-1", "strong-3", "strong-6", "strong-8", "strong-12"],
+  steady: ["steady-2", "steady-3", "first-points"],
+  again: ["again-2", "steady-2"],
+  retry: ["retry-1", "steady-2", "again-2"],
+  progress: ["progress-1", "progress-2", "progress-3", "progress-4", "progress-5", "progress-7", "progress-9", "progress-10"],
+};
+const feedback = summaryClips();
+
 export function previousRound(round, history) {
   // Powtórki tej samej długości mogą zawierać zupełnie inne słowa.
   if (round.isMistakeRound) return null;
@@ -205,7 +216,7 @@ export function roundSummary(round, previous, recent = []) {
     pose = "run";
   }
 
-  const options = clipsFor(group);
+  const options = feedbackIds[group] ? feedback.filter(clip => feedbackIds[group].includes(clip.id)) : clipsFor(group);
   const unused = options.filter(option => !recent.includes(option.id));
   const message = unused.length
     ? unused[Math.floor(Math.random() * unused.length)]
