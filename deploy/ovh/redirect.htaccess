@@ -1,0 +1,5 @@
+Options -Indexes
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^(www\.)?ortografia\.edu\.pl$ [NC,OR]
+RewriteCond %{HTTP_HOST} ^www\.ortolama\.pl$ [NC]
+RewriteRule ^ https://ortolama.pl%{REQUEST_URI} [R=301,L,NE]

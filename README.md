@@ -20,7 +20,7 @@ Ta wersja zawiera grę i panel pod `/admin/`. Korzysta z PHP 8.3, PDO i domyśln
 
 `npm run ios:watch` obserwuje źródła i synchronizuje pakiet iOS. Workflow GitHub Actions sprawdza WWW, pakiet offline oraz kompilację iOS po zmianie repozytorium. Nie publikuje strony ani aplikacji.
 
-Workflow `Deploy OrtoLama to OVH` buduje WWW po pushu na `main` i zapisuje zawartość `dist/` na gałęzi `ovh-production`. OVH klonuje tę gałąź do katalogu `ortolama` i pobiera kolejne zmiany po powiadomieniu z webhooka GitHub. Trzy katalogi aliasów korzystają z gałęzi `ovh-redirect`, która zawiera regułę przekierowania 301. Plik `deployment.json` pozwala sprawdzić, który commit z `main` działa na produkcji.
+Workflow `Deploy OrtoLama to OVH` buduje i publikuje WWW przez SFTP po pushu na `main`. Środowisko GitHub Actions `ovh-production` dopuszcza wdrożenia tylko z `main`. Przechowuje zmienne `OVH_SFTP_HOST`, `OVH_SFTP_HOST_KEY` (zweryfikowany klucz Ed25519 hosta w Base64), `OVH_SFTP_USER` i opcjonalnie `OVH_SFTP_PORT` (domyślnie 22) oraz sekret `OVH_SFTP_PASSWORD`. Skrypt publikuje grę w katalogu `ortolama` i reguły przekierowań w katalogach `ortolama-www`, `ortografia-edu` i `ortografia-edu-www`. Workflow porównuje opublikowaną stronę z buildem oraz sprawdza przekierowania HTTP i HTTPS.
 
 Do testów potrzebne są Node.js 24, PHP 8.3 CLI i CGI, PDO SQLite oraz zależność deweloperska jsdom. W katalogu z przygotowanym `dist/` wystarczy `npm install --ignore-scripts` oraz `npm test`. Ścieżki do obu programów PHP można ustawić przez `PHP` i `PHP_CGI`. Testy uruchamiają własne tymczasowe bazy. Polecenie `npm run demo` generuje demonstrację z danymi syntetycznymi w `demo/`. Podgląd nie jest częścią produkcji.
 
