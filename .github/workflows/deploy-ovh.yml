@@ -1,0 +1,58 @@
+name: Deploy OrtoLama to OVH
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ortolama-ovh-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Build WWW
+        run: npm run build
+      - name: Publish WWW files to ovh-production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git fetch origin refs/heads/ovh-production
+          git worktree add --detach "$RUNNER_TEMP/ovh-production" FETCH_HEAD
+          printf '{"source":"%s"}\n' "$GITHUB_SHA" > dist/deployment.json
+          git -C "$RUNNER_TEMP/ovh-production" rm -qr -- .
+          cp -a dist/. "$RUNNER_TEMP/ovh-production/"
+          cd "$RUNNER_TEMP/ovh-production"
+          git add -f -A
+          if ! git diff --cached --quiet; then
+            git -c user.name='OrtoLama deploy' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Publish OrtoLama from $GITHUB_SHA"
+            git push origin HEAD:refs/heads/ovh-production
+          fi
+      - name: Verify the served version
+        run: |
+          for attempt in {1..18}; do
+            if curl --fail --silent --show-error --max-time 10 \
+              "https://ortolama.pl/deployment.json?v=$GITHUB_SHA" -o "$RUNNER_TEMP/ovh-live.json" &&
+              cmp -s dist/deployment.json "$RUNNER_TEMP/ovh-live.json"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'OVH has not published the expected build.'
+          exit 1
