@@ -16,10 +16,14 @@ test('logowanie i zgoda przed połączeniem, izolacja kont i usunięcie histor
     assert.equal(response.status, 200, response.headers);
     return JSON.parse(response.body);
   };
-  function signIn(email) {
+  function requestCode(email) {
     const { challenge } = decode(post(parent,'wyslij-kod',{ email }));
-    const code = [...mail().matchAll(/(\d{8})\./g)].at(-1)?.[1];
-    assert.ok(code);
+    const code = [...mail().matchAll(/\b(\d{6})\./g)].at(-1)?.[1];
+    assert.match(code ?? '', /^\d{6}$/);
+    return { challenge, code };
+  }
+  function signIn(email) {
+    const { challenge, code } = requestCode(email);
     const login = post(parent,'zaloguj',{ challenge, code });
     decode(login);
     assert.match(login.headers,/HttpOnly; SameSite=Strict/i);
@@ -32,6 +36,13 @@ test('logowanie i zgoda przed połączeniem, izolacja kont i usunięcie histor
   assert.equal(post(device,'zapisz',{rounds:[]}).status,401);
   assert.equal(post(parent,'polacz',{label:'Tablet',guardian:true,consent:true,consentVersion:1}).status,401);
   assert.equal(cgi(action(parent,'wyslij-kod'), {email:'test@example.test'}, {HTTP_ORIGIN:'https://elsewhere.test'}).status,403);
+  const limited = requestCode('limit@example.test');
+  const wrong = { ...limited, code: limited.code === '000000' ? '000001' : '000000' };
+  assert.equal(post(parent,'zaloguj',{ ...limited, code:'12345' }).status,400);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    assert.equal(post(parent,'zaloguj',wrong).status,403);
+  }
+  assert.equal(post(parent,'zaloguj',limited).status,429);
   const cookie = signIn('rodzic@example.test');
   const otherCookie = signIn('inny@example.test');
   const consent = { label:'Tablet', guardian:true, consent:true, consentVersion:1 };

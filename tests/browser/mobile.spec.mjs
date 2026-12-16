@@ -289,7 +289,7 @@ test('WWW: rodzic potwierdza zgodę i widzi rundę z innej przeglądarki', asy
     await parent.locator('#parent-email').fill('web-rodzic@example.test');
     await parent.getByRole('button', { name: 'Wyślij kod logowania' }).tap();
     await expect(parent.locator('#mail-code')).toBeVisible();
-    const mailCode = [...server.mail().matchAll(/(\d{8})\./g)].at(-1)?.[1];
+    const mailCode = [...server.mail().matchAll(/\b(\d{6})\./g)].at(-1)?.[1];
     expect(mailCode).toBeTruthy();
     await parent.locator('#mail-code').fill(mailCode);
     await parent.getByRole('button', { name: 'Zaloguj się' }).tap();

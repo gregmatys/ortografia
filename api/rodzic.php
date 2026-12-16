@@ -17,7 +17,7 @@ function sendParentCode(PDO $db, array $data): never {
     familyCleanup($db);
     $challenge = bin2hex(random_bytes(24));
     $challengeHash = familyDigest('challenge', $challenge);
-    $code = (string)random_int(10000000, 99999999);
+    $code = sprintf('%06d', random_int(0, 999999));
     run($db, 'INSERT INTO ol_family_login(challenge_hash,parent_hash,code_hash,expires,attempts) VALUES(?,?,?,?,0)',
         [$challengeHash, $parent, familyDigest('login', $challenge.'|'.$code), time() + 600]);
     $sender = familySender();
@@ -35,12 +35,13 @@ function sendParentCode(PDO $db, array $data): never {
 function verifyParentCode(PDO $db, array $data): never {
     $challenge = $data['challenge'] ?? '';
     $code = $data['code'] ?? '';
+    // Ośmiocyfrowe kody wysłane przed wdrożeniem pozostają ważne do wygaśnięcia.
     if (!is_string($challenge) || !preg_match('/^[a-f0-9]{48}$/D', $challenge) ||
-        !is_string($code) || !preg_match('/^[0-9]{8}$/D', $code)) stop(400);
+        !is_string($code) || !preg_match('/^(?:[0-9]{6}|[0-9]{8})$/D', $code)) stop(400);
     $hash = familyDigest('challenge', $challenge);
     $now = time();
     $attempt = run($db, 'UPDATE ol_family_login SET attempts=attempts+1
-        WHERE challenge_hash=? AND expires>? AND attempts<5', [$hash, $now]);
+        WHERE challenge_hash=? AND expires>? AND attempts<3', [$hash, $now]);
     if ($attempt->rowCount() !== 1) stop(429);
     $row = run($db, 'SELECT parent_hash,code_hash FROM ol_family_login WHERE challenge_hash=?', [$hash])->fetch();
     if (!$row || !hash_equals($row['code_hash'], familyDigest('login', $challenge.'|'.$code))) stop(403);
