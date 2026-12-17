@@ -52,7 +52,11 @@ function parentLoginMail(string $code, string $origin): array {
                       <img src="$site/family/kropka-chustka-mail.png" alt="Kropka w chustce" width="50" height="76"
                            style="display:block;width:50px;height:76px;border:0;color:#fff8f1;font-size:10px;line-height:14px;">
                     </td>
-                    <td valign="middle" style="padding-left:9px;color:#fff8f1;font-size:24px;font-weight:bold;line-height:29px;">OrtoLama</td>
+                    <td valign="middle" style="padding-left:9px;">
+                      <img src="$site/family/ortolama-fredoka-mail.png" alt="OrtoLama" width="124" height="32"
+                           style="display:block;width:124px;height:32px;border:0;color:#fff8f1;font-family:Arial,Helvetica,sans-serif;
+                                  font-size:24px;font-weight:bold;line-height:32px;">
+                    </td>
                     <td align="right" valign="middle" style="padding-left:4px;">
                       <img src="$site/family/karty-mail.png" alt="ó, ś i ż" width="72" height="42"
                            style="display:block;width:72px;height:42px;border:0;color:#fff8f1;font-size:12px;line-height:18px;">
