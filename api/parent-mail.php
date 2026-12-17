@@ -48,10 +48,9 @@ function parentLoginMail(string $code, string $origin): array {
               <td bgcolor="#4a366d" style="padding:15px 14px;border-radius:20px 20px 0 0;border-bottom:4px solid #392952;">
                 <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
                   <tr>
-                    <td bgcolor="#ffda63" align="center" valign="middle" width="48" height="48"
-                        style="border-radius:12px;border-bottom:3px solid #daa037;color:#2f2043;font-size:9px;line-height:11px;">
+                    <td align="center" valign="middle" width="48" height="48">
                       <img src="$site/family/kropka-mail.png" alt="Kropka" width="48" height="48"
-                           style="display:block;width:48px;height:48px;border:0;">
+                           style="display:block;width:48px;height:48px;border:0;color:#fff8f1;font-size:10px;line-height:14px;">
                     </td>
                     <td valign="middle" style="padding-left:9px;color:#fff8f1;font-size:24px;font-weight:bold;line-height:29px;">OrtoLama</td>
                     <td align="right" valign="middle" style="padding-left:4px;">
