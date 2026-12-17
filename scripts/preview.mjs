@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL("../dist/", import.meta.url));
+const productionRoot = fileURLToPath(new URL("../dist/", import.meta.url));
 const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".mp3": "audio/mpeg",
   ".jpg": "image/jpeg", ".ico": "image/x-icon", ".png": "image/png",
   ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".ttf": "font/ttf",
@@ -28,7 +28,7 @@ export function audioResponse(data, range) {
   return { status: 206, headers, body };
 }
 
-export function preview() {
+export function preview(root = productionRoot) {
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://127.0.0.1");

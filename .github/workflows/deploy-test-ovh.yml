@@ -1,4 +1,4 @@
-name: Deploy test.ortolama.pl
+name: OrtoLama test site
 
 on:
   push:
@@ -13,11 +13,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    if: github.ref == 'refs/heads/test'
+  package:
     runs-on: ubuntu-24.04
-    environment: ovh-production
-    timeout-minutes: 40
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,6 +26,39 @@ jobs:
       - name: Build static test site
         run: |
           node --test tests/test-site.test.mjs
+          ORTOLAMA_TARGET=test npm run build
+          printf '{"source":"%s"}\n' "$GITHUB_SHA" > dist-test/deployment.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: OrtoLama-test
+          path: dist-test/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Check DNS and TLS for test.ortolama.pl
+        run: |
+          if ! getent ahostsv4 test.ortolama.pl | head -1; then
+            echo "::notice::DNS not ready for test.ortolama.pl"
+          fi
+          curl --silent --show-error --max-time 12 --output /dev/null --write-out 'HTTPS %{http_code}\n' \
+            https://test.ortolama.pl/ || echo "::notice::HTTPS not ready for test.ortolama.pl"
+
+  deploy:
+    needs: package
+    # Włącz dopiero z osobnym kontem ograniczonym do katalogu wersji testowej.
+    if: github.ref == 'refs/heads/test' && vars.ORTOLAMA_TEST_DEPLOY == '1'
+    runs-on: ubuntu-24.04
+    environment: ovh-test
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Build static test site
+        run: |
           ORTOLAMA_TARGET=test npm run build
           printf '{"source":"%s"}\n' "$GITHUB_SHA" > dist-test/deployment.json
       - name: Install SFTP client
