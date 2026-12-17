@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { bank, sandbox } from './cgi.mjs';
+import { bank, latestParentMail, sandbox } from './cgi.mjs';
 
 const parent = '/api/rodzic.php';
 const device = '/api/postepy-urzadzenia.php';
@@ -18,8 +18,16 @@ test('logowanie i zgoda przed połączeniem, izolacja kont i usunięcie histor
   };
   function requestCode(email) {
     const { challenge } = decode(post(parent,'wyslij-kod',{ email }));
-    const code = [...mail().matchAll(/\b(\d{6})\./g)].at(-1)?.[1];
+    const { plain, html } = latestParentMail(mail());
+    const code = plain.match(/^\d{6}$/m)?.[0];
     assert.match(code ?? '', /^\d{6}$/);
+    assert.ok(html.includes(`>${code}</td>`));
+    assert.ok(html.includes('href="https://ortolama.test/prywatnosc.html"'));
+    assert.ok(plain.includes('Prywatność · https://ortolama.test/prywatnosc.html'));
+    for (const body of [plain, html]) {
+      assert.match(body, /© \d{4} Grzegorz Matyszewski\. Quiz powstał z udziałem GPT\./);
+      assert.ok(body.includes('10 minut.'));
+    }
     return { challenge, code };
   }
   function signIn(email) {

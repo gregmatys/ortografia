@@ -8,6 +8,25 @@ import assert from 'node:assert/strict';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const bank = JSON.parse(readFileSync(root+'/dist/api/katalog.json','utf8'));
+
+export function latestParentMail(raw) {
+  const message = raw.replaceAll('\r\n', '\n');
+  const boundary = [...message.matchAll(/^Content-Type: multipart\/alternative; boundary="([^"\n]+)"$/gmi)].at(-1);
+  assert.ok(boundary, 'Brakuje wiadomości z kodem.');
+  const [, plain, html, closing] = message.slice(boundary.index).split('\n--' + boundary[1]);
+  assert.ok(closing?.startsWith('--'), 'Brakuje zakończenia wiadomości.');
+
+  function decode(part, format) {
+    const header = `\nContent-Type: text/${format}; charset=UTF-8\nContent-Transfer-Encoding: quoted-printable\n\n`;
+    assert.ok(part?.startsWith(header), 'Brakuje części ' + format);
+    const bytes = part.slice(header.length).replace(/=\n/g, '')
+      .replace(/=([0-9A-F]{2})/gi, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+    return Buffer.from(bytes, 'latin1').toString('utf8');
+  }
+
+  return { plain: decode(plain, 'plain'), html: decode(html, 'html') };
+}
+
 export function sandbox(t) {
   const box=mkdtempSync(tmpdir()+'/ortolama-test-');
   t.after(()=>rmSync(box,{recursive:true,force:true}));

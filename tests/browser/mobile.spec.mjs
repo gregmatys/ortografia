@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { nativeHarness, localRoutes, namePlayer, activeRoundKey } from './harness.mjs';
 import { topics } from '../../src/public/quiz/quiz-topics.js';
-import { sandbox } from '../cgi.mjs';
+import { latestParentMail, sandbox } from '../cgi.mjs';
 const bank = topics.flatMap(t=>t.questions);
 async function answer(page, correct = true) {
   const text = await page.locator('#word-before').textContent();
@@ -292,7 +292,7 @@ test('WWW: rodzic potwierdza zgodę i widzi rundę z innej przeglądarki', asy
     await parent.locator('#parent-email').fill('web-rodzic@example.test');
     await parent.getByRole('button', { name: 'Wyślij kod logowania' }).tap();
     await expect(parent.locator('#mail-code')).toBeVisible();
-    const mailCode = [...server.mail().matchAll(/\b(\d{6})\./g)].at(-1)?.[1];
+    const mailCode = latestParentMail(server.mail()).plain.match(/^\d{6}$/m)?.[0];
     expect(mailCode).toBeTruthy();
     await parent.locator('#mail-code').fill(mailCode);
     await parent.getByRole('button', { name: 'Zaloguj się' }).tap();

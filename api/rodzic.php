@@ -6,6 +6,7 @@ use PDO;
 
 require __DIR__.'/core.php';
 require __DIR__.'/family.php';
+require __DIR__.'/parent-mail.php';
 
 function sendParentCode(PDO $db, array $data): never {
     $email = $data['email'] ?? '';
@@ -20,12 +21,7 @@ function sendParentCode(PDO $db, array $data): never {
     $code = sprintf('%06d', random_int(0, 999999));
     run($db, 'INSERT INTO ol_family_login(challenge_hash,parent_hash,code_hash,expires,attempts) VALUES(?,?,?,?,0)',
         [$challengeHash, $parent, familyDigest('login', $challenge.'|'.$code), time() + 600]);
-    $sender = familySender();
-    $message = "Twój kod do logowania w sekcji „Dla rodzica” to $code.\r\n\r\n"
-        ."Wpisz go w przeglądarce, w której otwarto formularz. Kod jest ważny 10 minut.\r\n"
-        ."Jeśli wiadomość przyszła niespodziewanie, możesz ją zignorować.\r\n";
-    if (!mail($email, 'OrtoLama - kod logowania', $message,
-        ['From' => 'OrtoLama <'.$sender.'>', 'Content-Type' => 'text/plain; charset=UTF-8'])) {
+    if (!sendParentLoginMail($email, $code)) {
         run($db, 'DELETE FROM ol_family_login WHERE challenge_hash=?', [$challengeHash]);
         stop(503);
     }

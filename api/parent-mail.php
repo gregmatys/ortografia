@@ -1,0 +1,122 @@
+<?php
+declare(strict_types=1);
+namespace Orto;
+
+function parentLoginMail(string $code, string $origin): array {
+    $instruction = 'Wpisz kod w otwartym formularzu „Dla rodzica”.';
+    $expiry = 'Kod jest jednorazowy i ważny przez 10 minut.';
+    $ignore = 'Jeśli wiadomość przyszła niespodziewanie, możesz ją zignorować.';
+    $year = date('Y');
+    $credits = "© $year Grzegorz Matyszewski. Quiz powstał z udziałem GPT.";
+    $plain = <<<TEXT
+    OrtoLama
+    Kod logowania
+
+    $instruction
+
+    $code
+
+    $expiry
+
+    $ignore
+
+    OrtoLama · $origin/
+    Prywatność · $origin/prywatnosc.html
+    $credits
+    TEXT;
+
+    $site = htmlspecialchars($origin, ENT_QUOTES, 'UTF-8');
+    $digits = htmlspecialchars($code, ENT_QUOTES, 'UTF-8');
+    $html = <<<HTML
+    <!doctype html>
+    <html lang="pl">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>OrtoLama · Kod logowania</title>
+    </head>
+    <body style="margin:0;padding:0;background-color:#f2ebff;color:#2f2043;font-family:Arial,Helvetica,sans-serif;">
+      <div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">
+        Jednorazowy kod do sekcji „Dla rodzica”. Ważny przez 10 minut.
+      </div>
+      <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#f2ebff">
+        <tr><td align="center" style="padding:24px 12px;">
+          <!--[if mso]><table role="presentation" width="512" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"
+                 style="max-width:512px;font-family:Arial,Helvetica,sans-serif;">
+            <tr>
+              <td bgcolor="#4a366d" style="padding:15px 24px;border-radius:20px 20px 0 0;border-bottom:4px solid #392952;">
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td aria-hidden="true" bgcolor="#ffda63" align="center" width="38" height="36"
+                        style="border-radius:10px;border-bottom:3px solid #daa037;color:#2f2043;font-size:27px;font-weight:bold;line-height:36px;">ó</td>
+                    <td style="padding-left:12px;color:#fff8f1;font-size:24px;font-weight:bold;line-height:29px;">OrtoLama</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" bgcolor="#fff9e8" style="padding:30px 20px 24px;color:#2f2043;">
+                <h1 style="margin:0 0 10px;font-size:30px;font-weight:bold;line-height:36px;">Kod logowania</h1>
+                <p style="margin:0 0 22px;font-size:16px;line-height:24px;">$instruction</p>
+                <table role="presentation" align="center" width="224" border="0" cellpadding="0" cellspacing="0"
+                       style="width:224px;max-width:100%;">
+                  <tr>
+                    <td align="center" bgcolor="#dcc5ff"
+                        style="padding:9px 0;border:1px solid #a180d4;border-bottom-width:5px;border-radius:13px;
+                               color:#2f2043;font-size:39px;font-weight:bold;line-height:51px;
+                               letter-spacing:5px;text-indent:5px;font-variant-numeric:tabular-nums;white-space:nowrap;">$digits</td>
+                  </tr>
+                </table>
+                <p style="margin:19px 0 0;color:#514366;font-size:14px;line-height:21px;">$expiry</p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" bgcolor="#faf5ff"
+                  style="padding:17px 20px 20px;border-top:1px solid #e1d4f3;border-radius:0 0 20px 20px;
+                         color:#514366;font-size:13px;line-height:19px;">
+                <p style="margin:0 0 10px;">$ignore</p>
+                <p style="margin:0 0 6px;">
+                  <a href="$site/" style="color:#503382;text-decoration:underline;font-weight:bold;">OrtoLama</a>
+                  <span aria-hidden="true"> · </span>
+                  <a href="$site/prywatnosc.html" style="color:#503382;text-decoration:underline;font-weight:bold;">Prywatność</a>
+                </p>
+                <p style="margin:0;">$credits</p>
+              </td>
+            </tr>
+          </table>
+          <!--[if mso]></td></tr></table><![endif]-->
+        </td></tr>
+      </table>
+    </body>
+    </html>
+    HTML;
+
+    return [$plain, $html];
+}
+
+function sendParentLoginMail(string $email, string $code): bool {
+    $sender = familySender();
+    [$plain, $html] = parentLoginMail($code, config()['origin']);
+    $boundary = 'ortolama-'.bin2hex(random_bytes(16));
+    $body = implode("\r\n", [
+        '--'.$boundary,
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: quoted-printable',
+        '',
+        quoted_printable_encode(str_replace("\n", "\r\n", $plain)),
+        '--'.$boundary,
+        'Content-Type: text/html; charset=UTF-8',
+        'Content-Transfer-Encoding: quoted-printable',
+        '',
+        quoted_printable_encode(str_replace("\n", "\r\n", $html)),
+        '--'.$boundary.'--',
+        '',
+    ]);
+
+    return mail($email, 'OrtoLama - kod logowania', $body, [
+        'From' => 'OrtoLama <'.$sender.'>',
+        'MIME-Version' => '1.0',
+        'Content-Type' => 'multipart/alternative; boundary="'.$boundary.'"',
+    ]);
+}
