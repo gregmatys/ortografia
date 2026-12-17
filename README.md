@@ -26,7 +26,9 @@ Do testów potrzebne są Node.js 24, PHP 8.3 CLI i CGI, PDO SQLite oraz zależno
 
 ### Dla rodzica
 
-Sekcja WWW pod `/rodzic.html` wysyła jednorazowe kody przez PHP `mail()`. Adres nadawcy domyślnie używa nazwy `powiadomienia` w domenie z ustawienia `origin`. Ustawienie `parent_mail_from` w prywatnej konfiguracji pozwala wskazać inny adres z tej samej domeny. Sprawdź dostarczenie kodu do rzeczywistej skrzynki po zmianie ustawień poczty hostingu.
+Sekcja WWW pod `/rodzic.html` wysyła wiadomość z sześciocyfrowym kodem i linkiem do logowania przez PHP `mail()`. Kod i link są ważne przez 10 minut. Link działa w przeglądarce, w której rozpoczęto logowanie. Użycie kodu unieważnia link z tej samej wiadomości i odwrotnie.
+
+Adres nadawcy domyślnie używa nazwy `powiadomienia` w domenie z ustawienia `origin`. Ustawienie `parent_mail_from` w prywatnej konfiguracji pozwala wskazać inny adres z tej samej domeny. Sprawdź dostarczenie wiadomości do rzeczywistej skrzynki po zmianie ustawień poczty hostingu.
 
 Synchronizacja wysyła podsumowania rund ukończonych po powiązaniu konkretnej przeglądarki. Dane są przypisane do zweryfikowanego konta rodzica i są niezależne od statystyk autora. Rodzic odłącza przeglądarkę oraz usuwa jej historię online w tym samym panelu.
 

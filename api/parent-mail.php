@@ -2,15 +2,21 @@
 declare(strict_types=1);
 namespace Orto;
 
-function parentLoginMail(string $code, string $origin): array {
-    $instruction = 'Wpisz kod w otwartym formularzu „Dla rodzica”.';
-    $expiry = 'Kod jest jednorazowy i ważny przez 10 minut.';
+function parentLoginMail(string $code, string $origin, string $link): array {
+    $signinUrl = $origin.'/rodzic.html#logowanie='.$link;
+    $browser = 'Link działa w przeglądarce, w której zaczęło się logowanie.';
+    $instruction = 'Możesz też wpisać ten kod w formularzu „Dla rodzica”.';
+    $expiry = 'Wystarczy użyć linku lub kodu. Oba są ważne przez 10 minut.';
     $ignore = 'Jeśli wiadomość przyszła niespodziewanie, możesz ją zignorować.';
     $year = date('Y');
     $credits = "© $year Grzegorz Matyszewski. Quiz powstał z udziałem GPT.";
     $plain = <<<TEXT
     OrtoLama
-    Kod logowania
+    Logowanie do OrtoLamy
+
+    Zaloguj się
+    $signinUrl
+    $browser
 
     $instruction
 
@@ -26,6 +32,7 @@ function parentLoginMail(string $code, string $origin): array {
     TEXT;
 
     $site = htmlspecialchars($origin, ENT_QUOTES, 'UTF-8');
+    $buttonUrl = htmlspecialchars($signinUrl, ENT_QUOTES, 'UTF-8');
     $digits = htmlspecialchars($code, ENT_QUOTES, 'UTF-8');
     $html = <<<HTML
     <!doctype html>
@@ -37,7 +44,7 @@ function parentLoginMail(string $code, string $origin): array {
     </head>
     <body style="margin:0;padding:0;background-color:#f2ebff;color:#2f2043;font-family:Arial,Helvetica,sans-serif;">
       <div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">
-        Jednorazowy kod do sekcji „Dla rodzica”. Ważny przez 10 minut.
+        Link i kod do sekcji „Dla rodzica”. Ważne przez 10 minut.
       </div>
       <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#f2ebff">
         <tr><td align="center" style="padding:24px 12px;">
@@ -67,8 +74,18 @@ function parentLoginMail(string $code, string $origin): array {
             </tr>
             <tr>
               <td align="center" bgcolor="#fff9e8" style="padding:30px 20px 24px;color:#2f2043;">
-                <h1 style="margin:0 0 10px;font-size:30px;font-weight:bold;line-height:36px;">Kod logowania</h1>
-                <p style="margin:0 0 22px;font-size:16px;line-height:24px;">$instruction</p>
+                <h1 style="margin:0 0 16px;font-size:30px;font-weight:bold;line-height:36px;">Logowanie do OrtoLamy</h1>
+                <table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td align="center" bgcolor="#513584" style="border-radius:11px;border-bottom:4px solid #392952;">
+                      <a href="$buttonUrl" style="display:inline-block;padding:0 28px;border-radius:11px;
+                         background-color:#513584;color:#fff8f1;font-size:17px;font-weight:bold;line-height:46px;
+                         text-decoration:none;">Zaloguj się</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:12px 0 20px;color:#514366;font-size:13px;line-height:19px;">$browser</p>
+                <p style="margin:0 0 12px;font-size:16px;line-height:24px;">$instruction</p>
                 <table role="presentation" align="center" width="224" border="0" cellpadding="0" cellspacing="0"
                        style="width:224px;max-width:100%;">
                   <tr>
@@ -105,9 +122,9 @@ function parentLoginMail(string $code, string $origin): array {
     return [$plain, $html];
 }
 
-function sendParentLoginMail(string $email, string $code): bool {
+function sendParentLoginMail(string $email, string $code, string $link): bool {
     $sender = familySender();
-    [$plain, $html] = parentLoginMail($code, config()['origin']);
+    [$plain, $html] = parentLoginMail($code, config()['origin'], $link);
     $boundary = 'ortolama-'.bin2hex(random_bytes(16));
     $body = implode("\r\n", [
         '--'.$boundary,

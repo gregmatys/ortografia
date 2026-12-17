@@ -109,7 +109,7 @@ emailForm.addEventListener("submit", event => {
     challenge = data.challenge;
     emailForm.hidden = true;
     codeForm.hidden = false;
-    status.textContent = "Sprawdź pocztę. Kod jest ważny 10 minut.";
+    status.textContent = "Kliknij „Zaloguj się” w e-mailu lub wpisz kod poniżej. Link i kod są ważne przez 10 minut.";
     find("#mail-code").focus();
   }, { 400: "Wpisz poprawny adres e-mail." });
 });
@@ -125,6 +125,34 @@ codeForm.addEventListener("submit", event => {
     find("#new-device").querySelector("summary").focus();
   }, { 403: "Wpisano nieprawidłowy kod.", 429: "Kod wygasł lub wykorzystano próby. Wyślij nowy kod." });
 });
+
+async function signInFromEmail(fragment) {
+  // Przeglądarka może przygotować stronę jeszcze przed otwarciem linku.
+  if (document.prerendering) {
+    await new Promise(resolve => document.addEventListener("prerenderingchange", resolve, { once: true }));
+  }
+  history.replaceState(history.state, "", location.pathname + location.search);
+
+  const link = /^#logowanie=([a-f0-9]{48})\.([a-f0-9]{64})$/.exec(fragment);
+  if (!link) {
+    status.textContent = "Link jest niepełny. Wpisz kod w otwartym formularzu lub wyślij nowy e-mail.";
+    return;
+  }
+  status.textContent = "Logowanie…";
+  try {
+    await familyRequest(api, "zaloguj-linkiem", { data: { challenge: link[1], token: link[2] } });
+  } catch (error) {
+    status.textContent = error.status === 403
+      ? "Link działa przez 10 minut w przeglądarce, w której zaczęło się logowanie. Wpisz tam kod lub wyślij nowy e-mail."
+      : "Nie udało się otworzyć linku. Wpisz kod z e-maila w otwartym formularzu lub wyślij nowy e-mail.";
+    return;
+  }
+  challenge = "";
+  codeForm.reset();
+  codeForm.hidden = true;
+  emailForm.hidden = false;
+  status.textContent = "";
+}
 
 find("#restart-login").addEventListener("click", () => {
   challenge = "";
@@ -196,6 +224,18 @@ find("#refresh-parent").addEventListener("click", event => {
   void act(event.currentTarget, refreshDashboard);
 });
 
-Promise.all([refreshDashboard(), refreshDevice()]).catch(() => {
+function showSyncError() {
   status.textContent = "Synchronizacja jest chwilowo niedostępna. Możesz wrócić do gry lub odświeżyć tę stronę.";
+}
+
+function isSignInLink() {
+  return location.hash.startsWith("#logowanie=");
+}
+
+window.addEventListener("hashchange", () => {
+  if (!isSignInLink()) return;
+  void signInFromEmail(location.hash).then(refreshDashboard).catch(showSyncError);
 });
+
+const parentView = isSignInLink() ? signInFromEmail(location.hash).then(refreshDashboard) : refreshDashboard();
+Promise.all([parentView, refreshDevice()]).catch(showSyncError);
