@@ -1,5 +1,5 @@
-import { familyRequest } from "./progress-sync.js?v=parowanie";
-import { bindParentPairing } from "./parent-pairing.js?v=logowanie";
+import { familyRequest } from "./progress-sync.js?v=panel-rodzica-2";
+import { bindParentPairing } from "./parent-pairing.js?v=panel-rodzica-2";
 
 const api = "/api/rodzic.php";
 const find = selector => document.querySelector(selector);

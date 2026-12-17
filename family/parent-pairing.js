@@ -1,4 +1,4 @@
-import { familyRequest, checkDeviceStorage, linkedDevice, pairDevice, receivePairing } from "./progress-sync.js?v=parowanie";
+import { familyRequest, checkDeviceStorage, linkedDevice, pairDevice, receivePairing } from "./progress-sync.js?v=panel-rodzica-2";
 
 const parentApi = "/api/rodzic.php";
 const deviceApi = "/api/postepy-urzadzenia.php";
