@@ -260,6 +260,7 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
   const cleanups = [];
   const server = sandbox({ after(callback) { cleanups.push(callback); } });
   const contexts = [];
+  let pairingResponseGate;
   async function client(phone = true) {
     const viewport = phone ? { width: 393, height: 852 } : { width: 1280, height: 800 };
     const context = await browser.newContext({ viewport, hasTouch: phone });
@@ -273,6 +274,9 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
       const response = server.cgi(url.pathname + url.search, data, {
         HTTP_COOKIE: cookies.map(({ name, value }) => `${name}=${value}`).join('; '),
       });
+      if (url.searchParams.get('akcja') === 'zglos-polaczenie' && pairingResponseGate) {
+        await pairingResponseGate;
+      }
       const output = {};
       const contentType = response.headers.match(/^Content-Type: (.+)$/mi)?.[1].trim();
       if (contentType) output['Content-Type'] = contentType;
@@ -361,11 +365,7 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
     await expect(child.locator('#device-code')).toBeHidden();
     await expect(parent.locator('#pairing-approval')).toBeHidden();
     let releasePairing;
-    const requestDelay = new Promise(resolve => { releasePairing = resolve; });
-    await child.route('**/api/postepy-urzadzenia.php?akcja=zglos-polaczenie', async route => {
-      await requestDelay;
-      await route.fallback();
-    }, { times: 1 });
+    pairingResponseGate = new Promise(resolve => { releasePairing = resolve; });
     try {
       const requestButton = qrDialog.getByRole('button', { name: 'Poproś o połączenie' });
       await requestButton.tap();
@@ -373,6 +373,7 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
       await qrDialog.getByRole('button', { name: 'Zamknij' }).tap();
     } finally {
       releasePairing();
+      pairingResponseGate = undefined;
     }
     await expect(child.locator('#parent-status')).toHaveText('Urządzenie czeka na potwierdzenie rodzica.');
     await expect(qrDialog).toBeHidden();
