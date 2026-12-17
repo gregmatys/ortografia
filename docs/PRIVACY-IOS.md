@@ -18,7 +18,7 @@ Manifest aplikacji jest w `ios/App/App/PrivacyInfo.xcprivacy` i należy do Res
 
 ## Sieć i zasoby
 
-`capacitor.config.json` nie ma `server.url`. Treść ładuje się z `capacitor://localhost`. Lokalna baza zawiera 354 zadania wraz z parami. Fonty, ilustracje, maskotka i MP3 są dołączone do pakietu. Brak Google Analytics oraz `pomiar.js`, serwerów PHP, usługi aktualizacji zdalnej, logowania, powiadomień, zakupów i reklam.
+`capacitor.config.json` nie ma `server.url`. Treść ładuje się z `capacitor://localhost`. Lokalna baza zawiera 366 zadań wraz z parami. Fonty, ilustracje, maskotka i MP3 są dołączone do pakietu. Brak Google Analytics oraz `pomiar.js`, serwerów PHP, usługi aktualizacji zdalnej, logowania, powiadomień, zakupów i reklam.
 
 CSP: `connect-src 'none'`, obrazy/fonty/media/skrypty tylko lokalne, brak ramek i formularzy sieciowych. Natywny HTTP/Cookies jest wyłączony w konfiguracji; nie jest używany przez grę. Żądania importów modułów i mediów trafiają do lokalnego mechanizmu Capacitor. Zewnętrzną nawigację blokuje również wtyczka natywna. Lista dozwolonych linków obejmuje wyłącznie HTTPS na `ortolama.pl` i `elevenlabs.io`, otwierane w Safari po każdorazowej bramce rodzicielskiej.
 
