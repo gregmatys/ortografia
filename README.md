@@ -26,7 +26,7 @@ Do testów potrzebne są Node.js 24, PHP 8.3 CLI i CGI, PDO SQLite oraz zależno
 
 ### Dla rodzica
 
-Sekcja WWW pod `/rodzic.html` wysyła wiadomość z sześciocyfrowym kodem i linkiem do logowania przez PHP `mail()`. Kod i link są ważne przez 10 minut. Link działa w przeglądarce, w której rozpoczęto logowanie. Użycie kodu unieważnia link z tej samej wiadomości i odwrotnie.
+Sekcja WWW pod `/rodzic.html` wysyła wiadomość z sześciocyfrowym kodem i linkiem do logowania przez PHP `mail()`. Link otwiera panel jednym kliknięciem w przeglądarce, w której rozpoczęto logowanie. Po otwarciu linku na innym urządzeniu użytkownik porównuje czterocyfrowy numer próby na obu ekranach i potwierdza logowanie, gdy numery są zgodne. Sesję otrzymuje przeglądarka, w której rozpoczęto logowanie. Kod i link są ważne przez 10 minut. Po udanym logowaniu zarówno kod, jak i link z tej wiadomości tracą ważność.
 
 Adres nadawcy domyślnie używa nazwy `powiadomienia` w domenie z ustawienia `origin`. Ustawienie `parent_mail_from` w prywatnej konfiguracji pozwala wskazać inny adres z tej samej domeny. Sprawdź dostarczenie wiadomości do rzeczywistej skrzynki po zmianie ustawień poczty hostingu.
 

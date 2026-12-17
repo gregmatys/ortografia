@@ -8,8 +8,8 @@
   <title>Dla rodzica · OrtoLama</title>
   <link rel="icon" href="/quiz/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/admin/panel.css">
-  <link rel="stylesheet" href="/family/parent.css">
-  <script type="module" src="/family/parent.js?v=link-logowania"></script>
+  <link rel="stylesheet" href="/family/parent.css?v=potwierdzenie">
+  <script type="module" src="/family/parent.js?v=logowanie-na-drugim-urzadzeniu"></script>
 </head>
 <body class="privacy parent">
   <main>
@@ -26,12 +26,19 @@
         <input id="parent-email" name="email" type="email" required maxlength="254" autocomplete="email">
         <button class="parent-primary" type="submit">Wyślij kod logowania</button>
       </form>
-      <form id="verify-code" method="post" hidden>
-        <label for="mail-code">Sześciocyfrowy kod z e-maila</label>
-        <input id="mail-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
-        <button class="parent-primary" type="submit">Zaloguj się</button>
-        <button id="restart-login" class="parent-secondary" type="button">Wyślij nowy kod</button>
-      </form>
+      <div id="pending-parent-login" hidden>
+        <div id="compare-login-number" class="parent-login-number" hidden>
+          <div class="parent-login-number-label">Numer próby</div>
+          <div id="parent-login-number" class="parent-number"></div>
+          <p>Jeśli otworzysz link na telefonie, porównaj ten numer na obu ekranach.</p>
+        </div>
+        <form id="verify-code" method="post">
+          <label for="mail-code">Sześciocyfrowy kod z e-maila</label>
+          <input id="mail-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+          <button class="parent-primary" type="submit">Zaloguj się</button>
+          <button id="restart-login" class="parent-secondary" type="button">Wyślij nowy kod</button>
+        </form>
+      </div>
     </section>
 
     <section id="parent-dashboard" hidden>
@@ -73,6 +80,19 @@
         <button value="cancel" class="parent-secondary">Anuluj</button>
         <button value="remove" class="parent-primary">Odłącz i usuń historię online</button>
       </form>
+    </dialog>
+    <dialog id="approve-parent-login" aria-labelledby="approve-login-title" aria-describedby="approve-login-instruction">
+      <h2 id="approve-login-title">Potwierdź logowanie na drugim urządzeniu</h2>
+      <div class="parent-login-number">
+        <div class="parent-login-number-label">Numer próby</div>
+        <div id="approve-login-number" class="parent-number"></div>
+      </div>
+      <p id="approve-login-instruction">Potwierdź tylko wtedy, gdy to Twoje logowanie, a na drugim ekranie widzisz ten sam numer.</p>
+      <p id="approve-login-status" role="status" hidden></p>
+      <div class="parent-buttons">
+        <button id="cancel-parent-approval" class="parent-secondary" type="button" autofocus>Anuluj</button>
+        <button id="confirm-parent-approval" class="parent-primary" type="button">Potwierdź logowanie</button>
+      </div>
     </dialog>
     <noscript><p>Włącz JavaScript, aby włączyć synchronizację.</p></noscript>
     <a href="/prywatnosc.html">Prywatność</a>

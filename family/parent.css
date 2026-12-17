@@ -38,3 +38,8 @@
 .parent dialog { width: min(90%, 450px); padding: 20px; }
 .parent dialog::backdrop { background: #20113799; }
 .parent .parent-buttons { display: flex; flex-wrap: wrap; margin-bottom: 0; }
+.parent #approve-parent-login .parent-buttons { gap: 8px; }
+.parent .parent-login-number { padding: 10px 14px; background: var(--soft); border-radius: 9px; }
+.parent .parent-login-number-label { font-weight: 600; }
+.parent .parent-number { font: 650 2rem/1.2 var(--display); letter-spacing: .14em; color: var(--purple); }
+.parent .parent-login-number p { margin: 4px 0 0; }

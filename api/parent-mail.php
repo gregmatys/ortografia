@@ -4,7 +4,7 @@ namespace Orto;
 
 function parentLoginMail(string $code, string $origin, string $link): array {
     $signinUrl = $origin.'/rodzic.html#logowanie='.$link;
-    $browser = 'Link działa w przeglądarce, w której zaczęło się logowanie.';
+    $browser = 'Na innym urządzeniu porównaj numer na obu ekranach i potwierdź logowanie.';
     $instruction = 'Możesz też wpisać ten kod w formularzu „Dla rodzica”.';
     $expiry = 'Wystarczy użyć linku lub kodu. Oba są ważne przez 10 minut.';
     $ignore = 'Jeśli wiadomość przyszła niespodziewanie, możesz ją zignorować.';

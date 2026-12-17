@@ -7,12 +7,20 @@ const parent = '/api/rodzic.php';
 const device = '/api/postepy-urzadzenia.php';
 const action = (route, name) => route + '?akcja=' + name;
 const linkLogin = action(parent, 'zaloguj-linkiem');
+const confirmLink = action(parent, 'potwierdz-link');
+const pollLogin = action(parent, 'sprawdz-logowanie');
+const codeLogin = action(parent, 'zaloguj');
+
+function sessionCookie(response) {
+  return response.headers.match(/^Set-Cookie: (ortolama-parent=[a-f0-9]{64});/mi)?.[1];
+}
 
 function requestLoginLink({ cgi, mail }, email) {
   const response = cgi(action(parent, 'wyslij-kod'), { email });
   assert.equal(response.status, 200);
-  const { challenge } = JSON.parse(response.body);
+  const { challenge, numer } = JSON.parse(response.body);
   assert.match(challenge ?? '', /^[a-f0-9]{48}$/);
+  assert.match(numer ?? '', /^\d{4}$/);
   const { plain, html } = latestParentMail(mail());
   const match = html.match(/href="(https:\/\/ortolama\.test\/rodzic\.html#logowanie=([a-f0-9]{48})\.([a-f0-9]{64}))"[^>]*>\s*Zaloguj się\s*<\/a>/);
   assert.ok(match, 'Brakuje przycisku z linkiem logowania.');
@@ -33,52 +41,10 @@ function requestLoginLink({ cgi, mail }, email) {
   const maxAge = Number(attributes.match(/Max-Age=(\d+)/i)?.[1]);
   assert.ok(maxAge > 0 && maxAge <= 600);
   assert.ok(cookie.split('=')[1] !== token, 'Przeglądarka i e-mail powinny dostać odrębne sekrety.');
-  return { challenge, linkChallenge, token, code, cookie };
+  return { challenge, linkChallenge, token, code, cookie, numer };
 }
 
-test('logowanie linkiem działa w przeglądarce, która go zamówiła, i zużywa kod', t => {
-  const server = sandbox(t);
-  const { cgi } = server;
-  const { challenge, linkChallenge, token, code, cookie } = requestLoginLink(server, 'link@example.test');
-  const other = requestLoginLink(server, 'inna-przegladarka@example.test');
-  const payload = { challenge: linkChallenge, token };
-  const browser = { HTTP_COOKIE: cookie };
-  const preview = cgi(`${linkLogin}&challenge=${linkChallenge}&token=${token}`, undefined, browser);
-  assert.ok([404, 405].includes(preview.status));
-  assert.equal(cgi(parent, undefined, browser).status, 401);
-  assert.equal(cgi(action(parent, 'zaloguj'), { challenge: linkChallenge, code }).status, 429);
-  assert.equal(cgi(linkLogin, payload).status, 403);
-  assert.equal(cgi(linkLogin, payload, { HTTP_COOKIE: other.cookie }).status, 403);
-  assert.equal(cgi(linkLogin, payload, { ...browser, HTTP_ORIGIN: 'https://elsewhere.test' }).status, 403);
-  assert.equal(cgi(linkLogin, payload, { ...browser, HTTP_SEC_FETCH_SITE: 'cross-site' }).status, 403);
-  assert.equal(cgi(linkLogin, { ...payload, token: 'za-krótki' }, browser).status, 400);
-  const incorrectToken = (token.startsWith('0') ? '1' : '0') + token.slice(1);
-  assert.equal(cgi(linkLogin, { ...payload, token: incorrectToken }, browser).status, 403);
-  const manual = action(parent, 'zaloguj');
-  const incorrectCode = code === '000000' ? '000001' : '000000';
-  for (let attempt = 0; attempt < 3; attempt++) {
-    assert.equal(cgi(manual, { challenge, code: incorrectCode }).status, 403);
-  }
-  assert.equal(cgi(manual, { challenge, code }).status, 429);
-
-  const login = cgi(linkLogin, payload, browser);
-  assert.equal(login.status, 200);
-  assert.equal(JSON.parse(login.body).ok, true);
-  const session = login.headers.match(/^Set-Cookie: (ortolama-parent=[a-f0-9]{64});/mi)?.[1];
-  assert.ok(session);
-  assert.equal(cgi(parent, undefined, { HTTP_COOKIE: session }).status, 200);
-  assert.equal(cgi(linkLogin, payload, browser).status, 403);
-  assert.equal(cgi(action(parent, 'zaloguj'), { challenge, code }).status, 429);
-});
-
-test('ręczny kod zużywa link, a po wygaśnięciu nie można skorzystać z żadnej metody', t => {
-  const server = sandbox(t);
-  const { cgi, box } = server;
-  const manual = requestLoginLink(server, 'kod@example.test');
-  assert.equal(cgi(action(parent, 'zaloguj'), { challenge: manual.challenge, code: manual.code }).status, 200);
-  assert.equal(cgi(linkLogin, { challenge: manual.linkChallenge, token: manual.token }, { HTTP_COOKIE: manual.cookie }).status, 403);
-
-  const { challenge, linkChallenge, token, code, cookie } = requestLoginLink(server, 'wygasly@example.test');
+function expireLogin({ box }, challenge) {
   const expire = spawnSync(process.env.PHP || 'php', ['-r', String.raw`
     require "api/core.php";
     require "api/family.php";
@@ -87,8 +53,128 @@ test('ręczny kod zużywa link, a po wygaśnięciu nie można skorzystać z ż
     exit($row->rowCount() === 1 ? 0 : 1);
   `], { input: challenge, env: { ...process.env, ORTOLAMA_CONFIG: box + '/config.php' } });
   assert.equal(expire.status, 0);
-  assert.equal(cgi(linkLogin, { challenge: linkChallenge, token }, { HTTP_COOKIE: cookie }).status, 403);
-  assert.equal(cgi(action(parent, 'zaloguj'), { challenge, code }).status, 429);
+}
+
+test('logowanie linkiem działa w przeglądarce, która go zamówiła, i zużywa kod', t => {
+  const server = sandbox(t);
+  const { cgi } = server;
+  const { challenge, linkChallenge, token, code, cookie } = requestLoginLink(server, 'link@example.test');
+  const payload = { challenge: linkChallenge, token };
+  const browser = { HTTP_COOKIE: cookie };
+  const preview = cgi(`${linkLogin}&challenge=${linkChallenge}&token=${token}`, undefined, browser);
+  assert.ok([404, 405].includes(preview.status));
+  assert.equal(cgi(parent, undefined, browser).status, 401);
+  assert.equal(cgi(codeLogin, { challenge: linkChallenge, code }).status, 429);
+  assert.equal(cgi(linkLogin, payload, { ...browser, HTTP_ORIGIN: 'https://elsewhere.test' }).status, 403);
+  assert.equal(cgi(linkLogin, payload, { ...browser, HTTP_SEC_FETCH_SITE: 'cross-site' }).status, 403);
+  assert.equal(cgi(linkLogin, { ...payload, token: 'za-krótki' }, browser).status, 400);
+  const incorrectToken = (token.startsWith('0') ? '1' : '0') + token.slice(1);
+  assert.equal(cgi(linkLogin, { ...payload, token: incorrectToken }, browser).status, 403);
+  const incorrectCode = code === '000000' ? '000001' : '000000';
+  for (let attempt = 0; attempt < 3; attempt++) {
+    assert.equal(cgi(codeLogin, { challenge, code: incorrectCode }).status, 403);
+  }
+  assert.equal(cgi(codeLogin, { challenge, code }).status, 429);
+
+  const login = cgi(linkLogin, payload, browser);
+  assert.equal(login.status, 200);
+  assert.equal(JSON.parse(login.body).ok, true);
+  const session = sessionCookie(login);
+  assert.ok(session);
+  assert.equal(cgi(parent, undefined, { HTTP_COOKIE: session }).status, 200);
+  assert.equal(cgi(linkLogin, payload, browser).status, 403);
+  assert.equal(cgi(codeLogin, { challenge, code }).status, 429);
+  assert.equal(cgi(pollLogin, { challenge }, browser).status, 403);
+});
+
+test('potwierdzenie na telefonie loguje tylko przeglądarkę, która zamówiła link', t => {
+  const server = sandbox(t);
+  const { cgi } = server;
+  const { challenge, linkChallenge, token, code, cookie, numer } = requestLoginLink(server, 'komputer@example.test');
+  const other = requestLoginLink(server, 'telefon@example.test');
+  const link = { challenge: linkChallenge, token };
+  const approval = { ...link, numer };
+  const browser = { HTTP_COOKIE: cookie };
+  const phone = { HTTP_COOKIE: other.cookie };
+  const pending = { challenge };
+
+  assert.ok([404, 405].includes(cgi(confirmLink, undefined, phone).status));
+  assert.ok([404, 405].includes(cgi(pollLogin, undefined, browser).status));
+  for (const settings of [{}, phone]) {
+    const preview = cgi(linkLogin, link, settings);
+    assert.equal(preview.status, 200);
+    assert.deepEqual(JSON.parse(preview.body), { numer });
+    assert.equal(sessionCookie(preview), undefined);
+  }
+  const waiting = cgi(pollLogin, pending, browser);
+  assert.equal(waiting.status, 200);
+  assert.deepEqual(JSON.parse(waiting.body), { ok: false });
+  assert.equal(sessionCookie(waiting), undefined);
+  assert.equal(cgi(pollLogin, pending, phone).status, 403);
+  assert.equal(cgi(pollLogin, pending).status, 403);
+  assert.equal(cgi(pollLogin, { challenge: linkChallenge }, browser).status, 403);
+  assert.equal(cgi(pollLogin, { challenge: 'za-krótki' }, browser).status, 400);
+  assert.equal(cgi(confirmLink, link, phone).status, 400);
+  assert.equal(cgi(confirmLink, { ...approval, numer: '123' }, phone).status, 400);
+  assert.equal(cgi(confirmLink, { ...approval, numer: numer === '0000' ? '0001' : '0000' }, phone).status, 403);
+  assert.equal(cgi(confirmLink, { ...approval, token: 'za-krótki' }, phone).status, 400);
+  assert.equal(cgi(confirmLink, { ...approval, token: other.token }, phone).status, 403);
+  assert.equal(cgi(confirmLink, approval, { ...phone, HTTP_ORIGIN: 'https://elsewhere.test' }).status, 403);
+  assert.equal(cgi(pollLogin, pending, { ...browser, HTTP_SEC_FETCH_SITE: 'cross-site' }).status, 403);
+
+  const confirmation = cgi(confirmLink, approval, phone);
+  assert.equal(confirmation.status, 200);
+  assert.deepEqual(JSON.parse(confirmation.body), { ok: true });
+  assert.equal(sessionCookie(confirmation), undefined);
+  assert.equal(cgi(parent, undefined, phone).status, 401);
+  assert.equal(cgi(parent, undefined, browser).status, 401);
+  assert.equal(cgi(confirmLink, approval, phone).status, 403);
+  assert.equal(cgi(linkLogin, link, phone).status, 403);
+  assert.equal(cgi(codeLogin, { challenge, code }, browser).status, 429);
+  assert.equal(cgi(pollLogin, pending, phone).status, 403);
+
+  const login = cgi(pollLogin, pending, browser);
+  assert.equal(login.status, 200);
+  assert.deepEqual(JSON.parse(login.body), { ok: true });
+  const session = sessionCookie(login);
+  assert.ok(session);
+  assert.equal(cgi(parent, undefined, { HTTP_COOKIE: session }).status, 200);
+  assert.equal(cgi(parent, undefined, phone).status, 401);
+  const replay = cgi(pollLogin, pending, browser);
+  assert.equal(replay.status, 403);
+  assert.equal(sessionCookie(replay), undefined);
+  assert.equal(cgi(linkLogin, link, browser).status, 403);
+});
+
+test('ręczny kod zużywa link, a po wygaśnięciu nie można skorzystać z żadnej metody', t => {
+  const server = sandbox(t);
+  const { cgi } = server;
+  const manual = requestLoginLink(server, 'kod@example.test');
+  const manualLink = { challenge: manual.linkChallenge, token: manual.token };
+  const manualBrowser = { HTTP_COOKIE: manual.cookie };
+  assert.equal(cgi(codeLogin, { challenge: manual.challenge, code: manual.code }).status, 200);
+  assert.equal(cgi(linkLogin, manualLink, manualBrowser).status, 403);
+  assert.equal(cgi(confirmLink, { ...manualLink, numer: manual.numer }).status, 403);
+  assert.equal(cgi(pollLogin, { challenge: manual.challenge }, manualBrowser).status, 403);
+
+  const { challenge, linkChallenge, token, code, cookie, numer } = requestLoginLink(server, 'wygasly@example.test');
+  const link = { challenge: linkChallenge, token };
+  const browser = { HTTP_COOKIE: cookie };
+  expireLogin(server, challenge);
+  assert.equal(cgi(linkLogin, link, browser).status, 403);
+  assert.equal(cgi(linkLogin, link).status, 403);
+  assert.equal(cgi(confirmLink, { ...link, numer }).status, 403);
+  assert.equal(cgi(pollLogin, { challenge }, browser).status, 403);
+  assert.equal(cgi(codeLogin, { challenge, code }).status, 429);
+
+  const approved = requestLoginLink(server, 'wygasly-po-potwierdzeniu@example.test');
+  const confirmation = cgi(confirmLink, { challenge: approved.linkChallenge, token: approved.token, numer: approved.numer });
+  assert.equal(confirmation.status, 200);
+  assert.equal(sessionCookie(confirmation), undefined);
+  expireLogin(server, approved.challenge);
+  const expiredClaim = cgi(pollLogin, { challenge: approved.challenge }, { HTTP_COOKIE: approved.cookie });
+  assert.equal(expiredClaim.status, 403);
+  assert.equal(sessionCookie(expiredClaim), undefined);
 });
 
 test('logowanie i zgoda przed połączeniem, izolacja kont i usunięcie historii po odłączeniu', t => {

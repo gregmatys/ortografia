@@ -6,12 +6,22 @@ const status = find("#parent-status");
 const login = find("#parent-sign-in");
 const emailForm = find("#request-code");
 const codeForm = find("#verify-code");
+const waitingForLogin = find("#pending-parent-login");
+const compareLoginNumber = find("#compare-login-number");
+const loginApproval = find("#approve-parent-login");
+const confirmLoginApproval = find("#confirm-parent-approval");
+const loginApprovalStatus = find("#approve-login-status");
 const dashboard = find("#parent-dashboard");
 const pairCode = find("#pairing-code");
 const pairForm = find("#pair-device");
 const deviceStatus = find("#device-linked");
 const removeDialog = find("#remove-device");
 let challenge = "";
+let checkLoginTimer;
+let checkLoginInProgress = false;
+let checkLoginStarted = 0;
+let checkLoginDelay = 5000;
+let pendingApproval;
 let consentVersion;
 let pendingRemoval;
 
@@ -82,6 +92,7 @@ async function refreshDashboard() {
     const data = await familyRequest(api, "stan");
     consentVersion = data.consentVersion;
     renderDevices(data.devices);
+    if (challenge) resetLoginForm();
     login.hidden = true;
     dashboard.hidden = false;
   } catch (error) {
@@ -101,15 +112,72 @@ async function refreshDevice() {
   deviceStatus.textContent = `To urządzenie jest połączone jako „${device.label}”.`;
 }
 
+function resetLoginForm() {
+  clearTimeout(checkLoginTimer);
+  challenge = "";
+  waitingForLogin.hidden = true;
+  compareLoginNumber.hidden = true;
+  codeForm.reset();
+  emailForm.hidden = false;
+}
+
+function showParentDashboard() {
+  resetLoginForm();
+  status.textContent = "";
+  return refreshDashboard();
+}
+
+function scheduleLoginCheck() {
+  clearTimeout(checkLoginTimer);
+  if (!challenge || compareLoginNumber.hidden || document.hidden) return;
+  checkLoginTimer = setTimeout(pollParentLogin, checkLoginDelay);
+}
+
+async function pollParentLogin() {
+  if (checkLoginInProgress || !challenge || document.hidden) return;
+  if (Date.now() - checkLoginStarted >= 10 * 60 * 1000) {
+    status.textContent = "Minęło 10 minut. Wyślij nowy e-mail do logowania.";
+    return;
+  }
+  const pending = challenge;
+  checkLoginInProgress = true;
+  try {
+    const data = await familyRequest(api, "sprawdz-logowanie", { data: { challenge: pending } });
+    if (pending !== challenge) return;
+    checkLoginDelay = 5000;
+    if (data.ok) await showParentDashboard();
+  } catch (error) {
+    if (pending !== challenge) return;
+    if (error.status === 403) {
+      // Inna karta mogła zalogować się linkiem lub zakończyć tę próbę.
+      compareLoginNumber.hidden = true;
+      await refreshDashboard();
+      if (pending === challenge) status.textContent = "Ta próba logowania już się zakończyła. Wyślij nowy e-mail.";
+    } else {
+      checkLoginDelay = Math.min(checkLoginDelay * 2, 30000);
+    }
+  } finally {
+    checkLoginInProgress = false;
+    scheduleLoginCheck();
+  }
+}
+
+document.addEventListener("visibilitychange", scheduleLoginCheck);
+
 emailForm.addEventListener("submit", event => {
   event.preventDefault();
   const input = find("#parent-email");
   void act(event.submitter, async () => {
     const data = await familyRequest(api, "wyslij-kod", { data: { email: input.value.trim() } });
     challenge = data.challenge;
+    checkLoginStarted = Date.now();
+    checkLoginDelay = 5000;
+    compareLoginNumber.hidden = !data.numer;
+    find("#parent-login-number").textContent = data.numer ?? "";
     emailForm.hidden = true;
-    codeForm.hidden = false;
+    waitingForLogin.hidden = false;
     status.textContent = "Kliknij „Zaloguj się” w e-mailu lub wpisz kod poniżej. Link i kod są ważne przez 10 minut.";
+    scheduleLoginCheck();
     find("#mail-code").focus();
   }, { 400: "Wpisz poprawny adres e-mail." });
 });
@@ -119,9 +187,7 @@ codeForm.addEventListener("submit", event => {
   const input = find("#mail-code");
   void act(event.submitter, async () => {
     await familyRequest(api, "zaloguj", { data: { challenge, code: input.value.trim() } });
-    challenge = "";
-    codeForm.reset();
-    await refreshDashboard();
+    await showParentDashboard();
     find("#new-device").querySelector("summary").focus();
   }, { 403: "Wpisano nieprawidłowy kod.", 429: "Kod wygasł lub wykorzystano próby. Wyślij nowy kod." });
 });
@@ -140,25 +206,53 @@ async function signInFromEmail(fragment) {
   }
   status.textContent = "Logowanie…";
   try {
-    await familyRequest(api, "zaloguj-linkiem", { data: { challenge: link[1], token: link[2] } });
+    const data = { challenge: link[1], token: link[2] };
+    const result = await familyRequest(api, "zaloguj-linkiem", { data });
+    if (result.numer) {
+      pendingApproval = { ...data, numer: result.numer };
+      find("#approve-login-number").textContent = result.numer;
+      loginApprovalStatus.hidden = true;
+      if (!loginApproval.open) loginApproval.showModal();
+      status.textContent = "";
+      return;
+    }
   } catch (error) {
     status.textContent = error.status === 403
-      ? "Link działa przez 10 minut w przeglądarce, w której zaczęło się logowanie. Wpisz tam kod lub wyślij nowy e-mail."
+      ? "Link wygasł lub został już użyty. Wyślij nowy e-mail do logowania."
       : "Nie udało się otworzyć linku. Wpisz kod z e-maila w otwartym formularzu lub wyślij nowy e-mail.";
     return;
   }
-  challenge = "";
-  codeForm.reset();
-  codeForm.hidden = true;
-  emailForm.hidden = false;
+  resetLoginForm();
   status.textContent = "";
 }
 
+confirmLoginApproval.addEventListener("click", async () => {
+  if (!pendingApproval) return;
+  confirmLoginApproval.disabled = true;
+  loginApprovalStatus.hidden = true;
+  try {
+    await familyRequest(api, "potwierdz-link", { data: pendingApproval });
+    pendingApproval = undefined;
+    loginApproval.close();
+    status.textContent = "Gotowe. Panel otworzy się na drugim urządzeniu.";
+  } catch (error) {
+    loginApprovalStatus.textContent = error.status === 403
+      ? "Ta próba wygasła lub została już użyta. Zacznij logowanie ponownie na drugim urządzeniu."
+      : "Nie udało się potwierdzić logowania. Spróbuj ponownie.";
+    loginApprovalStatus.hidden = false;
+  } finally {
+    confirmLoginApproval.disabled = false;
+  }
+});
+
+find("#cancel-parent-approval").addEventListener("click", () => loginApproval.close());
+loginApproval.addEventListener("close", () => {
+  if (pendingApproval) status.textContent = "Potwierdzenie anulowane.";
+  pendingApproval = undefined;
+});
+
 find("#restart-login").addEventListener("click", () => {
-  challenge = "";
-  codeForm.reset();
-  codeForm.hidden = true;
-  emailForm.hidden = false;
+  resetLoginForm();
   find("#parent-email").focus();
 });
 
@@ -212,8 +306,7 @@ find("#logout-parent").addEventListener("click", event => {
     await familyRequest(api, "wyloguj", { data: {} });
     dashboard.hidden = true;
     pairCode.hidden = true;
-    codeForm.hidden = true;
-    emailForm.hidden = false;
+    resetLoginForm();
     emailForm.reset();
     login.hidden = false;
     status.textContent = "Wylogowano z panelu rodzica.";

@@ -23,17 +23,25 @@ function sendParentCode(PDO $db, array $data): never {
     $browser = bin2hex(random_bytes(32));
     $challenge = substr(familyDigest('parent-login-browser', $browser), 0, 48);
     $challengeHash = familyDigest('challenge', $challenge);
+    $linkId = parentLinkId($challenge);
+    $token = familyDigest('parent-login-link-token', $challenge);
     $code = sprintf('%06d', random_int(0, 999999));
     $expires = time() + PARENT_LOGIN_TTL;
+    $db->beginTransaction();
     run($db, 'INSERT INTO ol_family_login(challenge_hash,parent_hash,code_hash,expires,attempts) VALUES(?,?,?,?,0)',
         [$challengeHash, $parent, familyDigest('login', $challenge.'|'.$code), $expires]);
-    $link = parentLinkId($challenge).'.'.familyDigest('parent-login-link-token', $challenge);
-    if (!sendParentLoginMail($email, $code, $link)) {
+    run($db, 'INSERT INTO ol_family_login_links(link_id,challenge_hash,token_hash) VALUES(?,?,?)',
+        [$linkId, $challengeHash, familyDigest('parent-mail-link', $token)]);
+    $db->commit();
+    if (!sendParentLoginMail($email, $code, $linkId.'.'.$token)) {
+        $db->beginTransaction();
         run($db, 'DELETE FROM ol_family_login WHERE challenge_hash=?', [$challengeHash]);
+        run($db, 'DELETE FROM ol_family_login_links WHERE challenge_hash=?', [$challengeHash]);
+        $db->commit();
         stop(503);
     }
     familyCookie(PARENT_LOGIN_COOKIE, $browser, $expires, PARENT_API_PATH);
-    familyReply(['challenge' => $challenge]);
+    familyReply(['challenge' => $challenge, 'numer' => parentLoginNumber($challengeHash)]);
 }
 
 function parentLinkId(string $challenge): string {
@@ -41,23 +49,84 @@ function parentLinkId(string $challenge): string {
     return substr(familyDigest('parent-login-link-id', $challenge), 0, 48);
 }
 
-function verifyParentLink(PDO $db, array $data): never {
+function parentLoginNumber(string $challengeHash): string {
+    $digest = familyDigest('parent-login-number', $challengeHash);
+    return sprintf('%04d', hexdec(substr($digest, 0, 7)) % 10000);
+}
+
+function findParentLink(PDO $db, array $data): ?array {
     $id = $data['challenge'] ?? '';
     $token = $data['token'] ?? '';
     if (!is_string($id) || !preg_match('/^[a-f0-9]{48}$/D', $id) ||
         !is_string($token) || !preg_match('/^[a-f0-9]{64}$/D', $token)) stop(400);
 
-    $browser = familyToken(PARENT_LOGIN_COOKIE, 'parent-login-browser');
-    if ($browser === null) stop(403);
-    $challenge = substr($browser, 0, 48);
-    if (!hash_equals(parentLinkId($challenge), $id) ||
-        !hash_equals(familyDigest('parent-login-link-token', $challenge), $token)) stop(403);
+    $link = run($db, 'SELECT links.challenge_hash, links.token_hash, login.parent_hash
+        FROM ol_family_login_links links JOIN ol_family_login login ON login.challenge_hash=links.challenge_hash
+        WHERE links.link_id=? AND links.approved_at IS NULL AND login.expires>?', [$id, time()])->fetch();
+    if (!$link || !hash_equals($link['token_hash'], familyDigest('parent-mail-link', $token))) return null;
+    return $link;
+}
 
+function verifyParentLink(PDO $db, array $data): never {
+    $link = findParentLink($db, $data);
+    $browser = familyToken(PARENT_LOGIN_COOKIE, 'parent-login-browser');
+    if ($link) {
+        if ($browser !== null && hash_equals($link['challenge_hash'], familyDigest('challenge', substr($browser, 0, 48)))) {
+            completeParentLogin($db, $link['challenge_hash'], $link['parent_hash']);
+        }
+        familyReply(['numer' => parentLoginNumber($link['challenge_hash'])]);
+    }
+
+    // Wiadomości wysłane przed dodaniem potwierdzenia na drugim urządzeniu.
+    $challenge = $browser === null ? '' : substr($browser, 0, 48);
+    if ($challenge === '' || !hash_equals(parentLinkId($challenge), $data['challenge']) ||
+        !hash_equals(familyDigest('parent-login-link-token', $challenge), $data['token'])) stop(403);
     $hash = familyDigest('challenge', $challenge);
-    $parent = run($db, 'SELECT parent_hash FROM ol_family_login WHERE challenge_hash=? AND expires>?',
+    $parent = run($db, 'SELECT login.parent_hash FROM ol_family_login login
+        LEFT JOIN ol_family_login_links links ON links.challenge_hash=login.challenge_hash
+        WHERE login.challenge_hash=? AND login.expires>? AND links.link_id IS NULL',
         [$hash, time()])->fetchColumn();
     if (!$parent) stop(403);
     completeParentLogin($db, $hash, $parent);
+}
+
+function approveParentLogin(PDO $db, array $data): never {
+    $number = $data['numer'] ?? '';
+    if (!is_string($number) || !preg_match('/^[0-9]{4}$/D', $number)) stop(400);
+    $link = findParentLink($db, $data);
+    if (!$link || !hash_equals(parentLoginNumber($link['challenge_hash']), $number)) stop(403);
+
+    $now = time();
+    $db->beginTransaction();
+    $login = run($db, 'UPDATE ol_family_login SET attempts=attempts+3 WHERE challenge_hash=? AND expires>?',
+        [$link['challenge_hash'], $now]);
+    if ($login->rowCount() !== 1) {
+        $db->rollBack();
+        stop(403);
+    }
+    $approval = run($db, 'UPDATE ol_family_login_links SET approved_at=?
+        WHERE challenge_hash=? AND approved_at IS NULL', [$now, $link['challenge_hash']]);
+    if ($approval->rowCount() !== 1) {
+        $db->rollBack();
+        stop(403);
+    }
+    $db->commit();
+    familyReply(['ok' => true]);
+}
+
+function finishApprovedParentLogin(PDO $db, array $data): never {
+    $challenge = $data['challenge'] ?? '';
+    if (!is_string($challenge) || !preg_match('/^[a-f0-9]{48}$/D', $challenge)) stop(400);
+    $browser = familyToken(PARENT_LOGIN_COOKIE, 'parent-login-browser');
+    if ($browser === null || !hash_equals(substr($browser, 0, 48), $challenge)) stop(403);
+
+    $hash = familyDigest('challenge', $challenge);
+    $row = run($db, 'SELECT login.parent_hash, links.approved_at
+        FROM ol_family_login login LEFT JOIN ol_family_login_links links ON links.challenge_hash=login.challenge_hash
+        WHERE login.challenge_hash=? AND login.expires>?', [$hash, time()])->fetch();
+    if (!$row) stop(403);
+    if ($row['approved_at'] === null) familyReply(['ok' => false]);
+    completeParentLogin($db, $hash, $row['parent_hash'], true);
 }
 
 function verifyParentCode(PDO $db, array $data): never {
@@ -75,14 +144,17 @@ function verifyParentCode(PDO $db, array $data): never {
     completeParentLogin($db, $hash, $row['parent_hash']);
 }
 
-function completeParentLogin(PDO $db, string $challengeHash, string $parent): never {
+function completeParentLogin(PDO $db, string $challengeHash, string $parent, bool $approved = false): never {
     $now = time();
     $db->beginTransaction();
-    if (run($db, 'DELETE FROM ol_family_login WHERE challenge_hash=? AND expires>?',
-        [$challengeHash, $now])->rowCount() !== 1) {
+    $condition = $approved ? 'IS NOT NULL' : 'IS NULL';
+    if (run($db, 'DELETE FROM ol_family_login WHERE challenge_hash=? AND expires>?
+        AND (SELECT approved_at FROM ol_family_login_links WHERE challenge_hash=?) '.$condition,
+        [$challengeHash, $now, $challengeHash])->rowCount() !== 1) {
         $db->rollBack();
         stop(403);
     }
+    run($db, 'DELETE FROM ol_family_login_links WHERE challenge_hash=?', [$challengeHash]);
     $oldSession = familyToken(PARENT_COOKIE, 'session');
     if ($oldSession !== null) run($db, 'DELETE FROM ol_family_sessions WHERE token_hash=?', [$oldSession]);
     $session = bin2hex(random_bytes(32));
@@ -163,6 +235,8 @@ familyEndpoint(function (PDO $db, string $action, string $method): void {
     if ($action === 'wyslij-kod') sendParentCode($db, $data);
     if ($action === 'zaloguj') verifyParentCode($db, $data);
     if ($action === 'zaloguj-linkiem') verifyParentLink($db, $data);
+    if ($action === 'potwierdz-link') approveParentLogin($db, $data);
+    if ($action === 'sprawdz-logowanie') finishApprovedParentLogin($db, $data);
     $parent = familyParent($db);
     if ($action === 'polacz') createPairing($db, $parent, $data);
     if ($action === 'odlacz') eraseDevice($db, $parent, $data);

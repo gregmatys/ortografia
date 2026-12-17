@@ -48,6 +48,10 @@ function familyDatabase(): PDO {
         challenge_hash CHAR(64) PRIMARY KEY, parent_hash CHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,
         expires BIGINT NOT NULL, attempts INTEGER NOT NULL
     )".$opts);
+    $db->exec("CREATE TABLE IF NOT EXISTS ol_family_login_links (
+        link_id CHAR(48) PRIMARY KEY, challenge_hash CHAR(64) NOT NULL UNIQUE, token_hash CHAR(64) NOT NULL,
+        approved_at BIGINT
+    )".$opts);
     $db->exec("CREATE TABLE IF NOT EXISTS ol_family_devices (
         id CHAR(32) PRIMARY KEY, parent_hash CHAR(64) NOT NULL, label VARCHAR(100) NOT NULL,
         pair_hash CHAR(64) UNIQUE, pair_expires BIGINT, device_hash CHAR(64) UNIQUE,
@@ -99,6 +103,8 @@ function familyCleanup(PDO $db): void {
     $now = time();
     if (!quota($db, 'family-retention', 3600, 1)) return;
     run($db, 'DELETE FROM ol_family_login WHERE expires<=?', [$now]);
+    run($db, 'DELETE FROM ol_family_login_links WHERE NOT EXISTS (SELECT 1 FROM ol_family_login
+        WHERE ol_family_login.challenge_hash=ol_family_login_links.challenge_hash)');
     run($db, 'DELETE FROM ol_family_sessions WHERE expires<=?', [$now]);
     run($db, 'DELETE FROM ol_family_devices WHERE linked_at IS NULL AND pair_expires<=?', [$now]);
     run($db, 'DELETE FROM ol_family_rounds WHERE finished<?', [($now - HISTORY_DAYS * 86400) * 1000]);
