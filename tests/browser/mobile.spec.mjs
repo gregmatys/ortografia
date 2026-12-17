@@ -304,7 +304,7 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
     await expect(parent.locator('#device-code')).toHaveCount(0);
     await expect(parent.getByRole('button', { name: 'Mam kod od rodzica' })).toHaveCount(0);
     await parent.locator('#parent-email').fill('web-rodzic@example.test');
-    await parent.getByRole('button', { name: 'Wyślij link do logowania' }).click();
+    await signIn.getByRole('button', { name: 'Wyślij link do logowania' }).press('Enter');
     await expect(parent.getByRole('heading', { name: 'Sprawdź pocztę' })).toBeVisible();
     await expect(parent.locator('#check-mail-title')).toBeFocused();
     await expect(parent.locator('#parent-email')).toBeHidden();
