@@ -306,6 +306,7 @@ function showDigest(PDO $db, DateTimeImmutable $today): void {
     $now = period($db,$monday,$today,$catalog,$networks);
     $db->commit();
     head('Tydzień w grze');
+    if (defined('ORTO_WEEKLY_IN_PANEL')) echo '<a href="/admin/">Wróć do panelu</a>';
     echo '<p>WWW · '.escape(date('d.m.Y H:i')).' · czas warszawski. Wiersz bieżący obejmuje część dzisiejszego dnia.</p>';
     echo '<section>';
     table('Podsumowanie',[overview('Ostatni tydzień',$week),overview('Poprzedni tydzień',$before),overview('Bieżący, niepełny',$now)]);
@@ -349,7 +350,7 @@ function authenticate(): void {
         session_write_close();
         head('Odczyt raportu tygodniowego');
         echo '<p>Tylko zbiorcze statystyki. Ten formularz wymaga osobnego podpisu z urządzenia właściciela.</p>
-            <form method="post" action="/admin/tydzien.php">
+            <form method="post" action="/admin/tydzien.php?automat=1">
               Wyzwanie ważne przez 3 minuty<samp>'.$nonce.'</samp>
               <label for="proof">Podpis dla tej sesji</label>
               <input id="proof" type="text" name="proof" autocomplete="off" spellcheck="false" maxlength="128" required>
@@ -369,7 +370,13 @@ function authenticate(): void {
     if (!$signature || openssl_verify(PURPOSE.$nonce,$signature,VERIFY_KEY,OPENSSL_ALGO_SHA256)!==1) stop(403);
 }
 
-if (PHP_SAPI !== 'cli') {
+if (PHP_SAPI !== 'cli' && !defined('ORTO_WEEKLY_IN_PANEL')) {
+    if (($_GET['automat'] ?? '') !== '1') {
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') stop(405);
+        verifyHost();
+        header('Location: /admin/?raport=tydzien', true, 303);
+        exit;
+    }
     try {
         authenticate();
         showDigest(readOnlyDatabase(),new DateTimeImmutable('today'));

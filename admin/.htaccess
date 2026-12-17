@@ -1,4 +1,4 @@
 DirectoryIndex index.php
-<FilesMatch "^(panel\.html|report\.php)$">
+<FilesMatch "^(panel\.html|keys\.html|report\.php)$">
 Require all denied
 </FilesMatch>

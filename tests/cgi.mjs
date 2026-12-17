@@ -74,5 +74,5 @@ export function sandbox(t) {
     return JSON.parse(r.body);
   }
   function emit(e,options) {return cgi('/api/pomiar.php',{nonce:crypto.randomUUID(),...e},options);}
-  return {cgi,emit,login,report,box,mail:()=>readFileSync(capture,'utf8')};
+  return {cgi,emit,login,report,box,password,mail:()=>readFileSync(capture,'utf8')};
 }
