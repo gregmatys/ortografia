@@ -56,7 +56,7 @@ function parentLoginMail(string $code, string $origin, string $link): array {
                 <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
                   <tr>
                     <td align="center" valign="middle" width="50" height="76">
-                      <img src="$site/family/kropka-chustka-mail.png" alt="Kropka w chustce" width="50" height="76"
+                      <img src="$site/family/kropka-chustka-mail.png?v=2" alt="Kropka w chustce" width="50" height="76"
                            style="display:block;width:50px;height:76px;border:0;color:#fff8f1;font-size:10px;line-height:14px;">
                     </td>
                     <td valign="middle" style="padding-left:9px;">
