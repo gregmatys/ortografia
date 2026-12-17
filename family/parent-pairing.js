@@ -11,12 +11,12 @@ const ownerMessage = find("#pairing-status");
 const ownerApprove = find("#approve-pairing");
 const ownerCancel = find("#cancel-parent-pairing");
 const qrImage = find("#pairing-qr");
-const childDetails = find("#link-player");
+const childDialog = find("#link-player");
 const codeForm = find("#pair-device");
 const childWait = find("#pending-device-pairing");
 const childConnected = find("#device-linked");
-const qrDialog = find("#pair-qr-dialog");
-const qrDialogStatus = find("#pair-qr-status");
+const childMessage = find("#device-status");
+const qrPrompt = find("#pair-qr-prompt");
 
 const errors = {
   400: "Wpisz sześć cyfr kodu połączenia.",
@@ -88,9 +88,10 @@ function watchPairing(check, failed) {
 export function bindParentPairing({ refreshDashboard, consentVersion, status }) {
   const report = text => { status.textContent = text; };
   const reportOwner = text => message(ownerMessage, text);
-  const reportQr = text => message(qrDialogStatus, text);
+  const reportChild = text => childDialog.open ? message(childMessage, text) : report(text);
   let ownerRequest;
   let childRequest;
+  let childActionPending = false;
   let qrToken = "";
   let stopOwner = () => {};
   let stopChild = () => {};
@@ -112,19 +113,22 @@ export function bindParentPairing({ refreshDashboard, consentVersion, status }) 
     childRequest = undefined;
     childWait.hidden = true;
     find("#device-pairing-number").textContent = "";
-    codeForm.hidden = !childConnected.hidden;
+    codeForm.hidden = !!qrToken || !childConnected.hidden;
   }
 
   async function refreshDevice() {
     const device = await linkedDevice();
     if (device) {
+      qrToken = "";
+      qrPrompt.hidden = true;
       clearChildRequest();
       codeForm.hidden = true;
       childConnected.hidden = false;
       childConnected.textContent = `To urządzenie jest połączone jako „${device.label}”.`;
+      if (childDialog.open) childConnected.focus();
     } else {
       childConnected.hidden = true;
-      codeForm.hidden = !!childRequest;
+      codeForm.hidden = !!childRequest || !!qrToken;
     }
     return device;
   }
@@ -222,22 +226,25 @@ export function bindParentPairing({ refreshDashboard, consentVersion, status }) 
     if (!(await receivePairing(request.id))) return false;
     if (request !== childRequest) return true;
     await refreshDevice();
-    report("Urządzenie połączone. Możesz wrócić do gry.");
+    if (!childDialog.open) report("Urządzenie połączone. Możesz wrócić do gry.");
     await refreshDashboard();
     return true;
   }
 
   function waitForParent(request) {
+    qrToken = "";
+    qrPrompt.hidden = true;
     clearChildRequest();
     childRequest = request;
     find("#device-pairing-number").textContent = request.numer;
     codeForm.reset();
     codeForm.hidden = true;
     childWait.hidden = false;
-    childDetails.open = true;
+    if (childDialog.open) find("#device-pairing-instruction").focus();
+    else report("Urządzenie czeka na potwierdzenie rodzica.");
     stopChild = watchPairing(() => finishChildRequest(request), error => {
       clearChildRequest();
-      report(errorText(error));
+      reportChild(errorText(error));
     });
   }
 
@@ -247,20 +254,27 @@ export function bindParentPairing({ refreshDashboard, consentVersion, status }) 
     waitForParent(request);
   }
 
+  async function performChild(button, operation) {
+    if (childActionPending) return;
+    childActionPending = true;
+    try { await perform(button, reportChild, operation); }
+    finally { childActionPending = false; }
+  }
+
   codeForm.addEventListener("submit", event => {
     event.preventDefault();
     const code = find("#device-code").value.trim().replace(/[-\s]/g, "");
-    void perform(event.submitter, report, async () => {
+    void performChild(event.submitter ?? codeForm.querySelector('button[type="submit"]'), async () => {
       if (/^[A-Fa-f0-9]{10}$/.test(code)) {
         await pairDevice(code.toUpperCase());
         codeForm.reset();
         await refreshDevice();
         await refreshDashboard();
-        report("Urządzenie połączone. Możesz wrócić do gry.");
+        if (!childDialog.open) report("Urządzenie połączone. Możesz wrócić do gry.");
         return;
       }
       if (!/^[0-9]{6}$/.test(code)) {
-        report(errors[400]);
+        reportChild(errors[400]);
         return;
       }
       await askForPairing(code);
@@ -269,37 +283,42 @@ export function bindParentPairing({ refreshDashboard, consentVersion, status }) 
 
   find("#request-qr-pairing").addEventListener("click", event => {
     if (!qrToken) return;
-    void perform(event.currentTarget, reportQr, async () => {
-      await askForPairing(qrToken);
-      qrDialog.close();
-    });
+    void performChild(event.currentTarget, () => askForPairing(qrToken));
   });
-  find("#cancel-qr-pairing").addEventListener("click", () => qrDialog.close());
-  qrDialog.addEventListener("close", () => { qrToken = ""; });
+  find("#open-device-pairing").addEventListener("click", openChildPairing);
+  childDialog.addEventListener("close", () => {
+    qrToken = "";
+    qrPrompt.hidden = true;
+    codeForm.hidden = !!childRequest || !childConnected.hidden;
+    message(childMessage, "");
+  });
 
   find("#cancel-device-pairing").addEventListener("click", event => {
     const request = childRequest;
     if (!request) return;
-    void perform(event.currentTarget, report, async () => {
+    void performChild(event.currentTarget, async () => {
       await familyRequest(deviceApi, "anuluj-prosbe", { data: { id: request.id } });
       clearChildRequest();
-      report("Prośba o połączenie anulowana.");
+      reportChild("Prośba o połączenie anulowana.");
+      if (childDialog.open) find("#device-code").focus();
     });
   });
+
+  function openChildPairing() {
+    if (!childDialog.open) childDialog.showModal();
+    if (childRequest) find("#device-pairing-instruction").focus();
+  }
 
   function showQrPairing() {
     const hash = location.hash;
     if (!hash.startsWith("#polaczenie=")) return;
     history.replaceState(history.state, "", location.pathname + location.search);
     const code = /^#polaczenie=([a-f0-9]{64})$/.exec(hash)?.[1];
-    if (!code) {
-      report("Kod QR jest niepełny. Zeskanuj go ponownie lub wpisz sześciocyfrowy kod.");
-      childDetails.open = true;
-      return;
-    }
-    qrToken = code;
-    reportQr("");
-    if (!qrDialog.open) qrDialog.showModal();
+    qrToken = !childRequest && childConnected.hidden ? code ?? "" : "";
+    qrPrompt.hidden = !qrToken;
+    codeForm.hidden = !!qrToken || !!childRequest || !childConnected.hidden;
+    openChildPairing();
+    reportChild(code ? "" : "Kod QR jest niepełny. Zeskanuj go ponownie lub wpisz sześć cyfr.");
   }
 
   async function initialize() {

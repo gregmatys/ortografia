@@ -1,15 +1,18 @@
 import { familyRequest } from "./progress-sync.js?v=parowanie";
-import { bindParentPairing } from "./parent-pairing.js?v=parowanie";
+import { bindParentPairing } from "./parent-pairing.js?v=logowanie";
 
 const api = "/api/rodzic.php";
 const find = selector => document.querySelector(selector);
 const status = find("#parent-status");
 const login = find("#parent-sign-in");
 const emailForm = find("#request-code");
+const emailInput = find("#parent-email");
 const codeForm = find("#verify-code");
-const waitingForLogin = find("#pending-parent-login");
-const restartLinkLogin = find("#restart-link-login");
+const waitingForLink = find("#wait-login-link");
 const compareLoginNumber = find("#compare-login-number");
+const loginHelp = find("#login-help");
+const deviceEntry = find("#device-entry");
+const loginButtons = login.querySelectorAll("button");
 const loginApproval = find("#approve-parent-login");
 const confirmLoginApproval = find("#confirm-parent-approval");
 const loginApprovalStatus = find("#approve-login-status");
@@ -20,6 +23,7 @@ let checkLoginTimer;
 let checkLoginInProgress = false;
 let checkLoginStarted = 0;
 let checkLoginDelay = 5000;
+let loginActionPending = false;
 let pendingApproval;
 let consentVersion;
 let pendingRemoval;
@@ -42,7 +46,7 @@ async function act(button, action, errors = {}) {
   catch (error) {
     if (error.status === 401) {
       dashboard.hidden = true;
-      login.hidden = false;
+      showSignIn();
     }
     status.textContent = errors[error.status] ?? (
       error.status === 429 ? "Za dużo prób. Odczekaj kilka minut i spróbuj ponownie." :
@@ -95,28 +99,39 @@ async function refreshDashboard() {
     if (challenge) resetLoginForm();
     login.hidden = true;
     dashboard.hidden = false;
+    deviceEntry.hidden = false;
   } catch (error) {
     if (error.status !== 401) throw error;
-    login.hidden = false;
     dashboard.hidden = true;
+    showSignIn();
   }
+}
+
+function showSignIn() {
+  login.hidden = false;
+  deviceEntry.hidden = emailForm.hidden;
 }
 
 function resetLoginForm() {
   clearTimeout(checkLoginTimer);
   challenge = "";
-  waitingForLogin.hidden = true;
+  waitingForLink.hidden = true;
   compareLoginNumber.hidden = true;
-  restartLinkLogin.hidden = true;
+  compareLoginNumber.open = false;
+  loginHelp.open = false;
   codeForm.hidden = true;
   codeForm.reset();
   emailForm.hidden = false;
+  deviceEntry.hidden = login.hidden;
 }
 
-function showParentDashboard() {
-  resetLoginForm();
+async function showParentDashboard() {
+  await refreshDashboard();
+  if (dashboard.hidden) return;
   status.textContent = "";
-  return refreshDashboard();
+  if (!document.querySelector("dialog[open]")) {
+    find("#parent-results-title").focus();
+  }
 }
 
 function scheduleLoginCheck() {
@@ -135,9 +150,12 @@ async function pollParentLogin() {
   checkLoginInProgress = true;
   try {
     const data = await familyRequest(api, "sprawdz-logowanie", { data: { challenge: pending } });
+    if (data.ok) {
+      await showParentDashboard();
+      return;
+    }
     if (pending !== challenge) return;
     checkLoginDelay = 5000;
-    if (data.ok) await showParentDashboard();
   } catch (error) {
     if (pending !== challenge) return;
     if (error.status === 403) {
@@ -156,39 +174,62 @@ async function pollParentLogin() {
 
 document.addEventListener("visibilitychange", scheduleLoginCheck);
 
-emailForm.addEventListener("submit", event => {
-  event.preventDefault();
-  const input = find("#parent-email");
-  const button = event.submitter ?? emailForm.querySelector('button[value="link"]');
-  const method = button.value;
-  const otherMethod = emailForm.querySelector(`button[value="${method === "link" ? "kod" : "link"}"]`);
-  otherMethod.disabled = true;
-  void act(button, async () => {
-    const data = await familyRequest(api, "wyslij-kod", { data: { email: input.value.trim(), metoda: method } });
+async function actOnLogin(button, action, errors) {
+  if (loginActionPending) return;
+  loginActionPending = true;
+  for (const control of loginButtons) control.disabled = true;
+  emailInput.readOnly = true;
+  try {
+    await act(button, action, errors);
+  } finally {
+    for (const control of loginButtons) control.disabled = false;
+    emailInput.readOnly = false;
+    loginActionPending = false;
+  }
+}
+
+function sendLoginMail(button, method) {
+  const isCode = method === "kod";
+  const previousChallenge = challenge;
+  return actOnLogin(button, async () => {
+    const data = await familyRequest(api, "wyslij-kod", { data: { email: emailInput.value.trim(), metoda: method } });
+    if (login.hidden || challenge !== previousChallenge) return;
     challenge = data.challenge;
     checkLoginStarted = Date.now();
     checkLoginDelay = 5000;
     compareLoginNumber.hidden = !data.numer;
+    compareLoginNumber.open = false;
+    loginHelp.open = false;
     find("#parent-login-number").textContent = data.numer ?? "";
     emailForm.hidden = true;
-    waitingForLogin.hidden = false;
-    codeForm.hidden = method !== "kod";
-    restartLinkLogin.hidden = method === "kod";
-    status.textContent = method === "kod"
-      ? "Wpisz kod z e-maila. Jest ważny przez 10 minut."
-      : "Kliknij „Zaloguj się” w e-mailu. Link jest ważny przez 10 minut.";
+    deviceEntry.hidden = true;
+    waitingForLink.hidden = isCode;
+    codeForm.hidden = !isCode;
+    codeForm.reset();
     scheduleLoginCheck();
-    if (method === "kod") find("#mail-code").focus();
-  }, { 400: "Wpisz poprawny adres e-mail." }).finally(() => { otherMethod.disabled = false; });
+    if (isCode) {
+      status.textContent = "Wysłaliśmy kod. Jest ważny przez 10 minut.";
+      find("#mail-code").focus();
+    } else {
+      find("#check-mail-title").focus();
+    }
+  }, { 400: "Wpisz poprawny adres e-mail." });
+}
+
+emailForm.addEventListener("submit", event => {
+  event.preventDefault();
+  void sendLoginMail(find("#send-login-link"), "link");
 });
+find("#resend-login-link").addEventListener("click", event => void sendLoginMail(event.currentTarget, "link"));
+find("#send-login-code").addEventListener("click", event => void sendLoginMail(event.currentTarget, "kod"));
+find("#resend-login-code").addEventListener("click", event => void sendLoginMail(event.currentTarget, "kod"));
 
 codeForm.addEventListener("submit", event => {
   event.preventDefault();
   const input = find("#mail-code");
-  void act(event.submitter, async () => {
+  void actOnLogin(event.submitter ?? codeForm.querySelector('button[type="submit"]'), async () => {
     await familyRequest(api, "zaloguj", { data: { challenge, code: input.value.trim() } });
     await showParentDashboard();
-    find("#new-device").querySelector("summary").focus();
   }, { 403: "Wpisano nieprawidłowy kod.", 429: "Kod wygasł lub wykorzystano próby. Wyślij nowy kod." });
 });
 
@@ -219,11 +260,10 @@ async function signInFromEmail(fragment) {
   } catch (error) {
     status.textContent = error.status === 403
       ? "Link wygasł lub został już użyty. Wyślij nowy e-mail do logowania."
-      : "Nie udało się otworzyć linku. Spróbuj ponownie lub zamów kod logowania.";
+      : "Nie udało się otworzyć linku. Wyślij nowy link do logowania.";
     return;
   }
-  resetLoginForm();
-  status.textContent = "";
+  await showParentDashboard();
 }
 
 confirmLoginApproval.addEventListener("click", async () => {
@@ -252,13 +292,14 @@ loginApproval.addEventListener("close", () => {
 });
 
 function restartLogin() {
+  if (loginActionPending) return;
   resetLoginForm();
   status.textContent = "";
-  find("#parent-email").focus();
+  emailInput.focus();
 }
 
 find("#restart-login").addEventListener("click", restartLogin);
-restartLinkLogin.addEventListener("click", restartLogin);
+find("#restart-link-login").addEventListener("click", restartLogin);
 
 removeDialog.addEventListener("close", () => {
   if (removeDialog.returnValue !== "remove" || !pendingRemoval) return;
@@ -279,7 +320,7 @@ find("#logout-parent").addEventListener("click", event => {
     pairing.closeOwnerPairing();
     resetLoginForm();
     emailForm.reset();
-    login.hidden = false;
+    showSignIn();
     status.textContent = "Wylogowano z panelu rodzica.";
   });
 });
@@ -298,8 +339,13 @@ function isSignInLink() {
 
 window.addEventListener("hashchange", () => {
   if (!isSignInLink()) return;
-  void signInFromEmail(location.hash).then(refreshDashboard).catch(showSyncError);
+  void openParentLogin().catch(showSyncError);
 });
 
-const parentView = isSignInLink() ? signInFromEmail(location.hash).then(refreshDashboard) : refreshDashboard();
+async function openParentLogin() {
+  await signInFromEmail(location.hash);
+  if (dashboard.hidden) await refreshDashboard();
+}
+
+const parentView = isSignInLink() ? openParentLogin() : refreshDashboard();
 Promise.all([parentView, pairing.initialize()]).catch(showSyncError);

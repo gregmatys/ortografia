@@ -8,43 +8,57 @@
   <title>Dla rodzica · OrtoLama</title>
   <link rel="icon" href="/quiz/favicon.svg?v=3" type="image/svg+xml">
   <link rel="stylesheet" href="/admin/panel.css">
-  <link rel="stylesheet" href="/family/parent.css?v=parowanie">
-  <script type="module" src="/family/parent.js?v=parowanie"></script>
+  <link rel="stylesheet" href="/family/parent.css?v=logowanie">
+  <script type="module" src="/family/parent.js?v=logowanie"></script>
 </head>
 <body class="privacy parent">
   <main>
     <a href="/" class="parent-back">Wróć do gry</a>
     <div class="brand"><span class="lama" aria-hidden="true"></span>OrtoLama</div>
     <h1>Dla rodzica</h1>
-    <p>Połącz przeglądarkę dziecka, aby widzieć wyniki rund i słowa do powtórki na swoim telefonie.</p>
+    <p>Tu zobaczysz wyniki dziecka i słowa do powtórki.</p>
     <p id="parent-status" role="status" aria-live="polite"></p>
 
-    <section id="parent-sign-in" hidden>
-      <h2>Zaloguj się</h2>
+    <section id="parent-sign-in" class="parent-sign-in" aria-label="Logowanie rodzica" hidden>
       <form id="request-code" method="post">
-        <label for="parent-email">E-mail rodzica lub opiekuna</label>
-        <input id="parent-email" name="email" type="email" required maxlength="254" autocomplete="email">
-        <button class="parent-primary" type="submit" value="link">Wyślij link do logowania</button>
-        <button class="parent-secondary" type="submit" value="kod">Wyślij kod logowania</button>
+        <label for="parent-email">Adres e-mail</label>
+        <input id="parent-email" name="email" type="email" required maxlength="254" autocomplete="email" autocapitalize="off" spellcheck="false">
+        <button id="send-login-link" class="parent-primary" type="submit">Wyślij link do logowania</button>
       </form>
-      <div id="pending-parent-login" hidden>
-        <div id="compare-login-number" class="parent-login-number" hidden>
-          <div class="parent-login-number-label">Numer próby</div>
-          <div id="parent-login-number" class="parent-number"></div>
-          <p>Jeśli otworzysz link na telefonie, porównaj ten numer na obu ekranach.</p>
-        </div>
-        <button id="restart-link-login" class="parent-secondary" type="button" hidden>Wróć do logowania</button>
-        <form id="verify-code" method="post" hidden>
-          <label for="mail-code">Sześciocyfrowy kod z e-maila</label>
-          <input id="mail-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
-          <button class="parent-primary" type="submit">Zaloguj się</button>
-          <button id="restart-login" class="parent-secondary" type="button">Wyślij nowy kod</button>
-        </form>
+      <div id="wait-login-link" hidden>
+        <h2 id="check-mail-title" tabindex="-1">Sprawdź pocztę</h2>
+        <p>Kliknij „Zaloguj się” w wiadomości od OrtoLamy. Link jest ważny przez 10 minut.</p>
+        <details id="compare-login-number" class="parent-login-details" hidden>
+          <summary>Otwierasz link na innym urządzeniu?</summary>
+          <div class="parent-login-number">
+            <div class="parent-login-number-label">Numer próby</div>
+            <div id="parent-login-number" class="parent-number"></div>
+            <p>Porównaj numer na obu ekranach.</p>
+          </div>
+        </details>
+        <details id="login-help" class="parent-login-details">
+          <summary>Link nie działa?</summary>
+          <div class="parent-buttons">
+            <button id="resend-login-link" class="parent-text" type="button">Wyślij nowy link</button>
+            <button id="send-login-code" class="parent-text" type="button">Wyślij mi kod</button>
+          </div>
+        </details>
+        <button id="restart-link-login" class="parent-text" type="button">Zmień adres e-mail</button>
       </div>
+      <form id="verify-code" method="post" hidden>
+        <h2>Wpisz kod z e-maila</h2>
+        <label for="mail-code">Sześciocyfrowy kod</label>
+        <input id="mail-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+        <button class="parent-primary" type="submit">Zaloguj się</button>
+        <div class="parent-buttons">
+          <button id="resend-login-code" class="parent-text" type="button">Wyślij nowy kod</button>
+          <button id="restart-login" class="parent-text" type="button">Wróć do logowania</button>
+        </div>
+      </form>
     </section>
 
     <section id="parent-dashboard" hidden>
-      <h2>Postępy online</h2>
+      <h2 id="parent-results-title" tabindex="-1">Postępy online</h2>
       <button id="refresh-parent" class="parent-secondary" type="button">Odśwież postępy</button>
       <div id="linked-devices"></div>
       <details id="new-device">
@@ -59,7 +73,7 @@
         </form>
         <div id="parent-pairing" class="parent-pair-card" hidden>
           <div id="pairing-code">
-            <p>Na urządzeniu dziecka zeskanuj QR aparatem lub wpisz kod w sekcji „Dla rodzica”.</p>
+            <p>Na urządzeniu dziecka zeskanuj QR aparatem lub wybierz „Mam kod od rodzica” w sekcji „Dla rodzica”.</p>
             <img id="pairing-qr" width="184" height="184" alt="Kod QR do połączenia urządzenia dziecka" hidden>
             <div class="parent-login-number-label">Kod połączenia</div>
             <output id="pairing-value"></output>
@@ -81,21 +95,31 @@
       <button id="logout-parent" class="parent-secondary" type="button">Wyloguj się</button>
     </section>
 
-    <details id="link-player">
-      <summary>Wpisz kod połączenia</summary>
+    <p id="device-entry" hidden><button id="open-device-pairing" class="parent-text" type="button" aria-haspopup="dialog" aria-controls="link-player">Mam kod od rodzica</button></p>
+
+    <dialog id="link-player" aria-labelledby="link-player-title">
+      <h2 id="link-player-title">Połącz urządzenie dziecka</h2>
+      <p id="device-status" role="status" hidden></p>
+      <div id="pair-qr-prompt" hidden>
+        <p>Po potwierdzeniu przez rodzica będzie on widział wyniki kolejnych rund na tym urządzeniu.</p>
+        <button id="request-qr-pairing" class="parent-primary" type="button">Poproś o połączenie</button>
+      </div>
       <form id="pair-device" method="post">
-        <label for="device-code">Sześciocyfrowy kod od rodzica</label>
+        <label for="device-code">Sześciocyfrowy kod połączenia</label>
         <input id="device-code" name="code" type="text" inputmode="numeric" autocapitalize="characters" maxlength="11" autocomplete="off" spellcheck="false" required>
         <button class="parent-primary" type="submit">Poproś o połączenie</button>
       </form>
       <div id="pending-device-pairing" class="parent-pair-card" hidden>
-        <p>Przekaż rodzicowi ten numer i poczekaj na potwierdzenie.</p>
+        <p id="device-pairing-instruction" tabindex="-1">Przekaż rodzicowi ten numer i poczekaj na potwierdzenie.</p>
         <div class="parent-login-number-label">Numer próby</div>
         <div id="device-pairing-number" class="parent-number"></div>
         <button id="cancel-device-pairing" class="parent-secondary" type="button">Anuluj prośbę</button>
       </div>
-      <p id="device-linked" hidden></p>
-    </details>
+      <p id="device-linked" role="status" tabindex="-1" hidden></p>
+      <form method="dialog">
+        <button class="parent-text">Zamknij</button>
+      </form>
+    </dialog>
 
     <dialog id="remove-device" aria-labelledby="remove-title">
       <h2 id="remove-title">Odłączyć urządzenie?</h2>
@@ -111,20 +135,11 @@
         <div class="parent-login-number-label">Numer próby</div>
         <div id="approve-login-number" class="parent-number"></div>
       </div>
-      <p id="approve-login-instruction">Potwierdź tylko wtedy, gdy to Twoje logowanie, a na drugim ekranie widzisz ten sam numer.</p>
+      <p id="approve-login-instruction">Na pierwszym ekranie rozwiń „Otwierasz link na innym urządzeniu?”. Potwierdź swoje logowanie, jeśli numer się zgadza.</p>
       <p id="approve-login-status" role="status" hidden></p>
       <div class="parent-buttons">
         <button id="cancel-parent-approval" class="parent-secondary" type="button" autofocus>Anuluj</button>
         <button id="confirm-parent-approval" class="parent-primary" type="button">Potwierdź logowanie</button>
-      </div>
-    </dialog>
-    <dialog id="pair-qr-dialog" aria-labelledby="pair-qr-title" aria-describedby="pair-qr-instruction">
-      <h2 id="pair-qr-title">Połącz to urządzenie</h2>
-      <p id="pair-qr-instruction">Po potwierdzeniu przez rodzica będzie on widział wyniki kolejnych rund na tym urządzeniu.</p>
-      <p id="pair-qr-status" role="status" hidden></p>
-      <div class="parent-buttons">
-        <button id="cancel-qr-pairing" class="parent-secondary" type="button" autofocus>Anuluj</button>
-        <button id="request-qr-pairing" class="parent-primary" type="button">Poproś o połączenie</button>
       </div>
     </dialog>
     <noscript><p>Włącz JavaScript, aby włączyć synchronizację.</p></noscript>
