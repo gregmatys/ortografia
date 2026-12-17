@@ -67,7 +67,7 @@ try {
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Logowanie · OrtoLama</title>
-  <link rel="icon" href="/quiz/favicon.svg"><link rel="stylesheet" href="/admin/panel.css">
+  <link rel="icon" href="/quiz/favicon.svg?v=3"><link rel="stylesheet" href="/admin/panel.css">
 </head>
 <body class="login">
 <main>

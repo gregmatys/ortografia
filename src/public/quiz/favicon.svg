@@ -2,5 +2,5 @@
   <title>OrtoLama – ó</title>
   <rect width="64" height="64" rx="14" fill="#ffda63" />
   <path fill="#4a2d70" fill-rule="evenodd" d="M32 23a19 17.5 0 1 1 0 35 19 17.5 0 1 1 0-35ZM32 33.5a7 7 0 1 0 0 14 7 7 0 1 0 0-14Z" />
-  <path fill="#4a2d70" d="M27.6 9.8 34.6 4.5a4 4 0 0 1 4.8 6.4l-7 5.3a4 4 0 0 1-4.8-6.4Z" />
+  <path fill="#4a2d70" transform="translate(2 2)" d="M29 14L33.3 6C34.5 3.8 36.3 3.5 39.1 5S42.3 8.6 40.8 10.3L34.1 17.2C32.9 18.4 31.7 18.4 30 17.4S28.1 15.6 29 14Z" />
 </svg>
