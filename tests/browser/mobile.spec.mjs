@@ -366,6 +366,7 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
     await child.locator('#link-player summary').tap();
     await child.locator('#device-code').fill(await pairing.textContent());
     await child.getByRole('button', { name: 'Poproś o połączenie' }).tap();
+    await expect(child.locator('#device-pairing-number')).toHaveText(/^\d{4}$/);
     await expect(parent.locator('#pairing-approval-number')).toHaveText(await child.locator('#device-pairing-number').textContent());
     await parent.getByRole('button', { name: 'Zatwierdź połączenie' }).click();
     await expect(child.locator('#device-linked')).toContainText('Tablet testowy');

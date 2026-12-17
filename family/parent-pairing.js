@@ -100,6 +100,7 @@ export function bindParentPairing({ refreshDashboard, consentVersion, status }) 
     ownerRequest = undefined;
     ownerCard.hidden = true;
     createForm.hidden = false;
+    find("#pairing-approval-number").textContent = "";
     qrImage.hidden = true;
     qrImage.removeAttribute("src");
     find("#pairing-value").textContent = "";
@@ -110,6 +111,7 @@ export function bindParentPairing({ refreshDashboard, consentVersion, status }) 
     stopChild();
     childRequest = undefined;
     childWait.hidden = true;
+    find("#device-pairing-number").textContent = "";
     codeForm.hidden = !childConnected.hidden;
   }
 
