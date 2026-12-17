@@ -22,7 +22,7 @@ test('logowanie i zgoda przed połączeniem, izolacja kont i usunięcie histor
     const code = plain.match(/^\d{6}$/m)?.[0];
     assert.match(code ?? '', /^\d{6}$/);
     assert.ok(html.includes(`>${code}</td>`));
-    assert.ok(html.includes('src="https://ortolama.test/family/kropka-mail.png" alt="Kropka"'));
+    assert.ok(html.includes('src="https://ortolama.test/family/kropka-chustka-mail.png" alt="Kropka w chustce"'));
     assert.ok(html.includes('src="https://ortolama.test/family/karty-mail.png" alt="ó, ś i ż"'));
     assert.ok(html.includes('href="https://ortolama.test/prywatnosc.html"'));
     assert.ok(plain.includes('Prywatność · https://ortolama.test/prywatnosc.html'));

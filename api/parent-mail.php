@@ -45,12 +45,12 @@ function parentLoginMail(string $code, string $origin): array {
           <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"
                  style="max-width:512px;font-family:Arial,Helvetica,sans-serif;">
             <tr>
-              <td bgcolor="#4a366d" style="padding:15px 14px;border-radius:20px 20px 0 0;border-bottom:4px solid #392952;">
+              <td bgcolor="#4a366d" style="padding:8px 14px;border-radius:20px 20px 0 0;border-bottom:4px solid #392952;">
                 <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
                   <tr>
-                    <td align="center" valign="middle" width="48" height="48">
-                      <img src="$site/family/kropka-mail.png" alt="Kropka" width="48" height="48"
-                           style="display:block;width:48px;height:48px;border:0;color:#fff8f1;font-size:10px;line-height:14px;">
+                    <td align="center" valign="middle" width="50" height="76">
+                      <img src="$site/family/kropka-chustka-mail.png" alt="Kropka w chustce" width="50" height="76"
+                           style="display:block;width:50px;height:76px;border:0;color:#fff8f1;font-size:10px;line-height:14px;">
                     </td>
                     <td valign="middle" style="padding-left:9px;color:#fff8f1;font-size:24px;font-weight:bold;line-height:29px;">OrtoLama</td>
                     <td align="right" valign="middle" style="padding-left:4px;">
