@@ -1,5 +1,5 @@
 import { familyRequest } from "./device-client.js";
-import { bindParentPairing } from "./parent-pairing.js?v=panel-rodzica-3";
+import { bindParentPairing, forwardPairingLink } from "./parent-pairing.js?v=kod-w-postepach";
 
 const api = "/api/rodzic.php";
 const find = selector => document.querySelector(selector);
@@ -11,7 +11,6 @@ const codeForm = find("#verify-code");
 const waitingForLink = find("#wait-login-link");
 const compareLoginNumber = find("#compare-login-number");
 const loginHelp = find("#login-help");
-const deviceEntry = find("#device-entry");
 const loginButtons = login.querySelectorAll("button");
 const loginApproval = find("#approve-parent-login");
 const confirmLoginApproval = find("#confirm-parent-approval");
@@ -99,7 +98,6 @@ async function refreshDashboard() {
     if (challenge) resetLoginForm();
     login.hidden = true;
     dashboard.hidden = false;
-    deviceEntry.hidden = false;
   } catch (error) {
     if (error.status !== 401) throw error;
     dashboard.hidden = true;
@@ -109,7 +107,6 @@ async function refreshDashboard() {
 
 function showSignIn() {
   login.hidden = false;
-  deviceEntry.hidden = emailForm.hidden;
 }
 
 function resetLoginForm() {
@@ -122,7 +119,6 @@ function resetLoginForm() {
   codeForm.hidden = true;
   codeForm.reset();
   emailForm.hidden = false;
-  deviceEntry.hidden = login.hidden;
 }
 
 async function showParentDashboard() {
@@ -202,7 +198,6 @@ function sendLoginMail(button, method) {
     loginHelp.open = false;
     find("#parent-login-number").textContent = data.numer ?? "";
     emailForm.hidden = true;
-    deviceEntry.hidden = true;
     waitingForLink.hidden = isCode;
     codeForm.hidden = !isCode;
     codeForm.reset();
@@ -308,7 +303,6 @@ removeDialog.addEventListener("close", () => {
   void act(button, async () => {
     await familyRequest(api, "odlacz", { data: { id: device.id } });
     await refreshDashboard();
-    await pairing.refreshDevice();
     status.textContent = "Urządzenie odłączone. Usunięto jego historię online.";
   });
 });
@@ -338,7 +332,7 @@ function isSignInLink() {
 }
 
 window.addEventListener("hashchange", () => {
-  if (!isSignInLink()) return;
+  if (forwardPairingLink() || !isSignInLink()) return;
   void openParentLogin().catch(showSyncError);
 });
 
@@ -347,5 +341,7 @@ async function openParentLogin() {
   if (dashboard.hidden) await refreshDashboard();
 }
 
-const parentView = isSignInLink() ? openParentLogin() : refreshDashboard();
-Promise.all([parentView, pairing.initialize()]).catch(showSyncError);
+if (!forwardPairingLink()) {
+  const parentView = isSignInLink() ? openParentLogin() : refreshDashboard();
+  void parentView.catch(showSyncError);
+}

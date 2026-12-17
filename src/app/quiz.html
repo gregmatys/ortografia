@@ -29,6 +29,9 @@
     <link rel="stylesheet" href="/quiz/styles.css?v=sciezka" />
     <link rel="stylesheet" href="/quiz/kropka.css?v=dalej-prawo-sciezka" />
     <link rel="stylesheet" href="/quiz/learning-path.css" />
+    <!-- family-only -->
+    <link rel="stylesheet" href="/family/child-pairing.css" />
+    <!-- /family-only -->
   </head>
   <body>
     <a class="skip-link" href="#app">Przejdź do quizu</a>
@@ -281,6 +284,13 @@
         <section id="my-progress-screen" class="other-view" aria-labelledby="my-progress-title" hidden>
           <h2 id="my-progress-title" class="view-title" tabindex="-1" data-enter>Moje postępy</h2>
           <p class="my-progress-player" data-enter><strong id="my-progress-name" hidden></strong><span>Wyniki z tej przeglądarki</span></p>
+          <!-- family-only -->
+          <div class="progress-sharing" data-enter>
+            <button id="open-device-pairing" class="soft-button" type="button" aria-haspopup="dialog" aria-controls="link-player">Mam kod od rodzica</button>
+            <a href="/rodzic.html" class="soft-button" id="parent-area">Dla rodzica</a>
+          </div>
+          <p id="progress-device-status" role="status" hidden></p>
+          <!-- /family-only -->
           <div id="progress-path" class="path-paper" data-enter></div>
           <ul id="badges" aria-label="Zdobyte odznaki" data-enter></ul>
           <p id="my-progress-empty" data-enter>Tutaj pojawią się Twoje wyniki.</p>
@@ -308,7 +318,6 @@
           <button id="my-progress-back" class="key" type="button" data-enter>Wróć</button>
           <div class="progress-options">
             <button id="edit-player-button" class="soft-button" type="button" aria-controls="player-form" aria-expanded="false">Ustaw pseudonim</button>
-            <a href="/rodzic.html" class="soft-button" id="parent-area">Dla rodzica</a>
           </div>
           <div class="player-slot">
             <form id="player-form" class="player-setup" hidden>
@@ -341,5 +350,30 @@
     <audio id="question-audio" src="/quiz/sounds/question.mp3?v=pu-pu" preload="auto" aria-hidden="true"></audio>
     <audio id="summary-audio" preload="none" aria-hidden="true"></audio>
     <script src="/quiz/app.js?v=reakcje-dzwiek" type="module"></script>
+    <!-- family-only -->
+    <dialog id="link-player" class="device-pairing" aria-labelledby="link-player-title">
+      <h2 id="link-player-title">Połącz urządzenie dziecka</h2>
+      <p id="device-status" role="status" hidden></p>
+      <div id="pair-qr-prompt" hidden>
+        <p>Po potwierdzeniu przez rodzica wyniki kolejnych rund pojawią się w jego panelu.</p>
+        <button id="request-qr-pairing" class="key key-lavender" type="button">Poproś o połączenie</button>
+      </div>
+      <form id="pair-device">
+        <label for="device-code">Sześciocyfrowy kod połączenia</label>
+        <input id="device-code" type="text" inputmode="numeric" maxlength="11" autocomplete="off" spellcheck="false" required>
+        <button class="key key-lavender" type="submit">Poproś o połączenie</button>
+      </form>
+      <div id="pending-device-pairing" hidden>
+        <p id="device-pairing-instruction" tabindex="-1">Pokaż ten numer rodzicowi i poczekaj na potwierdzenie.</p>
+        <output id="device-pairing-number" aria-label="Numer próby"></output>
+        <button id="cancel-device-pairing" class="soft-button" type="button">Anuluj prośbę</button>
+      </div>
+      <p id="device-linked" role="status" tabindex="-1" hidden></p>
+      <form method="dialog">
+        <button class="soft-button">Zamknij</button>
+      </form>
+    </dialog>
+    <script type="module" src="/family/child-pairing.js"></script>
+    <!-- /family-only -->
   </body>
 </html>

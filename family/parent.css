@@ -46,7 +46,6 @@
 .parent .parent-pair-card { background: var(--soft); border-radius: 13px; padding: 14px; margin-block: 12px; }
 .parent .parent-pair-card p:first-child { margin-top: 0; }
 .parent #pairing-qr { display: block; width: min(184px, 100%); height: auto; margin: 10px 0; image-rendering: pixelated; }
-.parent #cancel-device-pairing { margin-top: 8px; }
 .parent .parent-sign-in { max-width: 26rem; margin-block: 20px 8px; }
 .parent .parent-sign-in form { margin-block: 0; }
 .parent .parent-sign-in .parent-primary { width: 100%; min-height: 48px; }
@@ -63,4 +62,3 @@
   white-space: normal;
 }
 .parent .parent-text:not(:disabled):hover { color: #51309b; }
-.parent #device-entry { margin: 0; }

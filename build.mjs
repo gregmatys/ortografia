@@ -69,6 +69,8 @@ if (!mobile) app = 'import { statystyki } from "./pomiar.js?v='+stamp(measuremen
 let page = read(dir + '/app/quiz.html').replaceAll('mistrz ortografii','OrtoLama');
 page = page.replace(/\/quiz\/app\.js\?v=[^"]+/, '/quiz/app.js?v='+stamp(app));
 page = replaceOne(page, '<a href="/postepy">Panel autora</a>', '<a href="/prywatnosc.html">Prywatność</a>');
+const childPairing = !mobile && !legacyRecording && page.includes('id="open-device-pairing"');
+if (!childPairing) page = page.replace(/<!-- family-only -->[\s\S]*?<!-- \/family-only -->\s*/g, '');
 if (!mobile && !legacyRecording) {
   const sync = read(root+'/family/progress-sync.js');
   page = page.replace('</body>', '<script type="module" src="/family/progress-sync.js?v='+stamp(sync)+'"></script>\n</body>');
@@ -110,6 +112,10 @@ if (mobile) {
   cpSync(root+'/mobile/ios.css', output+'/ios.css');
 }
 writeFileSync(output+'/index.html',page);
+if (childPairing) {
+  // Skan QR omija kopię strony głównej zapisaną przez starszy pakiet offline.
+  writeFileSync(output+'/polacz.html', page.replace('<head>', '<head>\n    <meta name="robots" content="noindex" />'));
+}
 function sourceFiles(folder) {
   return readdirSync(folder, {withFileTypes:true}).filter(entry=>entry.name!=='.DS_Store')
     .flatMap(entry=>entry.isDirectory()?sourceFiles(folder+'/'+entry.name):[folder+'/'+entry.name]).sort();
@@ -120,6 +126,7 @@ if (!mobile && existsSync(bank+'/offline-worker.js')) {
     .filter(path => !/^\/quiz\/(?:fonts|summary-audio|explanation-audio)\//.test(path) &&
       /\.(?:js|webp|svg|mp3|css|woff2|ttf|webmanifest)$/.test(path) && !path.endsWith('/offline-worker.js'));
   const files = ['/', '/prywatnosc.html', '/admin/panel.css', ...(!legacyRecording ? ['/family/progress-sync.js', '/family/device-client.js'] : []), ...assets];
+  if (childPairing) files.push('/polacz.html', '/family/child-pairing.css', '/family/child-pairing.js', '/family/pairing-actions.js');
   const version = createHash('sha256').update(worker);
   for (const path of files) version.update(path).update(readFileSync(output+(path === '/' ? '/index.html' : path)));
   const header = 'self.gameVersion = "ortolama-game-'+version.digest('hex').slice(0,16)+'";\nself.gameFiles = '+JSON.stringify(files)+';\n';

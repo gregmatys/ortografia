@@ -301,7 +301,8 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
     await parent.goto('https://ortolama.test/rodzic.html');
     const signIn = parent.getByRole('region', { name: 'Logowanie rodzica' });
     await expect(signIn.getByRole('button')).toHaveCount(1);
-    await expect(parent.locator('#device-code')).toBeHidden();
+    await expect(parent.locator('#device-code')).toHaveCount(0);
+    await expect(parent.getByRole('button', { name: 'Mam kod od rodzica' })).toHaveCount(0);
     await parent.locator('#parent-email').fill('web-rodzic@example.test');
     await parent.getByRole('button', { name: 'Wyślij link do logowania' }).click();
     await expect(parent.getByRole('heading', { name: 'Sprawdź pocztę' })).toBeVisible();
@@ -360,11 +361,17 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
     await expect(qr).toBeVisible();
     const qrPng = PNG.sync.read(await qr.screenshot());
     const scanned = jsQR(new Uint8ClampedArray(qrPng.data), qrPng.width, qrPng.height)?.data;
-    expect(scanned).toMatch(/^https:\/\/ortolama\.test\/rodzic\.html#polaczenie=[a-f0-9]{64}$/);
+    expect(scanned).toMatch(/^https:\/\/ortolama\.test\/polacz\.html#polaczenie=[a-f0-9]{64}$/);
     expect(scanned).not.toContain('#polaczenie=' + await pairing.textContent());
-    await child.goto(scanned);
-    expect(child.url()).toBe('https://ortolama.test/rodzic.html');
     const qrDialog = child.getByRole('dialog', { name: 'Połącz urządzenie dziecka' });
+    await child.goto(scanned);
+    await expect(qrDialog).toBeVisible();
+    await expect(child).toHaveURL('https://ortolama.test/polacz.html');
+    await expect(child.locator('#my-progress-screen')).toBeVisible();
+    await expect(child.locator('#device-code')).toBeHidden();
+    const previousQr = scanned.replace('/polacz.html#', '/rodzic.html#');
+    await child.goto(previousQr);
+    await expect(child).toHaveURL('https://ortolama.test/polacz.html');
     await expect(qrDialog).toBeVisible();
     await expect(child.locator('#device-code')).toBeHidden();
     await expect(parent.locator('#pairing-approval')).toBeHidden();
@@ -379,10 +386,10 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
       releasePairing();
       pairingResponseGate = undefined;
     }
-    await expect(child.locator('#parent-status')).toHaveText('Urządzenie czeka na potwierdzenie rodzica.');
+    await expect(child.locator('#progress-device-status')).toHaveText('Czekamy na potwierdzenie rodzica.');
     await expect(qrDialog).toBeHidden();
     await child.reload();
-    await expect(child.locator('#parent-status')).toHaveText('Urządzenie czeka na potwierdzenie rodzica.');
+    await expect(child.locator('#progress-device-status')).toHaveText('Czekamy na potwierdzenie rodzica.');
     await expect(qrDialog).toBeHidden();
     await child.getByRole('button', { name: 'Mam kod od rodzica' }).tap();
     await expect(qrDialog).toBeVisible();
@@ -402,18 +409,21 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
     await child.goto('https://ortolama.test/');
     await child.locator('#sound-effects').tap();
     await child.locator('#my-progress-button').tap();
-    await child.getByRole('link', { name: 'Dla rodzica' }).tap();
+    await expect(child.getByRole('link', { name: 'Dla rodzica' })).toHaveAttribute('href', '/rodzic.html');
     await child.getByRole('button', { name: 'Mam kod od rodzica' }).tap();
     const pairingDialog = child.getByRole('dialog', { name: 'Połącz urządzenie dziecka' });
     await expect(pairingDialog).toBeVisible();
+    await expect(child).toHaveURL('https://ortolama.test/');
     await child.locator('#device-code').fill(await pairing.textContent());
     await child.getByRole('button', { name: 'Poproś o połączenie' }).tap();
     await expect(child.locator('#device-pairing-number')).toHaveText(/^\d{4}$/);
     await expect(parent.locator('#pairing-approval-number')).toHaveText(await child.locator('#device-pairing-number').textContent());
     await parent.getByRole('button', { name: 'Zatwierdź połączenie' }).click();
     await expect(child.locator('#device-linked')).toContainText('Tablet testowy');
+    await expect(child.locator('#open-device-pairing')).toHaveText('Połączone urządzenie');
     await pairingDialog.getByRole('button', { name: 'Zamknij' }).tap();
-    await child.getByRole('link', { name: 'Wróć do gry' }).tap();
+    await expect(child.locator('#open-device-pairing')).toBeFocused();
+    await child.locator('#my-progress-back').tap();
     await child.locator('#choose-topic').tap();
     await child.locator('[data-topic="o-czy-u"]').tap();
     for (let i=0;i<12;i++) { await answer(child,i!==0); await next(child); }
