@@ -42,14 +42,16 @@ export async function linkedDevice() {
   }
 }
 
-export async function pairDevice(code) {
-  const previous = currentLink();
+export function checkDeviceStorage() {
   try {
     const probe = linkKey + "-probe";
     localStorage.setItem(probe, "");
     localStorage.removeItem(probe);
   } catch { throw Object.assign(new Error(), { status: 507 }); }
-  const { id } = await familyRequest(deviceApi, "polacz", { data: { code, timestamp: Date.now() } });
+}
+
+function rememberDevice(id) {
+  const previous = currentLink();
   try { localStorage.setItem(linkKey, id); }
   catch { throw Object.assign(new Error(), { status: 507 }); }
   if (previous && previous !== id) {
@@ -59,6 +61,19 @@ export async function pairDevice(code) {
       }
     } catch { /* Uporządkowanie starych potwierdzeń jest opcjonalne. */ }
   }
+}
+
+export async function pairDevice(code) {
+  checkDeviceStorage();
+  const { id } = await familyRequest(deviceApi, "polacz", { data: { code, timestamp: Date.now() } });
+  rememberDevice(id);
+}
+
+export async function receivePairing(id) {
+  checkDeviceStorage();
+  const result = await familyRequest(deviceApi, "odbierz-polaczenie", { data: { id, timestamp: Date.now() } });
+  if (result.ok) rememberDevice(result.id);
+  return result.ok;
 }
 
 function pendingSummaries(link, since) {

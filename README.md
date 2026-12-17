@@ -26,11 +26,11 @@ Do testów potrzebne są Node.js 24, PHP 8.3 CLI i CGI, PDO SQLite oraz zależno
 
 ### Dla rodzica
 
-Sekcja WWW pod `/rodzic.html` wysyła wiadomość z sześciocyfrowym kodem i linkiem do logowania przez PHP `mail()`. Link otwiera panel jednym kliknięciem w przeglądarce, w której rozpoczęto logowanie. Po otwarciu linku na innym urządzeniu użytkownik porównuje czterocyfrowy numer próby na obu ekranach i potwierdza logowanie, gdy numery są zgodne. Sesję otrzymuje przeglądarka, w której rozpoczęto logowanie. Kod i link są ważne przez 10 minut. Po udanym logowaniu zarówno kod, jak i link z tej wiadomości tracą ważność.
+Sekcja WWW pod `/rodzic.html` wysyła przez PHP `mail()` wiadomość z przyciskiem „Zaloguj się”. Na ekranie logowania można też poprosić o osobną wiadomość z sześciocyfrowym kodem logowania. Link i kod są jednorazowe i ważne przez 10 minut. Link otwiera panel jednym kliknięciem w przeglądarce, w której rozpoczęto logowanie. Po otwarciu linku na innym urządzeniu użytkownik porównuje czterocyfrowy numer próby na obu ekranach i potwierdza logowanie, gdy numery są zgodne. Sesję otrzymuje przeglądarka, w której rozpoczęto logowanie.
 
 Adres nadawcy domyślnie używa nazwy `powiadomienia` w domenie z ustawienia `origin`. Ustawienie `parent_mail_from` w prywatnej konfiguracji pozwala wskazać inny adres z tej samej domeny. Sprawdź dostarczenie wiadomości do rzeczywistej skrzynki po zmianie ustawień poczty hostingu.
 
-Synchronizacja wysyła podsumowania rund ukończonych po powiązaniu konkretnej przeglądarki. Dane są przypisane do zweryfikowanego konta rodzica i są niezależne od statystyk autora. Rodzic odłącza przeglądarkę oraz usuwa jej historię online w tym samym panelu.
+Po zalogowaniu i wyrażeniu zgody rodzic otrzymuje sześciocyfrowy kod połączenia oraz kod QR, ważne przez 10 minut. Przeglądarka dziecka wysyła prośbę o połączenie po wpisaniu kodu albo po otwarciu i potwierdzeniu linku z kodu QR. Synchronizacja zaczyna się po zatwierdzeniu prośby w panelu rodzica. Obejmuje podsumowania rund ukończonych po powiązaniu konkretnej przeglądarki. Dane są przypisane do zweryfikowanego konta rodzica i są niezależne od statystyk autora. Rodzic odłącza przeglądarkę oraz usuwa jej historię online w tym samym panelu.
 
 ## Jak odczytywać raport
 

@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory() as work:
         package = json.loads((root/'package.json').read_text())
         web = {k:package[k] for k in ('name','private','type','engines','version') if k in package}
         web['scripts'] = {k:package['scripts'][k] for k in ('build','test','demo')}
+        web['dependencies'] = {'qrcode-generator':package['dependencies']['qrcode-generator']}
         web['devDependencies'] = {'jsdom':package['devDependencies']['jsdom']}
         z.writestr('package.json',json.dumps(web,indent=2)+'\n')
         for path,name in files():

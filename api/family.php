@@ -7,6 +7,9 @@ use Throwable;
 
 const PARENT_COOKIE = 'ortolama-parent';
 const DEVICE_COOKIE = 'ortolama-progress';
+const PAIR_REQUEST_COOKIE = 'ortolama-progress-pair';
+const DEVICE_API_PATH = '/api/postepy-urzadzenia.php';
+const PAIR_TTL = 600;
 const CONSENT_VERSION = 1;
 const HISTORY_DAYS = 90;
 const LINK_DAYS = 180;
@@ -57,6 +60,10 @@ function familyDatabase(): PDO {
         pair_hash CHAR(64) UNIQUE, pair_expires BIGINT, device_hash CHAR(64) UNIQUE,
         consent_at BIGINT NOT NULL, consent_version INTEGER NOT NULL, linked_at BIGINT, browser_since BIGINT, expires BIGINT
     )".$opts);
+    $db->exec("CREATE TABLE IF NOT EXISTS ol_family_pairing_requests (
+        device_id CHAR(32) PRIMARY KEY, qr_hash CHAR(64) NOT NULL UNIQUE,
+        claim_hash CHAR(64) UNIQUE, approved_at BIGINT
+    )".$opts);
     $deviceIndex = $opts ? ', INDEX ol_family_round_dates (finished)' : '';
     $db->exec("CREATE TABLE IF NOT EXISTS ol_family_rounds (
         device_id CHAR(32) NOT NULL, round_id CHAR(36) NOT NULL, finished BIGINT NOT NULL,
@@ -68,6 +75,15 @@ function familyDatabase(): PDO {
 
 function familyDigest(string $purpose, string $value): string {
     return hash_hmac('sha256', 'ortolama-family-v1|'.$purpose.'|'.$value, config()['key']);
+}
+
+function pairingNumber(string $claimHash): string {
+    return sprintf('%04d', hexdec(substr(familyDigest('pair-number', $claimHash), 0, 7)) % 10000);
+}
+
+function prunePairingRequests(PDO $db): void {
+    run($db, 'DELETE FROM ol_family_pairing_requests WHERE NOT EXISTS (SELECT 1 FROM ol_family_devices
+        WHERE ol_family_devices.id=ol_family_pairing_requests.device_id)');
 }
 
 function familyToken(string $cookie, string $purpose): ?string {
@@ -107,6 +123,7 @@ function familyCleanup(PDO $db): void {
         WHERE ol_family_login.challenge_hash=ol_family_login_links.challenge_hash)');
     run($db, 'DELETE FROM ol_family_sessions WHERE expires<=?', [$now]);
     run($db, 'DELETE FROM ol_family_devices WHERE linked_at IS NULL AND pair_expires<=?', [$now]);
+    prunePairingRequests($db);
     run($db, 'DELETE FROM ol_family_rounds WHERE finished<?', [($now - HISTORY_DAYS * 86400) * 1000]);
     $db->beginTransaction();
     run($db, 'DELETE FROM ol_family_devices WHERE expires<=?', [$now]);

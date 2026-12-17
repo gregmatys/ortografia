@@ -27,6 +27,7 @@ jobs:
           node-version: '24'
       - name: Build WWW
         run: |
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
           npm run build
           printf '{"source":"%s"}\n' "$GITHUB_SHA" > dist/deployment.json
       - name: Install SFTP client

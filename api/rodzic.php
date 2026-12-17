@@ -15,31 +15,36 @@ const PARENT_LOGIN_TTL = 600;
 function sendParentCode(PDO $db, array $data): never {
     $email = $data['email'] ?? '';
     if (!is_string($email) || strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) stop(400);
+    $method = $data['metoda'] ?? 'link';
+    if ($method !== 'link' && $method !== 'kod') stop(400);
     $parent = familyDigest('email', strtolower($email));
     if (!quota($db, 'family-mail-parent|'.$parent, 600, 3) ||
         !quota($db, 'family-mail-ip|'.($_SERVER['REMOTE_ADDR'] ?? ''), 3600, 8) ||
         !quota($db, 'family-mail-all', 3600, 18)) stop(429);
     familyCleanup($db);
-    $browser = bin2hex(random_bytes(32));
-    $challenge = substr(familyDigest('parent-login-browser', $browser), 0, 48);
+    $browser = $method === 'link' ? bin2hex(random_bytes(32)) : null;
+    $challenge = $browser === null ? bin2hex(random_bytes(24)) : substr(familyDigest('parent-login-browser', $browser), 0, 48);
     $challengeHash = familyDigest('challenge', $challenge);
     $linkId = parentLinkId($challenge);
     $token = familyDigest('parent-login-link-token', $challenge);
-    $code = sprintf('%06d', random_int(0, 999999));
+    $code = $method === 'kod' ? sprintf('%06d', random_int(0, 999999)) : '';
     $expires = time() + PARENT_LOGIN_TTL;
     $db->beginTransaction();
     run($db, 'INSERT INTO ol_family_login(challenge_hash,parent_hash,code_hash,expires,attempts) VALUES(?,?,?,?,0)',
         [$challengeHash, $parent, familyDigest('login', $challenge.'|'.$code), $expires]);
-    run($db, 'INSERT INTO ol_family_login_links(link_id,challenge_hash,token_hash) VALUES(?,?,?)',
-        [$linkId, $challengeHash, familyDigest('parent-mail-link', $token)]);
+    if ($browser !== null) {
+        run($db, 'INSERT INTO ol_family_login_links(link_id,challenge_hash,token_hash) VALUES(?,?,?)',
+            [$linkId, $challengeHash, familyDigest('parent-mail-link', $token)]);
+    }
     $db->commit();
-    if (!sendParentLoginMail($email, $code, $linkId.'.'.$token)) {
+    if (!sendParentLoginMail($email, $code, $browser === null ? '' : $linkId.'.'.$token)) {
         $db->beginTransaction();
         run($db, 'DELETE FROM ol_family_login WHERE challenge_hash=?', [$challengeHash]);
         run($db, 'DELETE FROM ol_family_login_links WHERE challenge_hash=?', [$challengeHash]);
         $db->commit();
         stop(503);
     }
+    if ($browser === null) familyReply(['challenge' => $challenge]);
     familyCookie(PARENT_LOGIN_COOKIE, $browser, $expires, PARENT_API_PATH);
     familyReply(['challenge' => $challenge, 'numer' => parentLoginNumber($challengeHash)]);
 }
@@ -197,19 +202,83 @@ function createPairing(PDO $db, string $parent, array $data): never {
     familyCleanup($db);
     $db->beginTransaction();
     run($db, 'DELETE FROM ol_family_devices WHERE parent_hash=? AND linked_at IS NULL', [$parent]);
+    prunePairingRequests($db);
     $count = run($db, 'SELECT COUNT(*) FROM ol_family_devices WHERE parent_hash=? AND expires>?',
         [$parent,time()])->fetchColumn();
     if ((int)$count >= 8) {
         $db->rollBack();
         stop(409);
     }
-    $code = strtoupper(bin2hex(random_bytes(5)));
     $id = bin2hex(random_bytes(16));
+    $qr = bin2hex(random_bytes(32));
     $now = time();
-    run($db, 'INSERT INTO ol_family_devices(id,parent_hash,label,pair_hash,pair_expires,consent_at,consent_version)
-        VALUES(?,?,?,?,?,?,?)', [$id, $parent, $label, familyDigest('pair', $code), $now + 600, $now, CONSENT_VERSION]);
+    $mysql = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+    $ignore = $mysql ? ' ON DUPLICATE KEY UPDATE pair_hash=pair_hash' : ' ON CONFLICT(pair_hash) DO NOTHING';
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        $code = sprintf('%06d', random_int(0, 999999));
+        $inserted = run($db, 'INSERT INTO ol_family_devices(id,parent_hash,label,pair_hash,pair_expires,consent_at,consent_version)
+            VALUES(?,?,?,?,?,?,?)'.$ignore, [$id, $parent, $label, familyDigest('pair', $code), $now + PAIR_TTL, $now, CONSENT_VERSION]);
+        if ($inserted->rowCount() === 1) {
+            run($db, 'INSERT INTO ol_family_pairing_requests(device_id,qr_hash) VALUES(?,?)',
+                [$id, familyDigest('pair-qr', $qr)]);
+            $db->commit();
+            familyReply(['id' => $id, 'code' => $code, 'qr' => $qr, 'expiresIn' => PAIR_TTL]);
+        }
+    }
+    $db->rollBack();
+    stop(503);
+}
+
+function parentPairingId(array $data): string {
+    $id = $data['id'] ?? '';
+    if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) stop(400);
+    return $id;
+}
+
+function parentPairingStatus(PDO $db, string $parent, array $data): never {
+    $id = parentPairingId($data);
+    $pair = run($db, 'SELECT device.linked_at, device.pair_expires, request.claim_hash, request.approved_at
+        FROM ol_family_devices device LEFT JOIN ol_family_pairing_requests request ON request.device_id=device.id
+        WHERE device.id=? AND device.parent_hash=?', [$id, $parent])->fetch();
+    if (!$pair) stop(404);
+    if ($pair['linked_at'] !== null) familyReply(['stan' => 'polaczone']);
+    if ((int)$pair['pair_expires'] <= time()) stop(403);
+    if ($pair['approved_at'] !== null) familyReply(['stan' => 'potwierdzone']);
+    if ($pair['claim_hash'] === null) familyReply(['stan' => 'oczekuje']);
+    familyReply(['stan' => 'do-potwierdzenia', 'numer' => pairingNumber($pair['claim_hash'])]);
+}
+
+function approveDevicePairing(PDO $db, string $parent, array $data): never {
+    $id = parentPairingId($data);
+    $number = $data['numer'] ?? '';
+    if (!is_string($number) || !preg_match('/^[0-9]{4}$/D', $number)) stop(400);
+    $pair = run($db, 'SELECT request.claim_hash, request.approved_at FROM ol_family_devices device
+        LEFT JOIN ol_family_pairing_requests request ON request.device_id=device.id
+        WHERE device.id=? AND device.parent_hash=? AND (device.linked_at IS NOT NULL OR device.pair_expires>?)',
+        [$id, $parent, time()])->fetch();
+    if (!$pair) stop(404);
+    $claim = $pair['claim_hash'];
+    if ($claim === null || !hash_equals(pairingNumber($claim), $number)) stop(403);
+    if ($pair['approved_at'] !== null) familyReply(['ok' => true]);
+    $now = time();
+    $updated = run($db, 'UPDATE ol_family_pairing_requests SET approved_at=? WHERE device_id=? AND claim_hash=?
+        AND approved_at IS NULL AND EXISTS (SELECT 1 FROM ol_family_devices
+        WHERE id=? AND parent_hash=? AND pair_expires>? AND linked_at IS NULL)', [$now, $id, $claim, $id, $parent, $now]);
+    if ($updated->rowCount() !== 1) stop(403);
+    familyReply(['ok' => true]);
+}
+
+function cancelDevicePairing(PDO $db, string $parent, array $data): never {
+    $id = parentPairingId($data);
+    $db->beginTransaction();
+    if (run($db, 'DELETE FROM ol_family_devices WHERE id=? AND parent_hash=? AND linked_at IS NULL',
+        [$id, $parent])->rowCount() !== 1) {
+        $db->rollBack();
+        stop(404);
+    }
+    run($db, 'DELETE FROM ol_family_pairing_requests WHERE device_id=?', [$id]);
     $db->commit();
-    familyReply(['code' => $code, 'expiresIn' => 600]);
+    familyReply(['ok' => true]);
 }
 
 function eraseDevice(PDO $db, string $parent, array $data): never {
@@ -222,6 +291,7 @@ function eraseDevice(PDO $db, string $parent, array $data): never {
         stop(404);
     }
     run($db, 'DELETE FROM ol_family_rounds WHERE device_id=?', [$id]);
+    run($db, 'DELETE FROM ol_family_pairing_requests WHERE device_id=?', [$id]);
     $db->commit();
     familyReply(['ok' => true]);
 }
@@ -239,6 +309,9 @@ familyEndpoint(function (PDO $db, string $action, string $method): void {
     if ($action === 'sprawdz-logowanie') finishApprovedParentLogin($db, $data);
     $parent = familyParent($db);
     if ($action === 'polacz') createPairing($db, $parent, $data);
+    if ($action === 'stan-polaczenia') parentPairingStatus($db, $parent, $data);
+    if ($action === 'potwierdz-polaczenie') approveDevicePairing($db, $parent, $data);
+    if ($action === 'odrzuc-polaczenie') cancelDevicePairing($db, $parent, $data);
     if ($action === 'odlacz') eraseDevice($db, $parent, $data);
     if ($action === 'wyloguj') {
         run($db, 'DELETE FROM ol_family_sessions WHERE token_hash=?', [familyToken(PARENT_COOKIE, 'session')]);

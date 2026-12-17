@@ -1,4 +1,5 @@
-import { familyRequest, linkedDevice, pairDevice } from "./progress-sync.js";
+import { familyRequest } from "./progress-sync.js?v=parowanie";
+import { bindParentPairing } from "./parent-pairing.js?v=parowanie";
 
 const api = "/api/rodzic.php";
 const find = selector => document.querySelector(selector);
@@ -7,14 +8,12 @@ const login = find("#parent-sign-in");
 const emailForm = find("#request-code");
 const codeForm = find("#verify-code");
 const waitingForLogin = find("#pending-parent-login");
+const restartLinkLogin = find("#restart-link-login");
 const compareLoginNumber = find("#compare-login-number");
 const loginApproval = find("#approve-parent-login");
 const confirmLoginApproval = find("#confirm-parent-approval");
 const loginApprovalStatus = find("#approve-login-status");
 const dashboard = find("#parent-dashboard");
-const pairCode = find("#pairing-code");
-const pairForm = find("#pair-device");
-const deviceStatus = find("#device-linked");
 const removeDialog = find("#remove-device");
 let challenge = "";
 let checkLoginTimer;
@@ -24,6 +23,7 @@ let checkLoginDelay = 5000;
 let pendingApproval;
 let consentVersion;
 let pendingRemoval;
+const pairing = bindParentPairing({ refreshDashboard, consentVersion: () => consentVersion, status });
 
 const modes = { game: "Gra", learn: "Nauka", timed: "Na czas" };
 const date = new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium", timeStyle: "short" });
@@ -102,21 +102,13 @@ async function refreshDashboard() {
   }
 }
 
-async function refreshDevice() {
-  pairForm.hidden = false;
-  deviceStatus.hidden = true;
-  const device = await linkedDevice();
-  if (!device) return;
-  pairForm.hidden = true;
-  deviceStatus.hidden = false;
-  deviceStatus.textContent = `To urządzenie jest połączone jako „${device.label}”.`;
-}
-
 function resetLoginForm() {
   clearTimeout(checkLoginTimer);
   challenge = "";
   waitingForLogin.hidden = true;
   compareLoginNumber.hidden = true;
+  restartLinkLogin.hidden = true;
+  codeForm.hidden = true;
   codeForm.reset();
   emailForm.hidden = false;
 }
@@ -167,8 +159,12 @@ document.addEventListener("visibilitychange", scheduleLoginCheck);
 emailForm.addEventListener("submit", event => {
   event.preventDefault();
   const input = find("#parent-email");
-  void act(event.submitter, async () => {
-    const data = await familyRequest(api, "wyslij-kod", { data: { email: input.value.trim() } });
+  const button = event.submitter ?? emailForm.querySelector('button[value="link"]');
+  const method = button.value;
+  const otherMethod = emailForm.querySelector(`button[value="${method === "link" ? "kod" : "link"}"]`);
+  otherMethod.disabled = true;
+  void act(button, async () => {
+    const data = await familyRequest(api, "wyslij-kod", { data: { email: input.value.trim(), metoda: method } });
     challenge = data.challenge;
     checkLoginStarted = Date.now();
     checkLoginDelay = 5000;
@@ -176,10 +172,14 @@ emailForm.addEventListener("submit", event => {
     find("#parent-login-number").textContent = data.numer ?? "";
     emailForm.hidden = true;
     waitingForLogin.hidden = false;
-    status.textContent = "Kliknij „Zaloguj się” w e-mailu lub wpisz kod poniżej. Link i kod są ważne przez 10 minut.";
+    codeForm.hidden = method !== "kod";
+    restartLinkLogin.hidden = method === "kod";
+    status.textContent = method === "kod"
+      ? "Wpisz kod z e-maila. Jest ważny przez 10 minut."
+      : "Kliknij „Zaloguj się” w e-mailu. Link jest ważny przez 10 minut.";
     scheduleLoginCheck();
-    find("#mail-code").focus();
-  }, { 400: "Wpisz poprawny adres e-mail." });
+    if (method === "kod") find("#mail-code").focus();
+  }, { 400: "Wpisz poprawny adres e-mail." }).finally(() => { otherMethod.disabled = false; });
 });
 
 codeForm.addEventListener("submit", event => {
@@ -201,7 +201,7 @@ async function signInFromEmail(fragment) {
 
   const link = /^#logowanie=([a-f0-9]{48})\.([a-f0-9]{64})$/.exec(fragment);
   if (!link) {
-    status.textContent = "Link jest niepełny. Wpisz kod w otwartym formularzu lub wyślij nowy e-mail.";
+    status.textContent = "Link jest niepełny. Wyślij nowy e-mail do logowania.";
     return;
   }
   status.textContent = "Logowanie…";
@@ -219,7 +219,7 @@ async function signInFromEmail(fragment) {
   } catch (error) {
     status.textContent = error.status === 403
       ? "Link wygasł lub został już użyty. Wyślij nowy e-mail do logowania."
-      : "Nie udało się otworzyć linku. Wpisz kod z e-maila w otwartym formularzu lub wyślij nowy e-mail.";
+      : "Nie udało się otworzyć linku. Spróbuj ponownie lub zamów kod logowania.";
     return;
   }
   resetLoginForm();
@@ -251,43 +251,14 @@ loginApproval.addEventListener("close", () => {
   pendingApproval = undefined;
 });
 
-find("#restart-login").addEventListener("click", () => {
+function restartLogin() {
   resetLoginForm();
+  status.textContent = "";
   find("#parent-email").focus();
-});
+}
 
-find("#create-pairing").addEventListener("submit", event => {
-  event.preventDefault();
-  pairCode.hidden = true;
-  void act(event.submitter, async () => {
-    const { code } = await familyRequest(api, "polacz", { data: {
-      label: find("#device-label").value.trim(),
-      guardian: find("#guardian").checked,
-      consent: find("#consent").checked,
-      consentVersion,
-    } });
-    find("#pairing-value").textContent = `${code.slice(0, 5)}-${code.slice(5)}`;
-    pairCode.hidden = false;
-    event.target.reset();
-    status.textContent = "Kod połączenia jest gotowy.";
-  }, {
-    400: "Podaj krótką nazwę urządzenia i zaznacz oba pola potwierdzenia.",
-    409: "Odłącz jedno z urządzeń, aby dodać kolejne.",
-    428: "Wyloguj się i zaloguj nowym kodem, aby potwierdzić włączenie synchronizacji.",
-  });
-});
-
-pairForm.addEventListener("submit", event => {
-  event.preventDefault();
-  const code = find("#device-code").value.trim().toUpperCase().replace(/[- ]/g, "");
-  void act(event.submitter, async () => {
-    await pairDevice(code);
-    pairForm.reset();
-    await refreshDevice();
-    if (!dashboard.hidden) await refreshDashboard();
-    status.textContent = "Urządzenie połączone. Kolejna ukończona runda pojawi się na koncie rodzica.";
-  }, { 400: "Wpisz dziesięć znaków z kodu.", 403: "Kod jest błędny, wykorzystany lub wygasł.", 409: "Ta przeglądarka jest już połączona.", 507: "Przeglądarka blokuje zapis potrzebny do połączenia." });
-});
+find("#restart-login").addEventListener("click", restartLogin);
+restartLinkLogin.addEventListener("click", restartLogin);
 
 removeDialog.addEventListener("close", () => {
   if (removeDialog.returnValue !== "remove" || !pendingRemoval) return;
@@ -296,7 +267,7 @@ removeDialog.addEventListener("close", () => {
   void act(button, async () => {
     await familyRequest(api, "odlacz", { data: { id: device.id } });
     await refreshDashboard();
-    await refreshDevice();
+    await pairing.refreshDevice();
     status.textContent = "Urządzenie odłączone. Usunięto jego historię online.";
   });
 });
@@ -305,7 +276,7 @@ find("#logout-parent").addEventListener("click", event => {
   void act(event.currentTarget, async () => {
     await familyRequest(api, "wyloguj", { data: {} });
     dashboard.hidden = true;
-    pairCode.hidden = true;
+    pairing.closeOwnerPairing();
     resetLoginForm();
     emailForm.reset();
     login.hidden = false;
@@ -331,4 +302,4 @@ window.addEventListener("hashchange", () => {
 });
 
 const parentView = isSignInLink() ? signInFromEmail(location.hash).then(refreshDashboard) : refreshDashboard();
-Promise.all([parentView, refreshDevice()]).catch(showSyncError);
+Promise.all([parentView, pairing.initialize()]).catch(showSyncError);

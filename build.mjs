@@ -80,6 +80,8 @@ cpSync(bank,output+'/quiz',{recursive:true,filter:f=>!(mobile && f.endsWith('/of
 cpSync(bank+'/fonts',output+'/quiz/typefaces',{recursive:true});
 if (!mobile) {
   for (const file of ['admin','api','family','rodzic.html','prywatnosc.html','.htaccess']) cpSync(root+'/'+file,output+'/'+file,{recursive:true});
+  cpSync(fileURLToPath(import.meta.resolve('qrcode-generator')), output+'/family/qrcode-generator.js');
+  cpSync(root+'/family/third-party/qrcode-generator-LICENSE.txt', output+'/family/qrcode-generator-LICENSE.txt');
   // Starszy szablon z QUIZ_ROOT nie zawiera metadanych udostępniania.
   if (page.includes('<!-- web-only -->')) {
     for (const file of ['og-image.jpg','favicon.ico','apple-touch-icon.png']) cpSync(dir+'/public/'+file,output+'/'+file);
