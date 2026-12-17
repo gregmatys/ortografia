@@ -6,8 +6,10 @@ import { idZadania, sources, campaigns, media } from './pomiar.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const mobile = process.env.ORTOLAMA_TARGET === 'ios';
+const testSite = process.env.ORTOLAMA_TARGET === 'test';
+const production = !mobile && !testSite;
 const dir = mobile ? root+'/src' : resolve(process.env.QUIZ_ROOT || (existsSync(root+'/src/app/quiz.html') ? root+'/src' : root + '/../.sites-checkout'));
-const output = resolve(process.env.OUTPUT || root + (mobile ? '/dist-ios' : '/dist'));
+const output = resolve(process.env.OUTPUT || root + (mobile ? '/dist-ios' : testSite ? '/dist-test' : '/dist'));
 const bank = resolve(dir,'public/quiz');
 // Archiwum OVH zawiera pełny zestaw zasobów raz, w gotowym katalogu WWW.
 if (dir === root+'/src' && !existsSync(bank+'/quiz-topics.js')) {
@@ -35,7 +37,7 @@ const read = file => readFileSync(file, 'utf8');
 let app = read(bank+'/app.js');
 const legacyRecording = app.includes('async function recordResult(round) {');
 const inject = (at, code) => { app = replaceOne(app, at, at + '\n' + code); };
-if (!mobile) {
+if (production) {
 inject('  renderCombo();\n  setScreen("quiz");', '  statystyki.runda(topic.id, mode, state.sourceLevel ?? state.level, isMistakeRound, state.questions.length, resuming);');
 inject('function renderQuestion(restoreHint = false) {','  statystyki.pytanie(state.questions[state.currentIndex]);\n  if (restoreHint) statystyki.podpowiedz();');
 inject('  const choice = chosenButton.dataset.answer;','  statystyki.odpowiedz(choice, state.currentIndex);');
@@ -65,20 +67,21 @@ if (window.navigator.serviceWorker) {
   });
 }
 `;
-if (!mobile) app = 'import { statystyki } from "./pomiar.js?v='+stamp(measurement)+'";\n'+app;
+if (production) app = 'import { statystyki } from "./pomiar.js?v='+stamp(measurement)+'";\n'+app;
 let page = read(dir + '/app/quiz.html').replaceAll('mistrz ortografii','OrtoLama');
 page = page.replace(/\/quiz\/app\.js\?v=[^"]+/, '/quiz/app.js?v='+stamp(app));
 page = replaceOne(page, '<a href="/postepy">Panel autora</a>', '<a href="/prywatnosc.html">Prywatność</a>');
-if (!mobile && !legacyRecording) {
+if (production && !legacyRecording) {
   const sync = read(root+'/family/progress-sync.js');
   page = page.replace('</body>', '<script type="module" src="/family/progress-sync.js?v='+stamp(sync)+'"></script>\n</body>');
 }
 if (!page.includes('app.js?v='+stamp(app))) throw Error('Brak odwołania do aplikacji');
 mkdirSync(output, {recursive:true});
-if (!mobile && existsSync(output+'/index.html') && !existsSync(output+'/api/katalog.json')) throw Error('Nieznany katalog docelowy');
+if (testSite && readdirSync(output).length) throw Error('Wybierz pusty katalog do budowy strony testowej.');
+if (production && existsSync(output+'/index.html') && !existsSync(output+'/api/katalog.json')) throw Error('Nieznany katalog docelowy');
 cpSync(bank,output+'/quiz',{recursive:true,filter:f=>!(mobile && f.endsWith('/offline-worker.js')) && !['app.js','recording.js'].includes(f.split('/').pop())});
 cpSync(bank+'/fonts',output+'/quiz/typefaces',{recursive:true});
-if (!mobile) {
+if (production) {
   for (const file of ['admin','api','family','rodzic.html','prywatnosc.html','.htaccess']) cpSync(root+'/'+file,output+'/'+file,{recursive:true});
   // Starszy szablon z QUIZ_ROOT nie zawiera metadanych udostępniania.
   if (page.includes('<!-- web-only -->')) {
@@ -87,11 +90,25 @@ if (!mobile) {
   writeFileSync(output+'/api/katalog.json',JSON.stringify(meta));
 }
 writeFileSync(output+'/quiz/app.js',app);
-if (!mobile) writeFileSync(output+'/quiz/pomiar.js',measurement);
+if (production) writeFileSync(output+'/quiz/pomiar.js',measurement);
 const storage = read(bank+'/recording.js');
 writeFileSync(output+'/quiz/recording.js', legacyRecording ? storage.slice(0,storage.indexOf('function recordingCode()'))
   .replace(/^const CODE_KEY = .*$/m,'') + storage.slice(storage.indexOf('export function getPlayerName()'),storage.indexOf('export async function saveRound')) : storage);
 writeFileSync(output+'/quiz/manifest.webmanifest',read(bank+'/manifest.webmanifest').replaceAll('mistrz ortografii','OrtoLama'));
+if (testSite) {
+  // Na test.ortolama.pl działa tylko statyczna gra. Brak kont, API i modułu pomiaru.
+  for (const file of ['.htaccess','prywatnosc.html']) cpSync(root+'/deploy/test/'+file,output+'/'+file);
+  for (const file of ['og-image.jpg','favicon.ico','apple-touch-icon.png']) cpSync(dir+'/public/'+file,output+'/'+file);
+  page = page.replace(/^ *<a[^\n]*id="parent-area"[^\n]*<\/a>\n/m, '')
+    .replaceAll('https://ortolama.pl/', 'https://test.ortolama.pl/')
+    .replace('<title>OrtoLama</title>', '<meta name="robots" content="noindex,nofollow"><title>TEST · OrtoLama</title>')
+    .replace('aria-label="OrtoLama, strona główna"', 'aria-label="OrtoLama, wersja testowa, strona główna"');
+  page = replaceOne(page, '<span class="brand-name">OrtoLama</span>',
+    '<span class="brand-name">OrtoLama<small style="display:block;width:max-content;background:#ffe090;color:#4a366d;border-radius:6px;padding:2px 6px;margin-top:3px;font:700 10px/1.1 var(--display-font);letter-spacing:.08em">TEST</small></span>');
+  const manifest = JSON.parse(read(output+'/quiz/manifest.webmanifest'));
+  manifest.name = manifest.short_name = 'OrtoLama TEST';
+  writeFileSync(output+'/quiz/manifest.webmanifest',JSON.stringify(manifest,null,2)+'\n');
+}
 if (mobile) {
   page = page.replace(/<!-- web-only -->[\s\S]*?<!-- \/web-only -->\s*/g, '');
   page = page.replace(/^ *<a[^\n]*id="parent-area"[^\n]*<\/a>\n/m, '');
@@ -117,11 +134,19 @@ if (!mobile && existsSync(bank+'/offline-worker.js')) {
   const assets = sourceFiles(output+'/quiz').map(file => file.slice(output.length))
     .filter(path => !/^\/quiz\/(?:fonts|summary-audio|explanation-audio)\//.test(path) &&
       /\.(?:js|webp|svg|mp3|css|woff2|ttf|webmanifest)$/.test(path) && !path.endsWith('/offline-worker.js'));
-  const files = ['/', '/prywatnosc.html', '/admin/panel.css', ...(!legacyRecording ? ['/family/progress-sync.js'] : []), ...assets];
+  const files = ['/', '/prywatnosc.html', ...(testSite ? [] : ['/admin/panel.css']),
+    ...(production && !legacyRecording ? ['/family/progress-sync.js'] : []), ...assets];
   const version = createHash('sha256').update(worker);
   for (const path of files) version.update(path).update(readFileSync(output+(path === '/' ? '/index.html' : path)));
   const header = 'self.gameVersion = "ortolama-game-'+version.digest('hex').slice(0,16)+'";\nself.gameFiles = '+JSON.stringify(files)+';\n';
   writeFileSync(output+'/ortolama-sw.js', header + worker);
+}
+if (testSite) {
+  const unexpected = sourceFiles(output).find(file =>
+    !/\.(?:css|js|mp3|webp|svg|html|ttf|woff2|webmanifest|ico|png|jpg|txt)$/i.test(file) && file !== output+'/.htaccess');
+  if (unexpected || existsSync(output+'/quiz/pomiar.js') ||
+      /statystyki\.|pomiar\.js|\/api\/|\/family\/|\/rodzic\.html|https:\/\/ortolama\.pl/.test(page+app) ||
+      !page.includes('noindex') || !page.includes('>TEST<')) throw Error('Niepoprawny pakiet testowy '+(unexpected || ''));
 }
 const fingerprint = createHash('sha256');
 for (const file of [dir+'/app/quiz.html', ...sourceFiles(bank)]) {

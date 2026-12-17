@@ -1,0 +1,61 @@
+name: Deploy test.ortolama.pl
+
+on:
+  push:
+    branches: [test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ortolama-ovh-test
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/test'
+    runs-on: ubuntu-24.04
+    environment: ovh-production
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Build static test site
+        run: |
+          node --test tests/test-site.test.mjs
+          ORTOLAMA_TARGET=test npm run build
+          printf '{"source":"%s"}\n' "$GITHUB_SHA" > dist-test/deployment.json
+      - name: Install SFTP client
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends python3-paramiko
+      - name: Publish only to ortolama-test
+        env:
+          OVH_SFTP_HOST: ${{ vars.OVH_SFTP_HOST }}
+          OVH_SFTP_PORT: ${{ vars.OVH_SFTP_PORT }}
+          OVH_SFTP_HOST_KEY: ${{ vars.OVH_SFTP_HOST_KEY }}
+          OVH_SFTP_USER: ${{ vars.OVH_SFTP_USER }}
+          OVH_SFTP_PASSWORD: ${{ secrets.OVH_SFTP_PASSWORD }}
+        run: /usr/bin/python3 scripts/deploy-ovh-test.py
+      - name: Check test site over HTTPS
+        shell: bash
+        run: |
+          site="https://test.ortolama.pl"
+          for name in index.html deployment.json quiz/app.js ortolama-sw.js; do
+            path="$name"
+            if [[ "$name" == index.html ]]; then path=""; fi
+            curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 \
+              -D "$RUNNER_TEMP/test-headers" "$site/$path?deploy=$GITHUB_SHA" -o "$RUNNER_TEMP/test-body"
+            cmp "dist-test/$name" "$RUNNER_TEMP/test-body"
+            grep -iq '^x-robots-tag:.*noindex' "$RUNNER_TEMP/test-headers"
+          done
+          for path in api/pomiar.php admin/ rodzic.html quiz/pomiar.js family/progress-sync.js; do
+            code=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "$site/$path")
+            if [[ "$code" != 403 && "$code" != 404 ]]; then
+              echo "Nieoczekiwana odpowiedź serwera testowego dla $path ($code)"
+              exit 1
+            fi
+          done
