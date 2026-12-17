@@ -1,7 +1,6 @@
-import { familyRequest, checkDeviceStorage, linkedDevice, pairDevice, receivePairing } from "./progress-sync.js?v=panel-rodzica-2";
+import { deviceApi, familyRequest, checkDeviceStorage, linkedDevice, pairDevice, receivePairing } from "./device-client.js";
 
 const parentApi = "/api/rodzic.php";
-const deviceApi = "/api/postepy-urzadzenia.php";
 const find = selector => document.querySelector(selector);
 const ownerCard = find("#parent-pairing");
 const createForm = find("#create-pairing");

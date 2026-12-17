@@ -119,7 +119,7 @@ if (!mobile && existsSync(bank+'/offline-worker.js')) {
   const assets = sourceFiles(output+'/quiz').map(file => file.slice(output.length))
     .filter(path => !/^\/quiz\/(?:fonts|summary-audio|explanation-audio)\//.test(path) &&
       /\.(?:js|webp|svg|mp3|css|woff2|ttf|webmanifest)$/.test(path) && !path.endsWith('/offline-worker.js'));
-  const files = ['/', '/prywatnosc.html', '/admin/panel.css', ...(!legacyRecording ? ['/family/progress-sync.js'] : []), ...assets];
+  const files = ['/', '/prywatnosc.html', '/admin/panel.css', ...(!legacyRecording ? ['/family/progress-sync.js', '/family/device-client.js'] : []), ...assets];
   const version = createHash('sha256').update(worker);
   for (const path of files) version.update(path).update(readFileSync(output+(path === '/' ? '/index.html' : path)));
   const header = 'self.gameVersion = "ortolama-game-'+version.digest('hex').slice(0,16)+'";\nself.gameFiles = '+JSON.stringify(files)+';\n';

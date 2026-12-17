@@ -9,7 +9,7 @@ const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/htm
   ".jpg": "image/jpeg", ".ico": "image/x-icon", ".png": "image/png",
   ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".ttf": "font/ttf",
   ".webmanifest": "application/manifest+json" };
-const publicPaths = new Set(["/index.html", "/prywatnosc.html", "/admin/panel.css", "/ortolama-sw.js", "/family/progress-sync.js",
+const publicPaths = new Set(["/index.html", "/prywatnosc.html", "/admin/panel.css", "/ortolama-sw.js", "/family/progress-sync.js", "/family/device-client.js",
   "/og-image.jpg", "/favicon.ico", "/apple-touch-icon.png"]);
 
 // WebKit sprawdza pierwsze dwa bajty MP3, zanim odtworzy nagranie do końca.

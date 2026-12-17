@@ -294,6 +294,10 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
     const parent = await client(false);
     const child = await client();
     const phone = await client();
+    // Starszy pakiet offline gry może nadal podawać starszy moduł synchronizacji.
+    await parent.route('**/family/progress-sync.js*', route => route.fulfill({
+      contentType: 'application/javascript', body: 'export const familyRequest = async () => ({})',
+    }));
     await parent.goto('https://ortolama.test/rodzic.html');
     const signIn = parent.getByRole('region', { name: 'Logowanie rodzica' });
     await expect(signIn.getByRole('button')).toHaveCount(1);
