@@ -1,5 +1,7 @@
 # OrtoLama — WWW i iOS
 
+[Pilotaż 14 lekcji WWW](docs/EDUCATION.md) uruchomisz lokalnie przez `npm run preview:education`. Mechanizm wymaga wariantu testowego i jawnej flagi.
+
 Wspólne źródła gry są w `src/`. `npm run build` przygotowuje WWW w `dist/`, a `npm run ios:sync` przygotowuje lokalny pakiet iOS i projekt `ios/`. Instrukcja urządzeń i TestFlight: [docs/IOS.md](docs/IOS.md). Audyt prywatności: [docs/PRIVACY-IOS.md](docs/PRIVACY-IOS.md). Projekt iOS nigdy nie trafia do publicznego katalogu OVH.
 
 Ta wersja zawiera grę i panel pod `/admin/`. Korzysta z PHP 8.3, PDO i domyślnie SQLite. Przeglądarka wysyła wyniki do `/api/pomiar.php` na tym samym serwerze. Nie ma połączenia z GA4, usługami reklamowymi ani bazą starego quizu.
