@@ -7,6 +7,7 @@ import { idZadania, sources, campaigns, media } from './pomiar.js';
 const root = dirname(fileURLToPath(import.meta.url));
 const mobile = process.env.ORTOLAMA_TARGET === 'ios';
 const testSite = process.env.ORTOLAMA_TARGET === 'test';
+const education = testSite && process.env.ORTOLAMA_EDUCATION === '1';
 const production = !mobile && !testSite;
 const dir = mobile ? root+'/src' : resolve(process.env.QUIZ_ROOT || (existsSync(root+'/src/app/quiz.html') ? root+'/src' : root + '/../.sites-checkout'));
 const output = resolve(process.env.OUTPUT || root + (mobile ? '/dist-ios' : testSite ? '/dist-test' : '/dist'));
@@ -35,6 +36,10 @@ function replaceOne(content, from, to) {
 }
 const read = file => readFileSync(file, 'utf8');
 let app = read(bank+'/app.js');
+if (education) {
+  app = 'import { createEducation } from "./education/view.js";\n' +
+    replaceOne(app, 'const education = null;', 'const education = createEducation(elements, openLesson);');
+}
 const legacyRecording = app.includes('async function recordResult(round) {');
 const inject = (at, code) => { app = replaceOne(app, at, at + '\n' + code); };
 if (production) {
@@ -69,6 +74,7 @@ if (window.navigator.serviceWorker) {
 `;
 if (production) app = 'import { statystyki } from "./pomiar.js?v='+stamp(measurement)+'";\n'+app;
 let page = read(dir + '/app/quiz.html').replaceAll('mistrz ortografii','OrtoLama');
+if (education) page = page.replace('</head>', '<link rel="stylesheet" href="/quiz/education/view.css"></head>');
 page = page.replace(/\/quiz\/app\.js\?v=[^"]+/, '/quiz/app.js?v='+stamp(app));
 page = replaceOne(page, '<a href="/postepy">Panel autora</a>', '<a href="/prywatnosc.html">Prywatność</a>');
 const childPairing = production && !legacyRecording && page.includes('id="open-device-pairing"');
@@ -81,7 +87,8 @@ if (!page.includes('app.js?v='+stamp(app))) throw Error('Brak odwołania do apli
 mkdirSync(output, {recursive:true});
 if (testSite && readdirSync(output).length) throw Error('Wybierz pusty katalog do budowy strony testowej.');
 if (production && existsSync(output+'/index.html') && !existsSync(output+'/api/katalog.json')) throw Error('Nieznany katalog docelowy');
-cpSync(bank,output+'/quiz',{recursive:true,filter:f=>!(mobile && f.endsWith('/offline-worker.js')) && !['app.js','recording.js'].includes(f.split('/').pop())});
+cpSync(bank,output+'/quiz',{recursive:true,filter:f=> (education || f !== bank+'/education') &&
+  !(mobile && f.endsWith('/offline-worker.js')) && !['app.js','recording.js'].includes(f.split('/').pop())});
 cpSync(bank+'/fonts',output+'/quiz/typefaces',{recursive:true});
 if (production) {
   for (const file of ['admin','api','family','rodzic.html','prywatnosc.html','.htaccess']) cpSync(root+'/'+file,output+'/'+file,{recursive:true});

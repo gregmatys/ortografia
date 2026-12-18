@@ -138,6 +138,8 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const soundEffectsKey = "ortografia-efekty-dzwiekowe";
 const recentMessagesKey = "ortografia-komentarze";
 const kropkaVoice = createKropkaVoice(elements.summaryAudio);
+// Tylko jawnie włączony wariant testowy podłącza moduł lekcji w build.mjs.
+const education = null;
 
 const selectedPlayerKey = "ortolama-player-v1";
 let playerName = getPlayerName();
@@ -174,6 +176,11 @@ function renderHome() {
   const saved = readActiveRound();
   elements.resume.hidden = !saved;
   if (saved) elements.resume.textContent = "Wznów · " + saved.topic.title;
+  if (education) {
+    education.home(roundGreetingPending);
+    roundGreetingPending = false;
+    return;
+  }
   const rounds = ownRounds();
   const steps = pathSteps(rounds);
   elements.startAuto.textContent = steps.length ? "Graj dalej" : "Zaczynajmy";
@@ -218,7 +225,7 @@ function coinLabel(amount) {
 
 function renderCoinBalance() {
   if (flyingCoin) return;
-  elements.coinCount.textContent = String(readCoinBalance());
+  elements.coinCount.textContent = String(readCoinBalance() + (education?.coins() ?? 0));
 }
 
 function finishCoinFlight(coin = flyingCoin) {
@@ -239,6 +246,7 @@ function renderPlayerName() {
 }
 
 function renderGreeting(first = false) {
+  if (education) return;
   const rounds = ownRounds();
   if (first && !rounds.length) {
     const text = "Miło Cię poznać! Zagramy?";
@@ -484,7 +492,8 @@ function leaveScreen(event) {
   event.preventDefault();
   if (state && !elements.quizScreen.hidden) {
     suspended = false;
-    if (state.answers.length || state.hintUsed) {
+    if (state.education) education.pause();
+    else if (state.answers.length || state.hintUsed) {
       saveActiveRound(true);
       refreshLearning();
     } else clearActiveRound();
@@ -582,6 +591,7 @@ function renderMyProgress(rounds) {
   elements.myProgressResults.hidden = !hasResults;
   elements.myProgressEmpty.hidden = hasResults;
   elements.myProgressRounds.parentElement.hidden = recent.length === 0;
+  education?.progress(rounds.length > 0);
 }
 
 function showMyProgress() {
@@ -602,7 +612,20 @@ function showMyProgress() {
 }
 
 function startAuto() {
+  if (education) return education.begin();
   startQuiz(mixedTopic, playerName, { auto: true });
+}
+
+function openLesson(round) {
+  cancelAdvance();
+  stopQuizAudio();
+  closePlayerForm();
+  refreshLearning();
+  state = round;
+  openQuiz(Boolean(round.answers.length));
+  if (round.answered) return nextQuestion();
+  renderQuestion(round.hintUsed);
+  animateAnswerChoices();
 }
 
 function startQuiz(topic, name, { mode = "game", target = null, mistakes = null, auto = false, sourceLevel = null } = {}) {
@@ -684,7 +707,7 @@ function renderQuestion(restoreHint = false) {
   finishCoinFlight();
   elements.kropkaTip.hidden = state.mode === "timed";
   elements.kropkaTip.setAttribute("aria-expanded", "false");
-  elements.kropkaText.textContent = elements.kropkaTip.hidden ? "" : kropkaHint(question);
+  elements.kropkaText.textContent = elements.kropkaTip.hidden ? "" : question.tip ?? kropkaHint(question);
   elements.feedback.hidden = true;
   elements.feedback.classList.remove("is-wrong");
   document.body.classList.remove("is-correcting");
@@ -704,17 +727,20 @@ function renderQuestion(restoreHint = false) {
   elements.questionContext.textContent = question.context;
   elements.questionContext.hidden = !question.context;
 
-  elements.questionIllustration.replaceChildren(wordIllustration(question.word));
+  elements.questionIllustration.replaceChildren(...(question.textOnly ? [] : [wordIllustration(question.word)]));
+  elements.questionIllustration.hidden = Boolean(question.textOnly);
+  elements.spellingQuestion.classList.toggle("text-only", Boolean(question.textOnly));
+  elements.questionHeading.setAttribute("aria-describedby", question.context ? "word-prompt question-context" : "word-prompt");
 
   elements.wordBefore.textContent = question.before;
   elements.wordBlank.hidden = false;
   elements.wordAfter.textContent = question.after;
   elements.questionHeading.style.setProperty("--word-length", String(question.word.length));
-  elements.speakButton.hidden = !wordRecordingUrl(question.word) && !window.SpeechSynthesisUtterance;
+  elements.speakButton.hidden = question.textOnly || (!wordRecordingUrl(question.word) && !window.SpeechSynthesisUtterance);
   elements.speakButton.disabled = false;
   renderAnswerButtons(question.options);
 
-  speakCurrentWord();
+  if (!question.textOnly && (!state.education || elements.soundEffects.checked)) speakCurrentWord();
   if (moveFocus) elements.questionHeading.focus({ preventScroll: true });
 }
 
@@ -760,6 +786,12 @@ function revealPair(question) {
 
 function chooseAnswer(chosenButton) {
   if (!state || state.answered || suspended || elements.quizScreen.hidden) return;
+  if (!answerButtons.includes(chosenButton)) return;
+  if (state.education) {
+    const event = education.answer(state, chosenButton.dataset.answer);
+    if (!event) return;
+    state.hintUsed = event.hintUsed;
+  }
   state.answered = true;
   elements.kropkaTip.hidden = true;
   if (state.mode === "timed") {
@@ -803,12 +835,12 @@ function chooseAnswer(chosenButton) {
   }
 
   saveActiveRound();
-  storePlayerRound(state.id, localResult(state, !state.name));
+  if (!state.education) storePlayerRound(state.id, localResult(state, !state.name));
   renderCombo();
   const { face, praise } = kropkaReaction(state, isCorrect);
   const lesson = isCorrect ? null : explanationFor(question);
-  const text = lesson?.hint || question.explanation;
-  const speech = praise ? spokenMessage(praise) : lesson && spokenHint(lesson);
+  const text = state.education && isCorrect ? "" : lesson?.hint || question.explanation;
+  const speech = praise ? spokenMessage(praise) : !state.education && lesson && spokenHint(lesson);
   if (praise && elements.soundEffects.checked) {
     stopQuizAudio();
     elements.speakButton.disabled = true;
@@ -820,7 +852,7 @@ function chooseAnswer(chosenButton) {
     : `Tak piszemy „${question.word}”.`;
   const known = learning.items[taskKey(question)];
   const rule = learning.rules[ruleKey(question)];
-  const encouragement = !state.hintUsed && !state.isMistakeRound && !question.pair &&
+  const encouragement = !state.education && !state.hintUsed && !state.isMistakeRound && !question.pair &&
     (known?.stage >= 2 ? "To słowo już świetnie znasz!" :
       known?.needsWork ? "Udało się! Teraz już pasuje!" :
       rule?.errors && rule.streak === 2 ? `Coraz lepiej idzie Ci z „${question.answer}”!` : "");
@@ -904,7 +936,7 @@ function renderRoundSummary(round, previous, roundNumber) {
   elements.resultWords.textContent = words.slice(0, 3).join(", ") + (words.length > 3 ? ` + ${words.length - 3}` : "");
   elements.resultHint.textContent = hint;
   elements.resultHint.hidden = !hint;
-  currentSummary = [spokenMessage(message), spokenHint(summary)].filter(Boolean);
+  currentSummary = [spokenMessage(message), !round.education && spokenHint(summary)].filter(Boolean);
 }
 
 function renderRoundStats(round) {
@@ -952,7 +984,7 @@ function showResult() {
   stopQuizAudio();
   const round = state;
   if (round.completedAt !== null) return;
-  const history = ownRounds();
+  const history = round.education ? [] : ownRounds();
   const before = round.level === null ? null : topicLevel(round.topic, history, round.name);
   const previous = previousRound(round, history);
   round.completedAt = Date.now();
@@ -960,26 +992,33 @@ function showResult() {
     const after = topicLevel(round.topic, [localResult(round, !round.name), ...history], round.name);
     if (after.level > before.level) round.unlocked = after.level;
   }
-  const previousAwards = achievements(history, learning);
-  refreshLearning();
-  round.earned = achievements([localResult(round, !round.name), ...history], learning)
-    .filter(id => !previousAwards.includes(id));
-  roundGreetingPending = true;
-  const saved = storePlayerRound(round.id, localResult(round, !round.name));
+  let saved;
+  if (round.education) {
+    saved = education.finish(round.id);
+  } else {
+    const previousAwards = achievements(history, learning);
+    refreshLearning();
+    round.earned = achievements([localResult(round, !round.name), ...history], learning)
+      .filter(id => !previousAwards.includes(id));
+    saved = storePlayerRound(round.id, localResult(round, !round.name));
+  }
+  roundGreetingPending = !education || round.education;
   renderCoinBalance();
   elements.resultSaveStatus.classList.toggle("sr-only", saved);
   elements.resultSaveStatus.hidden = false;
   elements.resultSaveStatus.textContent = saved
     ? "Wynik zapisany na tym urządzeniu."
     : "Wynik dostępny do zamknięcia tej strony.";
-  renderRoundSummary(round, previous, pathSteps(history).length + 1);
+  renderRoundSummary(round, previous, round.education ? education.number() : pathSteps(history).length + 1);
   setScreen("result");
   renderRoundStats(round);
 
   if (!elements.roundCoins.hidden) animateRoundCoins(round.score);
   elements.resultTitle.focus({ preventScroll: true });
-  clearActiveRound();
-  window.dispatchEvent(new window.Event("ortolama:round-completed"));
+  if (!round.education) {
+    clearActiveRound();
+    window.dispatchEvent(new window.Event("ortolama:round-completed"));
+  }
   if (platform.native) {
     elements.resultSaveStatus.classList.add("sr-only");
     elements.resultSaveStatus.hidden = false;
@@ -1090,6 +1129,7 @@ function restoreSoundEffects() {
 
 function saveSoundEffects() {
   const enabled = elements.soundEffects.checked;
+  if (!enabled && state?.education) stopQuizAudio();
   if (!enabled) stopSoundEffects();
   try {
     appStorage.setItem(soundEffectsKey, enabled ? "on" : "off");
@@ -1385,7 +1425,11 @@ elements.replayPair.addEventListener("click", speakCurrentPair);
 elements.kropkaTip.addEventListener("click", () => {
   if (!state || state.answered || state.mode === "timed" || elements.quizScreen.hidden) return;
   const open = elements.kropkaTip.getAttribute("aria-expanded") !== "true";
-  if (open) { state.hintUsed = true; saveActiveRound(); }
+  if (open) {
+    state.hintUsed = true;
+    if (state.education) education.hint(state.questions[state.currentIndex].id);
+    else saveActiveRound();
+  }
   elements.kropkaTip.setAttribute("aria-expanded", String(open));
 });
 elements.feedbackNext.addEventListener("click", nextQuestion);
@@ -1425,7 +1469,7 @@ function clearActiveRound() {
 }
 
 function saveActiveRound(paused = false) {
-  if (!state || state.completedAt !== null) return;
+  if (!state || state.education || state.completedAt !== null) return;
   const { topic, ...round } = state;
   try {
     appStorage.setItem(activeRoundKey(), JSON.stringify({ schemaVersion: 1, topicId: topic.id,
@@ -1509,5 +1553,6 @@ if (platform.native && !localProfile.name) {
   renderHome();
   renderGreeting();
   animateEntrance(elements.startScreen);
+  education?.boot();
   if (platform.native) restoreActiveRound(true);
 }

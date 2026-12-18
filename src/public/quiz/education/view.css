@@ -1,0 +1,69 @@
+#lesson-intro {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(96vw, 530px);
+  max-width: 100%;
+  max-height: 98dvh;
+  border: none;
+  border-radius: 26px;
+  padding: clamp(14px, 4vw, 30px);
+  background: var(--cover);
+  color: var(--cover-ink);
+  text-align: center;
+}
+#lesson-intro::backdrop { background: #25173ede; }
+#lesson-intro .soft-button {
+  position: absolute;
+  right: 6px;
+  top: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  font: 500 2rem/1 var(--display-font);
+}
+#lesson-title { font-size: clamp(1.38rem, 5vw, 2rem); margin: 4px 28px 22px; }
+#lesson-intro .kropka-welcome { --kropka-size: clamp(86px, 25vw, 124px); }
+#lesson-intro .kropka-bubble {
+  padding: 14px;
+  font: 550 clamp(1.04rem, 4.2vw, 1.28rem)/1.29 var(--display-font);
+  text-wrap: pretty;
+}
+#lesson-intro .lesson-examples {
+  display: grid;
+  padding: 18px 10px 18px 6%;
+  margin: 22px auto 28px;
+  gap: 6px;
+  font: 600 clamp(1.6rem, 6.6vw, 2.15rem)/1.3 var(--display-font);
+}
+.lesson-examples mark {
+  display: inline-block;
+  background: var(--lemon);
+  color: var(--ink);
+  border-radius: 6px;
+  padding-inline: .04em;
+  text-decoration: underline;
+  text-underline-offset: .1em;
+}
+.lesson-examples .lesson-arrow { display: inline-block; margin-inline: .35em; }
+.lesson-examples span:last-child:not(:first-child) mark { background: var(--blue); }
+.lesson-examples .regular-ending { padding-bottom: 6px; border-bottom: 2px dashed var(--rule); }
+.lesson-examples .regular-ending mark { background: var(--mint); }
+#lesson-intro .key { margin: 0 auto 10px; }
+#lesson-review { min-height: 44px; }
+#lesson-history { width: min(100%, 600px); margin: 0 auto 20px; }
+.lesson-notice { margin: 0 auto 16px; }
+.leaf.text-only .question-context { font: 550 1.35rem/1.3 var(--display-font); margin: 1.3em 0; }
+@media (min-width: 1024px) {
+  .leaf.text-only { grid-template-columns: 1fr; grid-template-areas: "prompt" "hint" "word"; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-examples mark { animation: lesson-emphasis .48s ease both; }
+  .lesson-examples span:last-child:not(:first-child) mark { animation-delay: .5s; }
+  .lesson-examples > div:nth-child(even) mark { animation-delay: 1.05s; }
+  .lesson-examples > div:nth-child(even) span:last-child:not(:first-child) mark { animation-delay: 1.55s; }
+  @keyframes lesson-emphasis {
+    0% { transform: scale(1); background: transparent; }
+    55% { transform: scale(1.26) rotate(-5deg); }
+    100% { transform: scale(1); }
+  }
+}

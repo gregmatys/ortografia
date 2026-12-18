@@ -101,7 +101,7 @@ function marker(index, current, step, details) {
   return point;
 }
 
-function strip(first, steps, next, details = null) {
+function strip(first, steps, next, details = null, planned = false) {
   const row = span("path-row");
   const line = drawing("M7 56Q32 73 60 65C101 55 124 19 180 41S245 85 300 65S371 22 420 41S480 88 540 65Q569 54 592 57", "0 0 600 100");
   line.setAttribute("preserveAspectRatio", "none");
@@ -109,7 +109,7 @@ function strip(first, steps, next, details = null) {
   row.append(line);
   for (let i = 0; i < 5; i++) {
     const index = first + i;
-    const future = (index + 1) % 5 === 0 ? "challenge" : "game";
+    const future = !planned && (index + 1) % 5 === 0 ? "challenge" : "game";
     const step = steps[index] ?? { kind: index === steps.length ? next : future };
     row.append(marker(index, steps.length, step, details));
   }
@@ -182,9 +182,9 @@ function hopToNextPoint(here) {
   }
 }
 
-export function renderPath(container, steps, history, { full = false, move = false, goal = "", level = 1 } = {}) {
+export function renderPath(container, steps, history, { full = false, move = false, goal = "", level = 1, planned = false } = {}) {
   const current = steps.length;
-  const next = nextStep(current, history, Date.now(), level);
+  const next = planned ? "game" : nextStep(current, history, Date.now(), level);
   const title = goal || `Runda ${current + 1} · ${goals[next]}`;
   container.replaceChildren(span("path-heading", title));
   if (full) {
@@ -192,10 +192,10 @@ export function renderPath(container, steps, history, { full = false, move = fal
     details.setAttribute("role", "status");
     details.hidden = true;
     for (let first = 0; first <= current; first += 5) {
-      container.append(strip(first, steps, next, details));
+      container.append(strip(first, steps, next, details, planned));
     }
   } else {
-    container.append(strip(Math.max(0, current - 2), steps, next));
+    container.append(strip(Math.max(0, current - 2), steps, next, null, planned));
   }
   if (move && current && !full && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     hopToNextPoint(container.querySelector(".here"));

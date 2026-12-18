@@ -1,0 +1,169 @@
+import { lessons, targets } from "./catalog.js";
+import { createCourse } from "./progress.js";
+import { appStorage } from "../storage.js";
+import { roundId } from "../platform.js";
+import { renderPath } from "../learning-path.js";
+import { praisePlan } from "../kropka.js?v=reakcje";
+
+function part(tag, text, className = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = className;
+  return el;
+}
+
+function example(q, suffix = false) {
+  const word = part("span", "");
+  word.append(q.before, part("mark", q.answer + (suffix ? q.after : "")), suffix ? "" : q.after);
+  return word;
+}
+
+function intro(lesson, start, cancel) {
+  const dialog = document.createElement("dialog");
+  dialog.id = "lesson-intro";
+  dialog.setAttribute("aria-labelledby", "lesson-title");
+  const heading = part("h2", lesson.title, "view-title");
+  heading.id = "lesson-title";
+  const close = part("button", "×", "soft-button");
+  close.type = "button";
+  close.setAttribute("aria-label", "Zamknij wprowadzenie");
+  close.onclick = () => dialog.close();
+  const note = part("div", "", "kropka-welcome");
+  const llama = part("span", "", "kropka");
+  llama.dataset.pose = "think";
+  note.append(llama, part("p", lesson.intro, "kropka-bubble"));
+  const paper = part("div", "", "path-paper lesson-examples");
+  for (const id of lesson.examples) {
+    const { question, helper, strategy } = targets.get(id);
+    const line = part("div", "");
+    line.append(example(question, lesson.ruleId === "owka"));
+    if (helper && strategy === "rule") line.append(part("span", "→", "lesson-arrow"), example(helper));
+    if (lesson.type === "exception" && strategy === "rule") line.className = "regular-ending";
+    paper.append(line);
+  }
+  const go = part("button", "Ćwiczymy", "key path-primary");
+  go.type = "button";
+  go.autofocus = true;
+  go.onclick = () => dialog.close("start");
+  dialog.append(close, heading, note, paper, go);
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (dialog.returnValue === "start") start();
+    else cancel();
+  }, { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function questions(round) {
+  return round.slots.map(({ targetId, role, id }) => {
+    const { question, helper, ruleId, strategy } = targets.get(targetId);
+    const guide = helper ? "Pomyśl o słowie „" + helper.word + "”." :
+      ruleId === "owka" ? "Porównaj z końcówką słowa „" + (question.word === "żaglówka" ? "żarówka" : "żaglówka") + "”." :
+        "Spróbuj zobaczyć to słowo w pamięci.";
+    const context = [question.context, role === "guided" ? guide : ""].filter(Boolean).join(" ");
+    let tip = guide;
+    if (strategy === "remember") tip = "Przypomnij sobie, jak wygląda to słowo. Spróbuj napisać je palcem w powietrzu.";
+    if (role === "guided") tip = helper ? "Poszukaj „" + helper.answer + "” w słowie pomocniczym." :
+      "Tę samą końcówkę ma żarówka.";
+    return { ...question, id, context, tip };
+  });
+}
+
+// Dopasowanie planu do istniejącego renderera. Pełne pytania i adresy
+// zasobów są odtwarzane z katalogu, nie trafiają do zapisu gracza.
+function restore(round, title) {
+  const list = questions(round);
+  const attempts = round.attempts;
+  const done = attempts.length === list.length;
+  const answers = attempts.map(({ choice }, i) => ({ topicId: list[i].topicId, word: list[i].word, choice }));
+  const practice = attempts.map(a => ({ task: a.targetId, hint: a.hintUsed, correct: a.correct, at: a.at }));
+  return {
+    education: true, step: "game", id: round.id, name: "", mode: "game", level: null, target: null,
+    topic: { id: round.lessonId, title }, questions: list, completedAt: null, praise: praisePlan(),
+    currentIndex: done ? list.length - 1 : attempts.length, answered: done, hintUsed: round.hintUsed,
+    answers, practice, mistakes: list.filter((_, i) => attempts[i]?.correct === false),
+    score: attempts.filter(a => a.correct).length,
+    streak: attempts.length - 1 - attempts.findLastIndex(a => !a.correct),
+    durationMs: 0, isMistakeRound: round.extra,
+  };
+}
+
+export function createEducation(elements, openLesson) {
+  const course = createCourse(appStorage, roundId);
+  const { data } = course;
+  const review = part("button", "Krótka powtórka · 5 słów", "soft-button");
+  review.id = "lesson-review";
+  review.hidden = true;
+  review.onclick = () => begin(true);
+  elements.startAuto.after(review);
+  const saved = part("div", "", "path-paper");
+  saved.id = "lesson-history";
+  document.querySelector("#progress-path").before(saved);
+  const message = part("p", "", "lesson-notice");
+  message.setAttribute("role", "status");
+  message.hidden = true;
+  elements.homePath.after(message);
+
+  function steps() {
+    const rows = [];
+    for (const r of data.rounds) {
+      if (r.extra) {
+        if (rows.length) rows.at(-1).reviewed = true;
+        continue;
+      }
+      rows.push({ kind: "game", topic: lessons.find(l => l.id === r.lessonId).title,
+        perfect: r.score === r.total, score: r.score, total: r.total });
+    }
+    return rows;
+  }
+  function home(move) {
+    const rows = steps();
+    const label = data.active?.extra ? "Krótka powtórka" : course.current().title;
+    elements.startAuto.textContent = data.active ? "Wznów" : "Zaczynajmy";
+    review.hidden = Boolean(data.active) || !course.reviewLesson();
+    elements.startTitle.querySelector(".kropka-bubble").textContent = data.active ? "Dokończmy rundę!" :
+      rows.length ? "Gotowi na kolejne słowa?" : "Cześć! Zagramy razem?";
+    renderPath(elements.homePath, rows, null, { planned: true, move: move && !data.rounds.at(-1)?.extra,
+      goal: data.active?.extra ? label : "Runda " + (rows.length + 1) + " · " + label });
+    message.hidden = course.persisted;
+    message.textContent = "Postęp tej gry będzie dostępny tylko do zamknięcia strony.";
+  }
+  function progress(hasLegacy) {
+    const rows = steps();
+    renderPath(saved, rows, null, { planned: true, full: true, goal: "Lekcje z Kropką" });
+    document.querySelector("#progress-path").hidden = !hasLegacy;
+    if (rows.length) elements.myProgressEmpty.hidden = true;
+    elements.myProgressName.hidden = true;
+    elements.editPlayerButton.hidden = true;
+  }
+  function begin(extra = false) {
+    const round = course.begin(extra);
+    if (!round) {
+      message.hidden = false;
+      message.textContent = "Wybierz temat i zagrajmy w zwykłą grę.";
+      document.querySelector("#choose-topic").focus();
+      return;
+    }
+    const lesson = course.current();
+    function start() {
+      course.resume();
+      openLesson(restore(round, lesson.title));
+    }
+    if (round.intro) intro(lesson, start, () => { course.pause(); home(false); });
+    else start();
+  }
+  function answer(state, choice) {
+    const a = course.answer(state.questions[state.currentIndex].id, choice);
+    if (!a) return null;
+    if (!a.correct) state.questions = questions(data.active);
+    return a;
+  }
+  return {
+    begin, home, progress, answer, pause: course.pause, hint: course.hint, finish: course.finish,
+    boot() { if (data.active && !data.active.paused) begin(); },
+    number: () => steps().length,
+    coins: () => data.rounds.reduce((sum, r) => sum + r.score, 0) +
+      (data.active?.attempts.filter(a => a.correct).length ?? 0),
+  };
+}
