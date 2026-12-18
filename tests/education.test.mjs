@@ -112,7 +112,10 @@ test("Pomyłka, korekta i krótka powtórka nie przeskakują etapu ani lekcji",
   assert.equal(c.current().id, "o-swap");
   const extra = c.begin(true);
   assert.equal(extra.slots.length, 5);
+  assert.ok(extra.slots.some(s => s.targetId === first.targetId));
+  const stages = structuredClone(c.data.items);
   finish(c);
+  assert.deepEqual(c.data.items, stages);
   assert.equal(c.current().id, "o-swap");
   assert.equal(c.data.items[first.targetId].stage, 0);
   const next = c.begin();
@@ -120,6 +123,24 @@ test("Pomyłka, korekta i krótka powtórka nie przeskakują etapu ani lekcji",
   finish(c);
   assert.equal(next.attempts[0].hintUsed, true);
   assert.equal(next.attempts.at(-1).independent, true);
+});
+
+test("Inna karta, nowszy format lub brak zapisu nie usuwają postępów", () => {
+  const f = fixture();
+  const old = f.load(), fresh = f.load();
+  const round = fresh.begin();
+  fresh.answer(round.slots[0].id, right(round.slots[0]));
+  old.begin();
+  assert.equal(old.persisted, false);
+  assert.deepEqual(f.load().data.active, round);
+  f.store.set(storageKey, '{"schema":2}');
+  const offline = f.load();
+  offline.begin();
+  assert.equal(offline.persisted, false);
+  assert.equal(f.store.get(storageKey), '{"schema":2}');
+  const denied = createCourse({ getItem() { throw Error("brak"); } }, () => "local");
+  assert.equal(denied.begin().slots.length, 10);
+  assert.equal(denied.persisted, false);
 });
 
 test("Samodzielny sukces przyspiesza dopiero po terminie, przerwy 1, 3, 7, 14 dni", () => {

@@ -44,6 +44,7 @@ export function plan(lesson, progress, { now = Date.now(), random = Math.random,
   const selected = [];
   let budget = 500;
   const problem = id => items[id]?.needsWork;
+  const recentErrors = new Set(progress.rounds.at(-1)?.attempts.filter(a => a.correct === false).map(a => a.targetId));
   const fresh = id => !items[id];
   const due = id => items[id]?.dueAt <= now;
   const priority = id => {
@@ -52,6 +53,7 @@ export function plan(lesson, progress, { now = Date.now(), random = Math.random,
     const uses = selected.filter(k => k === id).length;
     let score = random() * 3 - uses * 18;
     if (!covered) score += 12;
+    if (recentErrors.has(id) && !uses) score += 10;
     if (problem(id) && selected.filter(problem).length < (extra ? size : lesson.policy.problems)) score += 9;
     else if (fresh(id) && selected.filter(fresh).length < lesson.policy.fresh) score += 6;
     else if (due(id)) score += 4;
@@ -65,7 +67,8 @@ export function plan(lesson, progress, { now = Date.now(), random = Math.random,
     if (--budget < 0) return false;
     const i = selected.length;
     if (i === size) {
-      if (extra) return selected.some(problem) && new Set(selected.map(position)).size === 2;
+      if (extra) return selected.some(id => recentErrors.size ? recentErrors.has(id) : problem(id)) &&
+        new Set(selected.map(position)).size === 2;
       if (!coverage(selected, lesson)) return false;
       if (lesson.type === "exception" && !pool.filter(id => targets.get(id).strategy === "exception").every(id => selected.includes(id))) return false;
       if (guide && selected.slice(1, -1).filter(id => targets.get(id).ruleId === lesson.ruleId).length < 2) return false;

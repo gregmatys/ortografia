@@ -10,13 +10,13 @@ const rules = {};
 function rule(id, topicId, intro, examples, contrasts, exceptions = []) {
   rules[id] = { id, topicId, intro, examples, contrasts, exceptions, requires: [], norm: "2026-01-01", status };
 }
-rule("o-o", O, "W słowie „stół” piszemy ó, bo mówimy „stoły”. Poszukaj o w słowie z tej samej rodziny.",
+rule("o-o", O, "W słowie „stół” piszemy „ó”, bo mówimy „stoły”. Szukaj „o” w słowie z tej samej rodziny.",
   ["stół", "wóz"], ["but", "kubek"]);
-rule("ch-sz", H, "Mucha ma ch, bo mała mucha to muszka. Sz w pokrewnym słowie pomaga wybrać ch.",
+rule("ch-sz", H, "Mała mucha to muszka. Piszemy „ch” w słowie „mucha”, bo w „muszce” zmienia się ono w „sz”.",
   ["mucha", "ucho"], ["hak", "hamak"]);
-rule("rz-r", R, "Morze piszemy przez rz, bo mówimy „morski”. Szukaj r w słowie z tej samej rodziny.",
+rule("rz-r", R, "Morze piszemy przez „rz”, bo mówimy „morski”. Szukaj „r” w słowie z tej samej rodziny.",
   ["morze", "orzeł"], ["żaba", "żuk"]);
-rule("owka", O, "W wielu słowach na -ówka piszemy ó. Spójrz na te dwa przykłady. Są też wyjątki!",
+rule("owka", O, "Żagiel jest na żaglówce. Gdy tworzymy takie nazwy, zwykle dodajemy -ówka z „ó”. Są też wyjątki!",
   ["żaglówka", "żarówka"], ["kubek", "but"], ["zasuwka", "skuwka", "wsuwka"]);
 export { rules };
 

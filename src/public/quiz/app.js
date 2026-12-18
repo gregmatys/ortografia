@@ -786,8 +786,8 @@ function revealPair(question) {
 
 function chooseAnswer(chosenButton) {
   if (!state || state.answered || suspended || elements.quizScreen.hidden) return;
-  if (!answerButtons.includes(chosenButton)) return;
   if (state.education) {
+    if (!answerButtons.includes(chosenButton)) return;
     const event = education.answer(state, chosenButton.dataset.answer);
     if (!event) return;
     state.hintUsed = event.hintUsed;
@@ -880,7 +880,11 @@ async function advanceAfterFeedback(delay, speech) {
   const index = round.currentIndex;
   if (speech && elements.soundEffects.checked) {
     const start = performance.now();
-    await kropkaVoice.play([speech]);
+    const playback = kropkaVoice.play([speech]);
+    if (round.education) {
+      // Wolne nagranie pochwały nie wstrzymuje następnego zadania.
+      await Promise.race([playback, new Promise(resolve => window.setTimeout(resolve, delay))]);
+    } else await playback;
     // „Dalej”, zmiana tematu i powrót do menu przerywają poprzednią wypowiedź.
     if (state !== round || round.currentIndex !== index || round.completedAt !== null) return;
     delay = Math.max(250, delay - (performance.now() - start));

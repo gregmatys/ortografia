@@ -14,7 +14,8 @@ function tomorrow(at, days) {
 function schedule(previous, attempt) {
   const { at, correct, independent } = attempt;
   if (!correct || !independent) {
-    return { stage: 0, needsWork: true, dueAt: tomorrow(at, 1), lastAt: at };
+    return { stage: 0, needsWork: true, afterError: !correct || attempt.correction,
+      dueAt: tomorrow(at, 1), lastAt: at };
   }
   if (previous?.dueAt > at) return { ...previous, lastAt: at };
   const stage = Math.min((previous?.stage ?? 0) + 1, intervals.length);
@@ -27,14 +28,18 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
   let data;
   let writable = true;
   let persisted = true;
+  let snapshot;
   try {
-    const saved = JSON.parse(storage.getItem(storageKey) || "null");
+    snapshot = storage.getItem(storageKey) ?? null;
+    const saved = JSON.parse(snapshot || "null");
     if (saved && (saved.schema !== 1 || saved.version !== version || !saved.profile ||
         !Array.isArray(saved.rounds) || !saved.items ||
         saved.rounds.some(r => !byId(r.lessonId) || !Array.isArray(r.attempts)) ||
         (saved.active && (!byId(saved.active.lessonId) || !Array.isArray(saved.active.attempts) ||
-          !saved.active.slots?.length || saved.active.slots.some(s => !targets.has(s.targetId)) ||
-          saved.active.attempts.length > saved.active.slots.length)))) throw Error("Nieznany zapis");
+          !Array.isArray(saved.active.slots) || saved.active.slots.length !== (saved.active.extra ? 5 : 10) ||
+          saved.active.slots.some((s, i) => !targets.has(s.targetId) || s.id !== saved.active.id + ":" + i) ||
+          saved.active.attempts.some((a, i) => a.questionId !== saved.active.slots[i]?.id ||
+            a.targetId !== saved.active.slots[i]?.targetId))))) throw Error("Nieznany zapis");
     data = saved;
   } catch { writable = persisted = false; }
   data ??= { schema: 1, version, profile: id(), rounds: [], items: {}, active: null };
@@ -42,7 +47,14 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
   function save() {
     if (!writable) return;
     try {
-      storage.setItem(storageKey, JSON.stringify(data));
+      // Starsza karta nie może cofnąć zatwierdzonych odpowiedzi nowszej karty.
+      if ((storage.getItem(storageKey) ?? null) !== snapshot) {
+        writable = persisted = false;
+        return;
+      }
+      const next = JSON.stringify(data);
+      storage.setItem(storageKey, next);
+      snapshot = next;
       persisted = true;
     } catch { persisted = false; }
   }
@@ -99,14 +111,14 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const hintUsed = r.hintUsed || role === "guided";
     const firstAttempt = !r.attempts.some(a => a.targetId === targetId);
     const previous = data.items[targetId];
-    const correction = role === "correction" || Boolean(previous?.needsWork && previous.dueAt > at);
+    const correction = role === "correction" || Boolean(previous?.afterError && previous.dueAt > at);
     const shown = !r.extra && i < 2 && current().examples.includes(targetId);
-    const independent = firstAttempt && !hintUsed && !correction && !shown;
+    const independent = firstAttempt && !hintUsed && !correction && !shown && !r.extra;
     const correct = choice === target.question.answer;
     const attempt = { questionId, targetId, role, choice, correct, firstAttempt, hintUsed, correction,
       independent, at, ruleId: target.ruleId ?? null };
     // Powtórzenie po sukcesie nie odbiera wcześniejszego postępu.
-    if (!correct || firstAttempt || hintUsed) data.items[targetId] = schedule(previous, attempt);
+    if (!correct || (firstAttempt && !r.extra) || hintUsed) data.items[targetId] = schedule(previous, attempt);
     attempt.dueAt = data.items[targetId].dueAt;
     r.attempts.push(attempt);
     r.hintUsed = false;
