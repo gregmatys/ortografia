@@ -1,0 +1,28 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+test("Lekcje wymagają jednocześnie wariantu testowego i jawnej flagi", t => {
+  const root = mkdtempSync(join(tmpdir(), "ortolama-flags-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const target of ["test", "www", "ios"]) {
+    const dir = join(root, target);
+    execFileSync(process.execPath, ["build.mjs"], { env: {
+      ...process.env, OUTPUT: dir, ORTOLAMA_TARGET: target, ORTOLAMA_EDUCATION: "1",
+    } });
+    const read = name => readFileSync(join(dir, name), "utf8");
+    assert.equal(existsSync(join(dir, "quiz/education")), target === "test");
+    assert.equal(read("quiz/app.js").includes("createEducation"), target === "test");
+    assert.equal(read("quiz/app.js").includes("statystyki.runda"), target === "www");
+    if (target === "test") {
+      const offline = JSON.parse(read("ortolama-sw.js").match(/self\.gameFiles = (\[.*\]);/)[1]);
+      for (const f of ["view.js", "view.css", "catalog.js", "planner.js", "progress.js"]) {
+        assert.ok(offline.includes("/quiz/education/" + f));
+      }
+      assert.doesNotMatch(offline.join(" "), /pomiar|\/family\/|\/api\/|\/admin\//);
+    }
+  }
+});

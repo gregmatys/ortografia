@@ -1,0 +1,167 @@
+import { test, expect } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, sep } from "node:path";
+import { preview } from "../../scripts/preview.mjs";
+import { lessons, targets } from "../../src/public/quiz/education/catalog.js";
+import { storageKey } from "../../src/public/quiz/education/progress.js";
+
+let server, dir, url;
+test.beforeAll(async () => {
+  dir = mkdtempSync(join(tmpdir(), "ortolama-education-"));
+  execFileSync(process.execPath, ["build.mjs"], { env: {
+    ...process.env, OUTPUT: dir, ORTOLAMA_TARGET: "test", ORTOLAMA_EDUCATION: "1",
+  } });
+  const csp = readFileSync(join(dir, ".htaccess"), "utf8").match(/Content-Security-Policy "([^"]+)"/)[1];
+  server = preview(dir + sep);
+  server.prependListener("request", (_, res) => res.setHeader("Content-Security-Policy", csp));
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  url = "http://127.0.0.1:" + server.address().port;
+});
+test.afterAll(() => {
+  server?.close();
+  if (dir) rmSync(dir, { recursive: true, force: true });
+});
+
+const read = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
+const click = (p, selector) => p.locator(selector).evaluate(el => el.click());
+const next = p => click(p, "#feedback-next");
+const answer = async (p, wrong = false) => {
+  const { active: r } = await read(p);
+  const target = targets.get(r.slots[r.attempts.length].targetId);
+  const q = target.question;
+  const choice = wrong ? q.options.find(v => v !== q.answer) : q.answer;
+  await p.locator('#answer-grid [data-answer="' + choice + '"]').evaluate(b => { b.click(); b.click(); });
+};
+
+test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiarów", async ({ page }) => {
+  const problems = [];
+  page.on("pageerror", e => problems.push(e.message));
+  page.on("request", r => {
+    if (r.method() !== "GET" || (/^https?:/.test(r.url()) && new URL(r.url()).origin !== url) ||
+        /pomiar|\/family\/|\/api\/|\/admin\//.test(r.url())) problems.push(r.url());
+  });
+  await page.goto(url);
+  await page.locator("#sound-effects").press("Space");
+  for (const [i, l] of lessons.entries()) {
+    await click(page, "#start-auto");
+    if (l.intro) {
+      await expect(page.locator("#lesson-intro")).toBeVisible();
+      await expect(page.locator("#quiz-screen")).toBeHidden();
+      await expect(page.locator("#lesson-intro mark").first()).toBeVisible();
+      if (i === 1) {
+        const original = (await read(page)).active;
+        await page.reload();
+        expect((await read(page)).active).toEqual(original);
+      }
+      await page.locator("#lesson-intro .key").press("Enter");
+    }
+    await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "10");
+    for (let j = 0; j < 10; j++) {
+      const r = (await read(page)).active;
+      const s = r.slots[j], q = targets.get(s.targetId).question;
+      expect(r.lessonId).toBe(l.id);
+      expect(r.attempts.length).toBe(j);
+      const visible = await page.locator("#quiz-screen").innerText();
+      expect(visible.toLowerCase().split(/[^\p{L}]/u)).not.toContain(q.word);
+      if (q.textOnly) {
+        await expect(page.locator("#question-context")).toBeVisible();
+        await expect(page.locator("#speak-button")).toBeHidden();
+        expect(await page.locator("#question-illustration img").count()).toBe(0);
+      }
+      if (s.role === "guided") await expect(page.locator("#question-context")).toBeVisible();
+      if (s.role === "transfer") expect((await read(page)).items[s.targetId]).toBeUndefined();
+      await answer(page, !i && j === 0);
+      if (!i && j === 0) {
+        await expect(page.locator("#feedback-text")).toContainText("zapamiętać");
+        const saved = (await read(page)).active;
+        await page.reload();
+        expect((await read(page)).active).toEqual(saved);
+      } else await next(page);
+    }
+    await expect(page.locator("#result-screen")).toBeVisible();
+    expect((await read(page)).rounds[i].score).toBe(i ? 10 : 9);
+    await click(page, "#result-home");
+    if (!i) await expect(page.locator("#lesson-review")).toBeVisible();
+  }
+  await click(page, "#my-progress-button");
+  await expect(page.locator("#lesson-history .done")).toHaveCount(14);
+  await expect(page.locator("#edit-player-button")).toBeHidden();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("ortografia-runda-v1:")))).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test("Zapis zwykłego miksu i lekcji na tym samym urządzeniu, powrót po odświeżeniu", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(url);
+  await page.locator("#sound-effects").press("Space");
+  await click(page, "#choose-topic");
+  await click(page, '[data-topic="miks"]');
+  await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "12");
+  await page.locator("#answer-grid button").first().evaluate(b => b.click());
+  await next(page);
+  await click(page, "#quiz-back");
+  await click(page, "#topics-back");
+  const legacy = () => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)
+    .filter(([k]) => /ortografia-runda-v1:|ortolama-active-round-v1/.test(k))));
+  const before = await legacy();
+  expect(Object.keys(before)).toHaveLength(2);
+  await click(page, "#start-auto");
+  await click(page, "#kropka-tip");
+  await page.reload();
+  await answer(page, true);
+  await next(page);
+  const active = (await read(page)).active;
+  expect(active.attempts[0].hintUsed).toBe(true);
+  await click(page, "#quiz-back");
+  await page.reload();
+  await expect(page.locator("#start-auto")).toHaveText("Wznów");
+  await click(page, "#start-auto");
+  expect((await read(page)).active.slots).toEqual(active.slots);
+  for (let i = 1; i < 10; i++) { await answer(page); await next(page); }
+  await click(page, "#result-home");
+  await click(page, "#lesson-review");
+  await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "5");
+  for (let i = 0; i < 5; i++) { await answer(page); await next(page); }
+  await click(page, "#result-home");
+  await expect(page.locator("#home-path .path-heading")).toContainText("2");
+  expect(await legacy()).toEqual(before);
+  await click(page, "#resume-round");
+  await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "12");
+  for (let i = 1; i < 12; i++) {
+    await page.locator("#answer-grid button").first().evaluate(b => b.click());
+    await next(page);
+  }
+  await expect(page.locator("#result-screen")).toBeVisible();
+  const values = Object.values(await legacy());
+  expect(values).toHaveLength(1);
+  expect(JSON.parse(values[0]).total).toBe(12);
+  expect((await read(page)).rounds).toHaveLength(2);
+});
+
+test("WebKit · nagrania, wyciszenie i wolne pobieranie", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true,
+    isMobile: true, serviceWorkers: "block", reducedMotion: "reduce" });
+  try {
+    await page.route("**/quiz/audio/**", async route => {
+      await new Promise(resolve => setTimeout(resolve, 400));
+      await route.continue().catch(() => {});
+    });
+    await page.goto(url);
+    await page.locator("#start-auto").tap();
+    await expect(page.locator("#answer-grid button").first()).toBeEnabled();
+    const time = selector => page.locator(selector).evaluate(el => el.currentTime);
+    await expect.poll(() => time("#word-audio")).toBeGreaterThan(0);
+    await page.locator("#sound-effects").press("Space");
+    const src = await page.locator("#word-audio").getAttribute("src");
+    await answer(page); await next(page);
+    await expect(page.locator("#word-audio")).toHaveAttribute("src", src);
+    await expect.poll(() => page.locator("#word-audio").evaluate(el => el.paused)).toBe(true);
+    await page.locator("#sound-effects").press("Space");
+    for (let i = 1; i < 10; i++) { await answer(page); await next(page); }
+    await expect.poll(() => time("#summary-audio")).toBeGreaterThan(0);
+    await page.locator("#result-home").tap();
+    expect(await page.locator("#summary-audio").evaluate(el => el.paused)).toBe(true);
+  } finally { await page.close(); }
+});
