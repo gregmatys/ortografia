@@ -1,0 +1,17 @@
+<dialog id="keys" aria-labelledby="keys-title">
+  <form method="dialog"><button class="close" aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14m0-14L5 19"/></svg></button></form>
+  <h2 id="keys-title">Klucze dostępu</h2>
+  <p>Dodaj klucz na swoim urządzeniu. Następnym razem możesz potwierdzić logowanie przez Touch ID, Face ID lub kod urządzenia.</p>
+  <ul id="key-list"></ul>
+  <p id="key-empty" hidden>Nie masz jeszcze zapisanego klucza.</p>
+  <form id="key-confirm" method="post" hidden>
+    <label for="key-password">Aby zmienić klucze, potwierdź hasło do panelu.</label>
+    <input id="key-password" type="password" maxlength="72" autocomplete="current-password" required>
+    <button class="outline">Potwierdź hasło</button>
+  </form>
+  <button type="button" class="primary" id="add-key" hidden>Dodaj klucz</button>
+  <p id="key-unsupported" hidden>Ta przeglądarka nie obsługuje dodawania kluczy.</p>
+  <p id="key-status" role="status"></p>
+  <p class="sub">Hasło nadal działa, także po utracie urządzenia.</p>
+</dialog>
+<script type="module" src="/admin/keys.js?v=access1"></script>

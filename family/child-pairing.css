@@ -1,0 +1,62 @@
+.progress-sharing {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  margin: 4px auto 15px;
+}
+
+.progress-sharing .soft-button,
+.device-pairing .soft-button {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+#progress-device-status { margin: 0 0 14px; color: var(--cover-muted); }
+
+.device-pairing {
+  --focus-ring: var(--cover);
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: clamp(18px, 5vw, 29px);
+  border: 2px solid var(--paper-edge);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.device-pairing::backdrop { background: #23173eb3; }
+.device-pairing h2 { font: 650 1.65rem/1.1 var(--display-font); }
+.device-pairing p { margin-block: 12px; }
+.device-pairing .soft-button { color: var(--cover-edge); }
+.device-pairing .key { --bevel: 5px; margin-bottom: 10px; }
+.device-pairing button:disabled { opacity: .6; }
+.device-pairing form[method="dialog"] { margin-top: 6px; }
+
+#pair-device { display: grid; gap: 8px; margin-top: 14px; }
+#pair-device label { font-weight: 700; }
+#device-code {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--lavender-edge);
+  border-radius: 10px;
+  background: #fffdf6;
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: .12em;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#device-code:focus-visible { outline: 2px solid var(--cover); outline-offset: 2px; }
+#device-pairing-number {
+  display: block;
+  width: fit-content;
+  margin: 10px 0;
+  padding: 5px 17px;
+  border-radius: 10px;
+  background: var(--lavender);
+  font: 650 2rem/1.25 var(--display-font);
+  letter-spacing: .12em;
+}

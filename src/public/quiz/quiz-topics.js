@@ -295,6 +295,7 @@ const topicBank = [
       2: [
         gap("wr[ó]bel", { explanation: "W „wróblu” piszemy „ó”. Porównaj „wróbel” i „wróbelek”." }),
         gap("p[ó]łka", { explanation: "W „półce” piszemy „ó”, tak jak w „półeczce”." }),
+        gap("k[ó]łko", { rule: "o-to-o", explanation: "Porównaj „kółko” i „koło”. W słowie „koło” w tym miejscu pojawia się „o”." }),
         gap("t[u]nel", { explanation: "W słowach „tunel” i „tunele” po „t” piszemy „u” otwarte." }),
         gap("b[u]dyń", { explanation: "W słowach „budyń” i „budyniowy” po „b” piszemy „u” otwarte." }),
       ],
@@ -306,6 +307,9 @@ const topicBank = [
       ],
     },
     extraQuestions: [
+      gap("mi[ó]d", { rule: "o-to-o", explanation: "Porównaj „miód” i „miody”. W słowie „miody” zamiast „ó” pojawia się „o”." }),
+      gap("[u]lica", { rule: "u-start", explanation: "Słowa „ulica” i „uliczka” zaczynają się od „u” otwartego." }),
+      gap("[u]lewa", { rule: "u-start", explanation: "Na początku słowa „ulewa” piszemy „u” otwarte.", context: "Bardzo mocny deszcz." }),
       gap("dzi[ó]b", { rule: "o-to-o", explanation: "Porównaj „dziób” i „dzioby”. W liczbie mnogiej „ó” zmienia się w „o”." }),
       gap("ł[ó]dź", { rule: "o-to-o", explanation: "Powiedz „łódź”, a potem „łodzie”. W drugim słowie „ó” zmienia się w „o”.", context: "Można nią pływać po wodzie." }),
       gap("[u]czeń", { rule: "u-start", explanation: "„Uczeń” i „uczennica” zaczynają się od „u” otwartego." }),
@@ -348,15 +352,19 @@ const topicBank = [
         gap("kału[ż]a", { explanation: "W „kałuży” i „kałużach” po „u” piszemy „ż” z kropką." }),
         gap("o[rz]eł", { explanation: "Powiedz „orzeł” i „orły”. W słowie „orły” w miejscu „rz” pojawia się „r”." }),
         gap("b[rz]uch", { explanation: "W „brzuchu” po „b” piszemy „rz”, tak jak w „brzuszku”.", rule: "rz-after" }),
+        gap("b[rz]oskwinia", { rule: "rz-after", explanation: "W słowie „brzoskwinia” po „b” piszemy „rz”." }),
       ],
       3: [
         gap("wstą[ż]ka", { explanation: "Porównaj „wstążkę” i „wstęgę”. W „wstędze” w miejscu „ż” pojawia się „g”.", rule: "z-to-g" }),
         gap("[ż]onkil", { explanation: "„Żonkil” i „żonkile” zaczynają się od „ż” z kropką.", context: "Żółty wiosenny kwiat z trąbką pośrodku." }),
         gap("wie[rz]ba", { explanation: "W „wierzbie” i „wierzbach” tuż przed „b” piszemy „rz”." }),
         gap("wachla[rz]", { explanation: "Słowo „wachlarz” kończy się na „rz”. Słychać je wyraźniej w słowie „wachlarze”." }),
+        gap("g[rz]echotka", { rule: "rz-after", explanation: "W słowie „grzechotka” po „g” piszemy „rz”. Tak samo zaczyna się „grzechotać”." }),
       ],
     },
     extraQuestions: [
+      gap("gara[ż]", { explanation: "Garaż i garaże piszemy przez „ż” z kropką." }),
+      gap("ły[ż]wy", { explanation: "W słowach „łyżwy” i „łyżwiarz” po „y” piszemy „ż” z kropką." }),
       gap("nietope[rz]", { explanation: "Słowo „nietoperz” kończy się na „rz”. W słowie „nietoperze” też piszemy „rz”." }),
       gap("g[rz]ądka", { rule: "rz-after", explanation: "W słowie „grządka” po „g” wpisz „rz”, tak jak w „grzędzie”." }),
       gap("[rz]eźba", { explanation: "Na początku słów „rzeźba” i „rzeźbiarz” piszemy „rz”." }),
@@ -399,15 +407,19 @@ const topicBank = [
         gap("[h]iena", { explanation: "Na początku słów „hiena” i „hieny” piszemy „h”." }),
         gap("[ch]ata", { explanation: "W słowach „chata” i „chatka” na początku piszemy „ch”." }),
         gap("mar[ch]ew", { explanation: "W słowie „marchew” po „r” piszemy „ch”, tak jak w „marchewce”." }),
+        gap("uśmie[ch]", { rule: "ch-to-sz", explanation: "Porównaj „uśmiech” i „uśmieszek”. W słowie „uśmieszek” w miejscu „ch” pojawia się „sz”." }),
       ],
       3: [
         gap("wa[h]adło", { explanation: "W „wahadle” i „wahaniach” po „wa” piszemy „h”.", context: "Ciężarek, który kołysze się w przód i w tył." }),
         gap("bo[h]ater", { explanation: "„Bohater” ma „h” po „o”. „Bohaterka” ma w tym miejscu tę samą literę." }),
         gap("p[ch]ła", { explanation: "W słowach „pchła” i „pchły” po „p” piszemy „ch”." }),
         gap("s[ch]ronisko", { explanation: "„Schronisko” ma „ch” tuż po „s”, tak jak „schron”.", context: "Miejsce, w którym opiekuje się bezdomnymi zwierzętami." }),
+        gap("[h]uba", { explanation: "Huba i huby zaczynają się literą „h”.", context: "Grzyb, który rośnie na pniu drzewa." }),
       ],
     },
     extraQuestions: [
+      gap("[h]ełm", { explanation: "Hełm i hełmy zaczynają się literą „h”.", context: "Twarde nakrycie chroniące głowę." }),
+      gap("gro[ch]", { rule: "ch-to-sz", explanation: "Porównaj „groch” i „groszek”. Końcowe „ch” w słowie „groch” zmienia się w „sz” w słowie „groszek”." }),
       gap("ci[ch]o", { rule: "ch-to-sz", explanation: "Porównaj „cicho” i „ciszej”. W słowie „ciszej” zamiast „ch” pojawia się „sz”." }),
     ],
     questions: [

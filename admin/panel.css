@@ -113,6 +113,51 @@ dd{font-weight:600;margin:0;white-space:nowrap}
 .primary{border-radius:12px;background:var(--purple);color:white}
 .primary:not(:disabled):hover{background:#5530a9;color:white}
 .login a,.privacy a{display:inline-block;font-size:.93rem;margin-top:12px}
+.logout{display:flex;align-items:center;gap:20px}
+.logout button{min-height:44px}
+/* Panel autora */
+.login{min-height:100vh;min-height:100svh;background:#f4f1fc;display:flex;align-items:center;justify-content:center;padding:18px}
+.login main{margin:0;width:min(410px,100%);padding:clamp(22px,6vw,36px);text-align:center;border-radius:26px;
+  border:1px solid #e8e2f5;box-shadow:0 12px 40px #3a16650a}
+.login .brand{justify-content:center;font-size:1.75rem;gap:10px}
+.login .lama{width:52px;height:52px}
+.login h1{color:#706585;font:500 1rem/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  letter-spacing:0;margin:10px 0 25px}
+.login .welcome{margin:0 auto 20px;font-size:.965rem;color:#524969;max-width:31ch;line-height:1.5;text-wrap:pretty}
+.login label{text-align:left;display:block;font-weight:600;font-size:.92rem}
+.login input[type=password]{height:48px;width:100%;margin:7px 0 16px;font-size:1rem}
+.login [role=alert]{margin-bottom:13px;font-size:.94rem;text-align:left}
+.login .primary{display:flex;align-items:center;justify-content:center;gap:9px;min-height:51px;height:auto;
+  margin:0;padding:13px 10px 14px;border-radius:15px;box-shadow:0 3px 0 #482693;white-space:normal;
+  font:550 1.12rem/1.25 var(--display);transition:background .16s,transform .12s,box-shadow .12s}
+.login .primary:active{transform:translateY(2px);box-shadow:0 1px 0 #482693}
+.login .primary svg{flex:none;width:24px;height:24px;stroke-width:1.65}
+.login .primary:disabled{opacity:.68}
+.login .alternate{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:12px 0 -12px;
+  color:#6346a0;background:transparent;font-size:.94rem;font-weight:500;text-decoration:none}
+.login .alternate:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:390px){.login{padding:12px}.login main{padding:25px 20px}.login .primary{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){.login .primary{transition:none}}
+#keys h2{font-size:1.75rem;margin-bottom:14px}
+#keys p,#key-confirm{font-size:.93rem}
+#keys .sub{font-size:.84rem;margin-top:12px}
+#key-list{list-style:none;padding:0;margin:18px 0 8px}
+#key-list li{display:flex;align-items:center;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0;font-weight:600}
+#key-list small{display:block;font-weight:400;margin-top:3px}
+#key-list button{color:var(--red);font-size:.9rem;min-height:44px;padding:0 6px}
+#key-empty,#key-confirm{padding:14px;border-radius:12px;background:var(--soft);margin:14px 0}
+#key-confirm input{width:100%;margin:8px 0 12px;font-size:1rem}
+#key-status:not(:empty){border-radius:11px;background:var(--soft);padding:12px;margin:10px 0;font-size:.9rem;color:var(--ink)}
+@media(max-width:980px){
+  #manage-keys span{display:none}
+  .logout{gap:10px}
+  #manage-keys{width:38px;justify-content:center}
+  #manage-keys svg{width:22px;height:22px}
+}
+@media(max-width:480px){
+  #keys{padding:20px}
+  #keys h2{font-size:1.5rem}
+}
 [role=alert]{color:var(--red)}
 .privacy main{width:min(680px,92%)}.privacy p{line-height:1.65;margin:10px 0 24px;color:var(--ink)}
 @media(max-width:980px){

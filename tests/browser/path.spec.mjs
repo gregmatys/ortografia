@@ -250,6 +250,12 @@ test("WWW · zapis pakietu, ponowne otwarcie offline, Graj dalej i edycja pseud
     await page.locator("#result-home").tap();
     await expect(page.locator("#home-path [aria-current=step] .path-number")).toHaveText("2");
     await page.locator("#my-progress-button").tap();
+    await expect(page.locator("#progress-device-status")).toBeHidden();
+    const pairButton = page.getByRole("button", { name: "Mam kod od rodzica" });
+    await pairButton.tap();
+    const pairDialog = page.getByRole("dialog", { name: "Połącz urządzenie dziecka" });
+    await expect(pairDialog.locator("#device-status")).toHaveText("Połącz się z internetem i spróbuj ponownie.");
+    await pairDialog.getByRole("button", { name: "Zamknij" }).tap();
     await page.locator("#edit-player-button").tap();
     await page.locator("#player-name").fill("Ala");
     await page.locator("#save-player-button").tap();

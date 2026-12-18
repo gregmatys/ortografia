@@ -21,6 +21,7 @@
     "@playwright/test": "1.66.0",
     "esbuild": "0.28.2",
     "jsdom": "28.1.0",
+    "jsqr": "1.4.0",
     "pngjs": "7.0.0"
   },
   "dependencies": {
@@ -28,7 +29,8 @@
     "@capacitor/core": "8.7.1",
     "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.7.1",
-    "@capacitor/preferences": "8.0.1"
+    "@capacitor/preferences": "8.0.1",
+    "qrcode-generator": "2.0.4"
   },
   "version": "1.0.0",
   "engines": {

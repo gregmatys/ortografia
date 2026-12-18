@@ -292,6 +292,18 @@ const files = new Map([
   ["remiza", "remiza.mp3"],
   ["menażka", "menazka.mp3"],
   ["benzyna", "benzyna.mp3"],
+  ["miód", "miod.mp3"],
+  ["kółko", "kolko.mp3"],
+  ["ulica", "ulica.mp3"],
+  ["ulewa", "ulewa.mp3"],
+  ["brzoskwinia", "brzoskwinia.mp3"],
+  ["grzechotka", "grzechotka.mp3"],
+  ["garaż", "garaz.mp3"],
+  ["łyżwy", "lyzwy.mp3"],
+  ["hełm", "helm.mp3"],
+  ["huba", "huba.mp3"],
+  ["uśmiech", "usmiech.mp3"],
+  ["groch", "groch.mp3"],
 ]);
 
 const singleWordsFromPairs = new Set([
