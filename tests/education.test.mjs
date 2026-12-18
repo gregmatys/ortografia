@@ -1,0 +1,145 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { lessons, targets } from "../src/public/quiz/education/catalog.js";
+import { createCourse, storageKey } from "../src/public/quiz/education/progress.js";
+import { plan } from "../src/public/quiz/education/planner.js";
+
+function fixture(seed = 1) {
+  let seq = 0, at = new Date(2026, 11, 18, 12).getTime();
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const store = new Map();
+  const storage = { getItem: k => store.get(k), setItem: (k, v) => store.set(k, v) };
+  const load = () => createCourse(storage, () => "id-" + ++seq, () => at, random);
+  return { load, store, day: n => { at += n * 86400000; } };
+}
+const q = s => targets.get(s.targetId).question;
+const right = s => q(s).answer;
+const wrong = s => q(s).options.find(x => x !== right(s));
+function finish(c, choose = right) {
+  const r = c.data.active;
+  c.resume();
+  while (r.attempts.length < r.slots.length) {
+    const s = r.slots[r.attempts.length];
+    assert.ok(c.answer(s.id, choose(s)));
+  }
+  assert.ok(c.finish(r.id));
+  assert.equal(c.finish(r.id), false);
+  return r;
+}
+
+test("Czternaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze znanych luk", () => {
+  const starts = new Set();
+  for (let seed = 1; seed <= 32; seed++) {
+    const c = fixture(seed).load();
+    for (const [i, l] of lessons.entries()) {
+      const r = c.begin();
+      assert.equal(r.lessonId, l.id);
+      assert.equal(r.slots.length, 10);
+      assert.equal(r.intro, Boolean(l.intro));
+      if (r.intro) assert.equal(c.answer(r.slots[0].id, right(r.slots[0])), null);
+      if (l.type === "rule") {
+        assert.equal(r.slots[0].role, "guided");
+        assert.ok(r.slots.slice(1, -1).some(s => targets.get(s.targetId).ruleId === l.ruleId));
+        assert.equal(r.slots.at(-1).targetId, l.transfer);
+        assert.equal(c.data.items[l.transfer], undefined);
+      }
+      const sides = r.slots.map(s => q(s).options.indexOf(right(s))).join("");
+      if (!i) starts.add(sides);
+      assert.doesNotMatch(sides, /000|111/);
+      const known = new Set(Object.keys(c.data.items));
+      if (["mix", "review"].includes(l.type)) assert.ok(r.slots.every(s => known.has(s.targetId)));
+      assert.equal(l.categories.length, [6, 10, 13].includes(i) ? (i === 6 ? 2 : 3) : 1);
+      finish(c, s => seed % 3 === 0 ? wrong(s) : right(s));
+      for (const [n, s] of r.slots.entries()) {
+        assert.ok(!r.slots.slice(Math.max(0, n - 2), n).some(prev => q(prev).word === q(s).word));
+        assert.ok(l.pool.includes(s.targetId));
+        if (s.role === "correction") {
+          const earlier = r.attempts.slice(0, n).findLastIndex(a => a.targetId === s.targetId && !a.correct);
+          assert.ok(n - earlier >= 3 && n - earlier <= 5);
+          assert.ok(!r.attempts[n].independent);
+        }
+      }
+      for (const topic of l.categories) {
+        assert.equal(new Set(r.slots.filter(s => q(s).topicId === topic).map(right)).size, 2);
+      }
+    }
+    assert.equal(c.current().id, "recap");
+  }
+  assert.ok(starts.size > 4);
+});
+
+test("Mała pula ma zaplanowane powtórki lub bezpieczny powrót do gry", () => {
+  const l = lessons[0], p = { rounds: [], items: {} };
+  const small = pool => plan({ ...l, pool }, p);
+  assert.equal(small([]), null);
+  assert.equal(small(["brak"]), null);
+  assert.equal(small(l.pool.slice(0, 3)), null);
+  const slots = small(l.pool.slice(1, 4));
+  assert.equal(slots.length, 10);
+  assert.equal(slots.filter(s => s.role === "repeat").length, 7);
+  assert.ok(slots.every((s, i) => s.targetId !== slots[i - 1]?.targetId));
+  assert.equal(plan(lessons[12], p), null);
+});
+
+test("Zapis obok starej rundy, odtworzenie planu i podpowiedzi, podwójne kliknięcie", () => {
+  const f = fixture();
+  f.store.set("ortolama-active-round-v1", '{"schemaVersion":1,"round":{"id":"old"}}');
+  const c = f.load(), r = c.begin(), [first, second] = r.slots;
+  c.hint(first.id);
+  const after = f.load();
+  assert.deepEqual(after.begin(), r);
+  const a = after.answer(first.id, right(first));
+  assert.ok(a.firstAttempt && a.hintUsed && !a.independent);
+  assert.equal(after.data.items[first.targetId].stage, 0);
+  assert.equal(after.answer(first.id, wrong(first)), null);
+  after.answer(second.id, wrong(second));
+  const resumed = f.load();
+  assert.deepEqual(resumed.begin(), after.data.active);
+  assert.equal(resumed.answer(second.id, right(second)), null);
+  finish(resumed);
+  assert.equal(resumed.data.rounds[0].attempts.length, 10);
+  assert.equal(f.store.get("ortolama-active-round-v1"), '{"schemaVersion":1,"round":{"id":"old"}}');
+  assert.equal(f.load().current().id, "o-swap");
+  assert.doesNotMatch(f.store.get(storageKey), /playerName|pseudonym|name|email/i);
+});
+
+test("Pomyłka, korekta i krótka powtórka nie przeskakują etapu ani lekcji", () => {
+  const c = fixture(42).load(), r = c.begin(), first = r.slots[0];
+  c.answer(first.id, wrong(first));
+  const corrected = finish(c).attempts.find(a => a.correction && a.targetId === first.targetId);
+  assert.ok(corrected && !corrected.firstAttempt && !corrected.independent);
+  assert.equal(c.data.items[first.targetId].stage, 0);
+  assert.equal(c.current().id, "o-swap");
+  const extra = c.begin(true);
+  assert.equal(extra.slots.length, 5);
+  finish(c);
+  assert.equal(c.current().id, "o-swap");
+  assert.equal(c.data.items[first.targetId].stage, 0);
+  const next = c.begin();
+  assert.ok(next.intro);
+  finish(c);
+  assert.equal(next.attempts[0].hintUsed, true);
+  assert.equal(next.attempts.at(-1).independent, true);
+});
+
+test("Samodzielny sukces przyspiesza dopiero po terminie, przerwy 1, 3, 7, 14 dni", () => {
+  const f = fixture(), c = f.load();
+  const r = c.begin(), s = r.slots[0];
+  finish(c);
+  const item = () => c.data.items[s.targetId];
+  const due = () => new Date(item().dueAt).getTime();
+  assert.equal(item().stage, 1);
+  // Powtarzamy tę samą pulę na kolejnych datach, bez przesuwania zegara systemu.
+  c.data.rounds.length = 0;
+  let previous = due();
+  c.begin(); finish(c);
+  assert.equal(due(), previous);
+  for (const [i, days] of [1, 3, 7].entries()) {
+    f.day(days);
+    c.data.rounds.length = 0;
+    c.begin(); finish(c);
+    assert.equal(item().stage, i + 2);
+    assert.equal((due() - previous) / 86400000, [3, 7, 14][i]);
+    previous = due();
+  }
+});

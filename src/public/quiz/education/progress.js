@@ -1,0 +1,129 @@
+import { lessons, targets, version } from "./catalog.js";
+import { nextLesson, plan, retry } from "./planner.js";
+
+export const storageKey = "ortolama-education-v1";
+const intervals = [1, 3, 7, 14];
+const byId = id => lessons.find(lesson => lesson.id === id);
+const completed = p => p.rounds.filter(r => !r.extra).map(r => r.lessonId);
+
+function tomorrow(at, days) {
+  const d = new Date(at);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
+}
+
+function schedule(previous, attempt) {
+  const { at, correct, independent } = attempt;
+  if (!correct || !independent) {
+    return { stage: 0, needsWork: true, dueAt: tomorrow(at, 1), lastAt: at };
+  }
+  if (previous?.dueAt > at) return { ...previous, lastAt: at };
+  const stage = Math.min((previous?.stage ?? 0) + 1, intervals.length);
+  return { stage, needsWork: false, dueAt: tomorrow(at, intervals[stage - 1]), lastAt: at };
+}
+
+// Jeden atomowy zapis obejmuje plan, odpowiedzi i terminy. Dane starych rund
+// pozostają pod wcześniejszymi kluczami i wciąż obsługuje je player-progress.
+export function createCourse(storage, id, clock = Date.now, random = Math.random) {
+  let data;
+  let writable = true;
+  let persisted = true;
+  try {
+    const saved = JSON.parse(storage.getItem(storageKey) || "null");
+    if (saved && (saved.schema !== 1 || saved.version !== version || !saved.profile ||
+        !Array.isArray(saved.rounds) || !saved.items ||
+        saved.rounds.some(r => !byId(r.lessonId) || !Array.isArray(r.attempts)) ||
+        (saved.active && (!byId(saved.active.lessonId) || !Array.isArray(saved.active.attempts) ||
+          !saved.active.slots?.length || saved.active.slots.some(s => !targets.has(s.targetId)) ||
+          saved.active.attempts.length > saved.active.slots.length)))) throw Error("Nieznany zapis");
+    data = saved;
+  } catch { writable = persisted = false; }
+  data ??= { schema: 1, version, profile: id(), rounds: [], items: {}, active: null };
+
+  function save() {
+    if (!writable) return;
+    try {
+      storage.setItem(storageKey, JSON.stringify(data));
+      persisted = true;
+    } catch { persisted = false; }
+  }
+  function reviewLesson() {
+    const last = data.rounds.at(-1);
+    return last && !last.extra && last.attempts.some(a => !a.correct || a.hintUsed && a.role !== "guided")
+      ? byId(last.lessonId) : null;
+  }
+  function current() {
+    return data.active ? byId(data.active.lessonId) : nextLesson(completed(data));
+  }
+  function begin(extra = false) {
+    if (data.active) return data.active;
+    const lesson = extra ? reviewLesson() : current();
+    if (!lesson) return null;
+    const now = clock();
+    const planned = plan(lesson, data, { extra, now, random });
+    if (!planned) return null;
+    const round = id();
+    data.active = {
+      id: round, lessonId: lesson.id, type: extra ? "review" : lesson.type, extra,
+      startedAt: now, intro: Boolean(!extra && lesson.intro && !completed(data).includes(lesson.id)),
+      slots: planned.map((s, i) => ({ ...s, id: round + ":" + i })), attempts: [], hintUsed: false,
+    };
+    save();
+    return data.active;
+  }
+  function resume() {
+    if (!data.active) return;
+    data.active.intro = data.active.paused = false;
+    save();
+  }
+  function pause() {
+    if (!data.active) return;
+    data.active.paused = true;
+    save();
+  }
+  function hint(questionId) {
+    const r = data.active;
+    if (!r || r.intro || r.slots[r.attempts.length]?.id !== questionId) return;
+    r.hintUsed = true;
+    save();
+  }
+  function answer(questionId, choice) {
+    const r = data.active;
+    if (!r || r.intro || r.paused) return null;
+    const i = r.attempts.length;
+    const slot = r.slots[i];
+    if (!slot || slot.id !== questionId) return null;
+    const { targetId, role } = slot;
+    const target = targets.get(targetId);
+    if (!target.question.options.includes(choice)) return null;
+    const at = clock();
+    const hintUsed = r.hintUsed || role === "guided";
+    const firstAttempt = !r.attempts.some(a => a.targetId === targetId);
+    const previous = data.items[targetId];
+    const correction = role === "correction" || Boolean(previous?.needsWork && previous.dueAt > at);
+    const shown = !r.extra && i < 2 && current().examples.includes(targetId);
+    const independent = firstAttempt && !hintUsed && !correction && !shown;
+    const correct = choice === target.question.answer;
+    const attempt = { questionId, targetId, role, choice, correct, firstAttempt, hintUsed, correction,
+      independent, at, ruleId: target.ruleId ?? null };
+    // Powtórzenie po sukcesie nie odbiera wcześniejszego postępu.
+    if (!correct || firstAttempt || hintUsed) data.items[targetId] = schedule(previous, attempt);
+    attempt.dueAt = data.items[targetId].dueAt;
+    r.attempts.push(attempt);
+    r.hintUsed = false;
+    if (!correct) retry(r.slots, i, current(), r.extra);
+    save();
+    return attempt;
+  }
+  function finish(roundId) {
+    const r = data.active;
+    if (r?.id !== roundId || r.attempts.length !== r.slots.length) return false;
+    data.rounds.push({ id: r.id, lessonId: r.lessonId, type: r.type, extra: r.extra,
+      startedAt: r.startedAt, finishedAt: clock(), attempts: r.attempts,
+      score: r.attempts.filter(a => a.correct).length, total: r.slots.length });
+    data.active = null;
+    save();
+    return persisted;
+  }
+  return { data, current, reviewLesson, begin, resume, pause, hint, answer, finish,
+    get persisted() { return persisted; } };
+}
