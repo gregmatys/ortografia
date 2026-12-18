@@ -1,5 +1,5 @@
 // Nawiasy kwadratowe wskazują fragment do uzupełnienia, np. „ko[ń]”.
-function gap(pattern, { explanation = "", context = "", rule } = {}) {
+export function gap(pattern, { explanation = "", context = "", rule } = {}) {
   const [, before, answer, after] = pattern.match(/^(.*?)\[([^\]]+)\](.*)$/u);
   return { before, answer, after, word: before + answer + after, explanation, context, rule };
 }
