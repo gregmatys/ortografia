@@ -1,4 +1,4 @@
-import { lessons, targets } from "./catalog.js";
+import { lessons, targets, words } from "./catalog.js";
 import { createCourse } from "./progress.js";
 import { appStorage } from "../storage.js";
 import { roundId } from "../platform.js";
@@ -18,7 +18,7 @@ function example(q, suffix = false) {
   return word;
 }
 
-function intro(lesson, start, cancel) {
+function intro(lesson, start, cancel, player) {
   const dialog = document.createElement("dialog");
   dialog.id = "lesson-intro";
   dialog.setAttribute("aria-labelledby", "lesson-title");
@@ -34,11 +34,30 @@ function intro(lesson, start, cancel) {
   note.append(llama, part("p", lesson.intro, "kropka-bubble"));
   const paper = part("div", "", "path-paper lesson-examples");
   for (const id of lesson.examples) {
-    const { question, helper, strategy } = targets.get(id);
-    const line = part("div", "");
+    const { question, helper, strategy, wordId } = targets.get(id);
+    const { audio, illustration } = words.get(wordId);
+    const line = part(audio ? "button" : "div", "");
+    if (illustration) {
+      const image = new Image(46, 46);
+      image.src = new URL("../" + illustration, import.meta.url);
+      image.alt = "";
+      line.append(image);
+    }
     line.append(example(question, lesson.ruleId === "owka"));
     if (helper && strategy === "rule") line.append(part("span", "→", "lesson-arrow"), example(helper));
     if (lesson.type === "exception" && strategy === "rule") line.className = "regular-ending";
+    if (audio) {
+      const replay = new Image(22, 22);
+      replay.src = "/quiz/replay-speaker.svg";
+      replay.alt = "";
+      line.append(replay);
+      line.type = "button";
+      line.setAttribute("aria-label", line.textContent + ". Posłuchaj słowa „" + question.word + "”");
+      line.onclick = () => {
+        player.src = audio;
+        void player.play().catch(() => {});
+      };
+    }
     paper.append(line);
   }
   const go = part("button", "Ćwiczymy", "key path-primary");
@@ -47,6 +66,7 @@ function intro(lesson, start, cancel) {
   go.onclick = () => dialog.close("start");
   dialog.append(close, heading, note, paper, go);
   dialog.addEventListener("close", () => {
+    player.pause();
     dialog.remove();
     if (dialog.returnValue === "start") start();
     else cancel();
@@ -157,7 +177,7 @@ export function createEducation(elements, openLesson, previewFromUrl) {
       session.resume();
       openLesson({ ...restore(round, lesson.title), preview: session !== course });
     }
-    if (round.intro) intro(lesson, start, () => { session.pause(); home(false); });
+    if (round.intro) intro(lesson, start, () => { session.pause(); home(false); }, elements.wordAudio);
     else start();
   }
   function answer(state, choice) {

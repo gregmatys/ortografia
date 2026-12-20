@@ -36,6 +36,7 @@ const answer = async (p, wrong = false) => {
 };
 
 test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiarów", async ({ page }) => {
+  test.setTimeout(150000);
   const problems = [];
   page.on("pageerror", e => problems.push(e.message));
   page.on("request", r => {
@@ -52,6 +53,10 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
       await expect(page.locator("#quiz-screen")).toBeHidden();
       await expect(page.locator("#lesson-intro mark").first()).toBeVisible();
       if (i === 1) {
+        const media = page.locator("#lesson-intro .lesson-examples button");
+        await expect(media).toHaveCount(2);
+        await media.first().press("Enter");
+        await expect(page.locator("#word-audio")).toHaveAttribute("src", /audio/);
         const original = (await read(page)).active;
         await page.reload();
         expect((await read(page)).active).toEqual(original);

@@ -12,11 +12,11 @@ function rule(id, topicId, intro, examples, contrasts, exceptions = []) {
 }
 rule("o-o", O, "W słowie „stół” piszemy „ó”, bo mówimy „stoły”. Szukaj „o” w słowie z tej samej rodziny.",
   ["stół", "wóz"], ["but", "kubek"]);
-rule("ch-sz", H, "Mała mucha to muszka. Piszemy „ch” w słowie „mucha”, bo w „muszce” zmienia się ono w „sz”.",
+rule("ch-sz", H, "Mała mucha to muszka. Słyszysz „sz”? To podpowiedź, że w słowie „mucha” piszemy „ch”.",
   ["mucha", "ucho"], ["hak", "hamak"]);
 rule("rz-r", R, "Morze piszemy przez „rz”, bo mówimy „morski”. Szukaj „r” w słowie z tej samej rodziny.",
   ["morze", "orzeł"], ["żaba", "żuk"]);
-rule("owka", O, "Żagiel jest na żaglówce. Gdy tworzymy takie nazwy, zwykle dodajemy -ówka z „ó”. Są też wyjątki!",
+rule("owka", O, "Żaglówka i żarówka kończą się tak samo. W końcówce -ówka piszemy „ó”.",
   ["żaglówka", "żarówka"], ["kubek", "but"], ["zasuwka", "skuwka", "wsuwka"]);
 export { rules };
 
@@ -124,7 +124,7 @@ lesson("suffix", "rule", "Słowa na -ówka", { [O]: "żaglówka żarówka cię�
   { ruleId: "owka", transfer: "temperówka" });
 lesson("exceptions", "exception", "Wyjątki od -ówka", { [O]: "zasuwka skuwka wsuwka żaglówka żarówka ciężarówka temperówka" },
   { ruleId: "owka", requires: ["suffix"], examples: ["żarówka", "zasuwka", "skuwka", "wsuwka"],
-    intro: "Żarówka ma ó. Ale w tych trzech słowach piszemy u. Wsuwka i zasuwka pochodzą od „suwać”, a skuwka od „kuć”." });
+    intro: "Zapamiętaj trzy wyjątki. Zasuwka i wsuwka mają „u” jak „suwać”, a skuwka jak „kuć”." });
 lesson("recap", "review", "Wielka powtórka", mix(O, H, R));
 
 export function unlocked(lesson, completed) {
