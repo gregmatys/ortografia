@@ -121,7 +121,7 @@ lesson("rz-swap", "rule", "Rz wymienia się na r", { [R]: "morze orzeł dworzec
 lesson("rz-memory", "remember", "Zapamiętaj rz i ż", { [R]: "rzeźba nietoperz orzech jeż róża rzeka żaba" },
   { intro: "Przyjrzyj się słowom. Które mają rz, a które ż?", examples: ["rzeźba", "jeż", "nietoperz", "róża"] });
 lesson("all-mix", "mix", "Trzy pary", mix(O, H, R));
-lesson("story", "mix", "Historyjka z Kropką", mix(O, H, R), { goal: "check" });
+lesson("story", "mix", "Czytanie z lukami", mix(O, H, R), { mechanic: "reading", goal: "check" });
 lesson("suffix", "rule", "Słowa na -ówka", { [O]: "żaglówka żarówka ciężarówka temperówka kubek but kura guzik" },
   { ruleId: "owka", transfer: "temperówka" });
 lesson("exceptions", "exception", "Wyjątki od -ówka", { [O]: "zasuwka skuwka wsuwka żaglówka żarówka ciężarówka temperówka" },

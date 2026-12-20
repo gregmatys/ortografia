@@ -1,11 +1,23 @@
 import { lessons, targets, version } from "./catalog.js";
 import { boards } from "./boards.js";
-import { nextLesson, plan, retry } from "./planner.js";
+import { chooseStory, storySlots } from "./stories.js";
+import { nextLesson, plan, retry, studied as completed } from "./planner.js";
 
 export const storageKey = "ortolama-education-v1";
 const intervals = [1, 3, 7, 14];
 const byId = id => lessons.find(lesson => lesson.id === id);
-const completed = p => p.rounds.filter(r => !r.extra).map(r => r.lessonId);
+function validRound(r, items) {
+  const lesson = byId(r.lessonId);
+  if (!lesson || !Array.isArray(r.attempts) || !Array.isArray(r.slots)) return false;
+  const story = r.storyId && storySlots(r.storyId, items);
+  if (r.mechanic === "reading" && (!story || r.slots.length < 4 || r.slots.length > 8 ||
+      !r.slots.every(s => story.some(t => t.targetId === s.targetId)))) return false;
+  if (!story && r.slots.length !== (r.extra ? 5 : lesson.policy.size)) return false;
+  const count = { match: 3, proof: 4 }[r.mechanic];
+  return r.slots.every((s, i) => targets.has(s.targetId) && s.id === r.id + ":" + i &&
+    (!count || (s.board?.length === count && s.board.includes(s.targetId) && s.board.every(id => lesson.pool.includes(id))))) &&
+    r.attempts.every((a, i) => a.questionId === r.slots[i]?.id && a.targetId === r.slots[i]?.targetId);
+}
 
 function tomorrow(at, days) {
   const d = new Date(at);
@@ -43,11 +55,8 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     if (saved && (saved.schema !== 1 || saved.version !== version || !saved.profile ||
         !Array.isArray(saved.rounds) || !saved.items ||
         saved.rounds.some(r => !byId(r.lessonId) || !Array.isArray(r.attempts)) ||
-        (saved.active && (!byId(saved.active.lessonId) || !Array.isArray(saved.active.attempts) ||
-          !Array.isArray(saved.active.slots) || saved.active.slots.length !== (saved.active.extra ? 5 : 10) ||
-          saved.active.slots.some((s, i) => !targets.has(s.targetId) || s.id !== saved.active.id + ":" + i) ||
-          saved.active.attempts.some((a, i) => a.questionId !== saved.active.slots[i]?.id ||
-            a.targetId !== saved.active.slots[i]?.targetId))))) throw Error("Nieznany zapis");
+        (saved.active && !validRound(saved.active, saved.items)) ||
+        (saved.deferred ?? []).some(r => !r.storyId || !validRound(r, saved.items)))) throw Error("Nieznany zapis");
     data = saved;
   } catch { writable = persisted = false; }
   data ??= { schema: 1, version, profile: id(), rounds: [], items: {}, active: null };
@@ -79,19 +88,34 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const lesson = extra ? reviewLesson() : current();
     if (!lesson) return null;
     const now = clock();
-    const planned = plan(lesson, data, { extra, now, random });
+    const storyId = !extra && lesson.mechanic === "reading" ? chooseStory(data, random) : null;
+    if (!extra && lesson.mechanic === "reading" && !storyId) return null;
+    const planned = storyId ? storySlots(storyId, data.items) : plan(lesson, data, { extra, now, random });
     if (!planned) return null;
     const mechanic = extra && lesson.mechanic !== "match" ? "gap" : lesson.mechanic;
     boards(planned, { ...lesson, mechanic }, random);
     const round = id();
     data.active = {
       id: round, lessonId: lesson.id, type: extra ? "review" : lesson.type, extra,
-      mechanic, goal: extra ? "review" : lesson.goal,
+      mechanic, storyId, goal: extra ? "review" : lesson.goal,
       startedAt: now, intro: Boolean(!extra && lesson.intro && !completed(data).includes(lesson.id)),
       slots: planned.map((s, i) => ({ ...s, id: round + ":" + i })), attempts: [], hintUsed: false,
     };
     save();
     return data.active;
+  }
+  function defer() {
+    if (!data.active?.storyId || data.active.attempts.length === data.active.slots.length) return false;
+    (data.deferred ??= []).push(data.active);
+    data.active = null;
+    save();
+    return true;
+  }
+  function returnToStory() {
+    if (data.active || !data.deferred?.length) return false;
+    data.active = data.deferred.shift();
+    save();
+    return true;
   }
   function resume() {
     if (!data.active) return;
@@ -142,7 +166,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     delete r.selected;
     r.attempts.push(attempt);
     r.hintUsed = false;
-    if (!correct) {
+    if (!correct && !r.storyId) {
       retry(r.slots, i, current(), r.extra);
       if (slot.board) boards(r.slots, current(), random);
     }
@@ -153,12 +177,12 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const r = data.active;
     if (r?.id !== roundId || r.attempts.length !== r.slots.length) return false;
     data.rounds.push({ id: r.id, lessonId: r.lessonId, type: r.type, extra: r.extra,
-      mechanic: r.mechanic, goal: r.goal, startedAt: r.startedAt, finishedAt: clock(), attempts: r.attempts,
+      mechanic: r.mechanic, storyId: r.storyId, goal: r.goal, startedAt: r.startedAt, finishedAt: clock(), attempts: r.attempts,
       score: r.attempts.filter(a => a.correct).length, total: r.slots.length });
     data.active = null;
     save();
     return persisted;
   }
-  return { data, current, reviewLesson, begin, resume, pause, hint, selectSource, answer, finish,
+  return { data, current, reviewLesson, begin, defer, returnToStory, resume, pause, hint, selectSource, answer, finish,
     get persisted() { return persisted; } };
 }

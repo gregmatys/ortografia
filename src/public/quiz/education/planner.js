@@ -1,5 +1,10 @@
 import { targets, lessons, unlocked } from "./catalog.js";
 
+export function studied(progress) {
+  return progress.rounds.filter(r => !r.extra).map(r => r.lessonId)
+    .concat((progress.deferred ?? []).map(r => r.lessonId));
+}
+
 export function nextLesson(completed) {
   return lessons.find(l => !completed.includes(l.id) && unlocked(l, completed))
     ?? (completed.includes("recap") ? lessons.at(-1) : null);
@@ -33,7 +38,7 @@ export function plan(lesson, progress, { now = Date.now(), random = Math.random,
   const size = extra ? 5 : lesson.policy.size;
   const items = progress.items;
   const before = recent(progress);
-  const completed = progress.rounds.filter(r => !r.extra).map(r => r.lessonId);
+  const completed = studied(progress);
   if (!unlocked(lesson, completed)) return null;
   let pool = unique(lesson.pool);
   if (pool.some(id => !targets.has(id))) return null;
@@ -112,6 +117,7 @@ export function retry(slots, index, lesson, extra) {
     trial[i] = id;
     if (next !== -1) trial[next] = ids[i];
     if (!extra && !coverage(trial, lesson)) continue;
+    if (lesson.id.endsWith("-start") && !trial.includes(ids[i])) continue;
     if (lesson.type === "exception" && targets.get(ids[i]).strategy === "exception" && !trial.includes(ids[i])) continue;
     if (trial.some((k, n) => n > index && !allowed(trial.slice(0, n), k, 2, lesson))) continue;
     if (next !== -1) slots[next] = { ...slots[i], id: slots[next].id };

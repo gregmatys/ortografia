@@ -39,7 +39,8 @@ const answer = async (p, wrong = false) => {
   const target = targets.get(slot.targetId);
   const q = target.question;
   const choice = wrong ? q.options.find(v => v !== q.answer) : q.answer;
-  await p.locator('#answer-grid [data-answer="' + choice + '"]').evaluate(b => { b.click(); b.click(); });
+  const root = r.storyId ? "#lesson-task" : "#answer-grid";
+  await p.locator(root + ' [data-answer="' + choice + '"]').evaluate(b => { b.click(); b.click(); });
 };
 
 test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiarów", async ({ page }) => {
@@ -70,12 +71,20 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
       }
       await page.locator("#lesson-intro .key").press("Enter");
     }
-    await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "10");
-    for (let j = 0; j < 10; j++) {
+    const size = (await read(page)).active.slots.length;
+    await expect(page.locator("#quiz-progress")).toHaveAttribute("max", String(size));
+    for (let j = 0; j < size; j++) {
       const r = (await read(page)).active;
       const s = r.slots[j], q = targets.get(s.targetId).question;
       expect(r.lessonId).toBe(l.id);
       expect(r.attempts.length).toBe(j);
+      if (r.storyId && j === 1) {
+        await page.locator("#defer-story").press("Enter");
+        await expect(page.locator("#resume-story")).toBeVisible();
+        await page.reload();
+        await click(page, "#resume-story");
+        expect((await read(page)).active).toEqual(r);
+      }
       const visible = await page.locator("#quiz-screen").innerText();
       if (l.mechanic === "gap") expect(visible.toLowerCase().split(/[^\p{L}]/u)).not.toContain(q.word);
       if (l.mechanic === "gap" && q.textOnly) {
@@ -106,7 +115,7 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
       } else await next(page);
     }
     await expect(page.locator("#result-screen")).toBeVisible();
-    expect((await read(page)).rounds[i].score).toBe(i ? 10 : 9);
+    expect((await read(page)).rounds[i].score).toBe(i ? size : size - 1);
     await click(page, "#result-home");
     if (!i) await expect(page.locator("#lesson-review")).toBeVisible();
   }
@@ -146,7 +155,7 @@ test("Lokalne linki działają bez widoku wyboru lekcji i zachowują postępy",
         await expect(page.locator("#lesson-title")).toHaveText(lesson.title);
         await page.locator("#lesson-intro .key").press("Enter");
       }
-      await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "10");
+      await expect(page.locator("#quiz-progress")).toHaveAttribute("max", lesson.mechanic === "reading" ? /^[4-8]$/ : "10");
       await expect(page.locator("#quiz-progress")).toHaveJSProperty("value", 0);
       if (lesson.mechanic !== "gap") {
         await expect(page.locator("#lesson-task")).toBeVisible();

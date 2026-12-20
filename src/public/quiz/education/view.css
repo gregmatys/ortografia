@@ -143,3 +143,24 @@
   .partners[data-link]::before, .partners[data-link]::after { animation: connect .34s ease-out both; }
   @keyframes connect { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
 }
+
+#lesson-task:has(.story-text) h2 { margin: 14px auto; font-size: clamp(1.3rem, 5vw, 1.8rem); }
+.story-text.path-paper {
+  font: 520 clamp(1.1rem, 4.8vw, 1.54rem)/1.52 var(--display-font);
+  padding: 18px 4% 18px 9%;
+  margin: 12px auto;
+  text-align: left;
+}
+.story-text span[role="button"] { cursor: pointer; }
+.story-text span[role="button"]:hover { text-decoration: underline; }
+#lesson-task .story-text mark {
+  background: var(--lemon);
+  border-radius: 6px;
+  padding-inline: .12em;
+  white-space: nowrap;
+}
+#lesson-task .choice-row { margin: 18px auto 10px; }
+#lesson-task .choice-row .key.answer { min-height: 60px; font-size: 2rem; }
+#defer-story, #resume-story { min-height: 44px; }
+.read-aloud { display: flex; justify-content: center; gap: 12px; }
+.read-aloud .key { padding: .2em .8em; min-height: 42px; text-transform: none; font-size: .96rem; --bevel: 5px; }

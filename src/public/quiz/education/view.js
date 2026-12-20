@@ -1,4 +1,5 @@
 import { lessons, targets, words } from "./catalog.js";
+import { renderStory } from "./story-view.js";
 import { proofWords } from "./boards.js";
 import { createCourse } from "./progress.js";
 import { appStorage } from "../storage.js";
@@ -122,7 +123,11 @@ export function createEducation(elements, openLesson, previewFromUrl) {
   review.id = "lesson-review";
   review.hidden = true;
   review.onclick = () => begin(true);
-  elements.startAuto.after(review);
+  const later = part("button", "Dokończ historyjkę", "soft-button");
+  later.id = "resume-story";
+  later.hidden = true;
+  later.onclick = () => { if (course.returnToStory()) begin(); };
+  elements.startAuto.after(review, later);
   const saved = part("div", "", "path-paper");
   saved.id = "lesson-history";
   document.querySelector("#progress-path").before(saved);
@@ -153,6 +158,7 @@ export function createEducation(elements, openLesson, previewFromUrl) {
     const rows = steps();
     const label = data.active?.extra ? "Krótka powtórka" : course.current().title;
     elements.startAuto.textContent = data.active ? "Wznów" : "Zaczynajmy";
+    later.hidden = Boolean(data.active) || !data.deferred?.length;
     review.hidden = Boolean(data.active) || !course.reviewLesson();
     elements.startTitle.querySelector(".kropka-bubble").textContent = data.active ? "Dokończmy rundę!" :
       rows.length ? "Gotowi na kolejne słowa?" : "Cześć! Zagramy razem?";
@@ -199,6 +205,13 @@ export function createEducation(elements, openLesson, previewFromUrl) {
     if (task.hidden) return;
     const r = session.data.active;
     const slot = r.slots[state.currentIndex];
+    if (r.storyId) {
+      const reading = renderStory(task, r, slot, choose, part, () => {
+        if (session.defer()) elements.quizBack.click();
+      });
+      reveal = reading.reveal;
+      return reading;
+    }
     const matching = r.mechanic === "match";
     const source = targets.get(slot.targetId);
     const heading = part("h2", matching ? "Wybierz słowo i dobierz do niego parę" : "Które słowo jest zapisane źle?");
@@ -258,7 +271,8 @@ export function createEducation(elements, openLesson, previewFromUrl) {
       if (session !== course || (data.active && !data.active.paused)) begin();
     },
     number: () => session.data.rounds.filter(r => !r.extra).length,
-    coins: () => data.rounds.reduce((sum, r) => sum + r.score, 0) +
+    coins: () => (data.deferred ?? []).reduce((n, r) => n + r.attempts.filter(a => a.correct).length, 0) +
+      data.rounds.reduce((sum, r) => sum + r.score, 0) +
       (data.active?.attempts.filter(a => a.correct).length ?? 0),
   };
 }

@@ -36,7 +36,8 @@ test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze�
     for (const [i, l] of lessons.entries()) {
       const r = c.begin();
       assert.equal(r.lessonId, l.id);
-      assert.equal(r.slots.length, 10);
+      if (r.storyId) assert.ok(r.slots.length >= 4 && r.slots.length <= 8);
+      else assert.equal(r.slots.length, 10);
       assert.equal(r.intro, Boolean(l.intro));
       if (r.intro) assert.equal(c.answer(r.slots[0].id, right(r.slots[0])), null);
       if (l.type === "rule") {
@@ -47,7 +48,7 @@ test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze�
       }
       const sides = r.slots.map(s => q(s).options.indexOf(q(s).answer)).join("");
       if (!i) starts.add(sides);
-      if (l.mechanic !== "match") assert.doesNotMatch(sides, /000|111/);
+      if (!r.storyId && l.mechanic !== "match") assert.doesNotMatch(sides, /000|111/);
       const known = new Set(Object.keys(c.data.items));
       if (["mix", "review"].includes(l.type)) assert.ok(r.slots.every(s => known.has(s.targetId)));
       assert.equal(l.categories.length, [8, 12, 13, 16].includes(i) ? (i === 8 ? 2 : 3) : 1);
@@ -61,7 +62,7 @@ test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze�
           assert.ok(!r.attempts[n].independent);
         }
       }
-      if (l.mechanic === "match") continue;
+      if (r.storyId || l.mechanic === "match") continue;
       for (const topic of l.categories) {
         assert.equal(new Set(r.slots.filter(s => q(s).topicId === topic).map(s => q(s).answer)).size, 2);
       }
@@ -233,4 +234,33 @@ test("Wybranie wyrazu nie jest odpowiedzią i nie znika po wznowieniu", () => 
     assert.ok(slot.board.includes(slot.targetId));
   }
   assert.equal(finish(loaded).attempts.length, 10);
+});
+
+test("Trzy historyjki ze znanych słów, odkładanie i powrót bez zaliczenia na skróty", () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 18; seed++) {
+    const f = fixture(seed), c = f.load();
+    while (c.current().id !== "story") { c.begin(); finish(c); }
+    const r = c.begin();
+    seen.add(r.storyId);
+    const before = structuredClone(r.slots);
+    const s = r.slots[0];
+    assert.ok(!c.answer(s.id, wrong(s)).correct);
+    assert.ok(c.defer());
+    const loaded = f.load();
+    assert.equal(loaded.data.rounds.length, 13);
+    assert.equal(loaded.current().id, "suffix");
+    loaded.begin();
+    assert.ok(!loaded.returnToStory());
+    finish(loaded);
+    assert.ok(loaded.returnToStory());
+    assert.deepEqual(loaded.data.active.slots, before);
+    assert.equal(loaded.data.active.attempts.length, 1);
+    finish(loaded);
+    const last = loaded.data.rounds.at(-1);
+    assert.equal(last.mechanic, "reading");
+    assert.equal(last.score, last.total - 1);
+    assert.equal(loaded.current().id, "exceptions");
+  }
+  assert.equal(seen.size, 3);
 });
