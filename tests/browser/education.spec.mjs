@@ -31,8 +31,9 @@ const answer = async (p, wrong = false) => {
   const { active: r } = await read(p);
   const slot = r.slots[r.attempts.length];
   if (slot.board) {
+    if (r.mechanic === "match" && !r.selected) await click(p, "#match-source");
     const index = slot.board.findIndex(id => (id === slot.targetId) !== wrong);
-    await p.locator("#lesson-task .answer").nth(index).evaluate(b => { b.click(); b.click(); });
+    await p.locator(".word-tiles .answer").nth(index).evaluate(b => { b.click(); b.click(); });
     return;
   }
   const target = targets.get(slot.targetId);
@@ -84,6 +85,13 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
       }
       if (s.role === "guided") await expect(page.locator("#question-context")).toBeVisible();
       if (s.role === "transfer") expect((await read(page)).items[s.targetId]).toBeUndefined();
+      if (l.mechanic === "match" && !j) {
+        await expect(page.locator(".partners button").first()).toBeDisabled();
+        await page.locator("#match-source").press("Space");
+        await page.reload();
+        await expect(page.locator(".partners button").first()).toBeEnabled();
+        expect((await read(page)).active.attempts).toEqual([]);
+      }
       await answer(page, !i && j === 0);
       if (l.mechanic === "proof") {
         await expect(page.locator("#lesson-task .answer")).toHaveCount(4);

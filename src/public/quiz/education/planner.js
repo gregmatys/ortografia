@@ -10,13 +10,15 @@ const position = id => question(id).options.indexOf(question(id).answer);
 const unique = list => [...new Set(list)];
 const words = ids => ids.map(id => question(id).word);
 
-function allowed(tail, id, gap) {
+function allowed(tail, id, gap, lesson) {
   if (words(tail.slice(-gap)).includes(question(id).word)) return false;
+  if (lesson.mechanic === "match") return true;
   const last = tail.slice(-2);
   return last.length < 2 || !last.every(k => position(k) === position(id));
 }
 
 function coverage(ids, lesson) {
+  if (lesson.mechanic === "match") return ids.every(id => targets.get(id).helper);
   return lesson.categories.every(category =>
     new Set(ids.filter(id => targets.get(id).topicId === category).map(position)).size === 2);
 }
@@ -68,7 +70,7 @@ export function plan(lesson, progress, { now = Date.now(), random = Math.random,
     const i = selected.length;
     if (i === size) {
       if (extra) return selected.some(id => recentErrors.size ? recentErrors.has(id) : problem(id)) &&
-        new Set(selected.map(position)).size === 2;
+        (lesson.mechanic === "match" || new Set(selected.map(position)).size === 2);
       if (!coverage(selected, lesson)) return false;
       if (lesson.type === "exception" && !pool.filter(id => targets.get(id).strategy === "exception").every(id => selected.includes(id))) return false;
       if (guide && selected.slice(1, -1).filter(id => targets.get(id).ruleId === lesson.ruleId).length < 2) return false;
@@ -77,7 +79,7 @@ export function plan(lesson, progress, { now = Date.now(), random = Math.random,
     const forced = i === 0 ? guide : i === size - 1 ? transfer : null;
     const options = forced ? [forced] : pool.filter(id => id !== transfer);
     const candidates = options.filter(id => !(first && i === 0 && !guide && lesson.examples.includes(id)) &&
-      allowed(selected, id, gap) &&
+      allowed(selected, id, gap, lesson) &&
       !words(before.concat(selected).slice(-2)).includes(question(id).word)).map(id => [id, priority(id)]);
     candidates.sort((a, b) => b[1] - a[1]);
     for (const [id] of candidates) {
@@ -111,7 +113,7 @@ export function retry(slots, index, lesson, extra) {
     if (next !== -1) trial[next] = ids[i];
     if (!extra && !coverage(trial, lesson)) continue;
     if (lesson.type === "exception" && targets.get(ids[i]).strategy === "exception" && !trial.includes(ids[i])) continue;
-    if (trial.some((k, n) => n > index && !allowed(trial.slice(0, n), k, 2))) continue;
+    if (trial.some((k, n) => n > index && !allowed(trial.slice(0, n), k, 2, lesson))) continue;
     if (next !== -1) slots[next] = { ...slots[i], id: slots[next].id };
     slots[i] = { ...slots[i], targetId: id, role: "correction" };
     return;

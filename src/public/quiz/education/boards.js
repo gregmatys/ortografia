@@ -12,16 +12,17 @@ export const misspellings = new Map(Object.entries({
 
 // Zapisujemy pozycje, nigdy błędne formy. Po wznowieniu układ jest identyczny.
 export function boards(slots, lesson, random) {
-  if (lesson.mechanic !== "proof") return;
+  if (!["proof", "match"].includes(lesson.mechanic)) return;
+  const count = lesson.mechanic === "match" ? 3 : 4;
   for (const [i, slot] of slots.entries()) {
     if (slot.boardTarget === slot.targetId) continue;
     const pool = lesson.pool.filter(id => id !== slot.targetId);
-    if (pool.length < 3) throw Error("Za mało przykładów");
+    if (pool.length < count - 1) throw Error("Za mało przykładów");
     const board = [];
-    while (board.length < 3) board.push(...pool.splice(Math.floor(random() * pool.length), 1));
+    while (board.length < count - 1) board.push(...pool.splice(Math.floor(random() * pool.length), 1));
     const previous = slots[i - 1];
     const avoid = previous?.board.indexOf(previous.targetId);
-    const positions = [0, 1, 2, 3].filter(n => n !== avoid);
+    const positions = [0, 1, 2, 3].filter(n => n < count && n !== avoid);
     board.splice(positions[Math.floor(random() * positions.length)], 0, slot.targetId);
     slot.board = board;
     slot.boardTarget = slot.targetId;

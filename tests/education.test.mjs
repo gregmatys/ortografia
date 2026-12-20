@@ -21,6 +21,7 @@ function finish(c, choose = right) {
   c.resume();
   while (r.attempts.length < r.slots.length) {
     const s = r.slots[r.attempts.length];
+    if (r.mechanic === "match") assert.ok(c.selectSource(s.id));
     assert.ok(c.answer(s.id, choose(s)));
   }
   assert.ok(c.finish(r.id));
@@ -46,7 +47,7 @@ test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze�
       }
       const sides = r.slots.map(s => q(s).options.indexOf(q(s).answer)).join("");
       if (!i) starts.add(sides);
-      assert.doesNotMatch(sides, /000|111/);
+      if (l.mechanic !== "match") assert.doesNotMatch(sides, /000|111/);
       const known = new Set(Object.keys(c.data.items));
       if (["mix", "review"].includes(l.type)) assert.ok(r.slots.every(s => known.has(s.targetId)));
       assert.equal(l.categories.length, [8, 12, 13, 16].includes(i) ? (i === 8 ? 2 : 3) : 1);
@@ -60,6 +61,7 @@ test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze�
           assert.ok(!r.attempts[n].independent);
         }
       }
+      if (l.mechanic === "match") continue;
       for (const topic of l.categories) {
         assert.equal(new Set(r.slots.filter(s => q(s).topicId === topic).map(s => q(s).answer)).size, 2);
       }
@@ -213,4 +215,22 @@ test("Cztery kafle, dokładnie jeden błąd, losowa pozycja i wznowienie korekt
     assert.equal(c.data.rounds.at(-1).score, 0);
   }
   assert.equal(indices.size, 4);
+});
+
+test("Wybranie wyrazu nie jest odpowiedzią i nie znika po wznowieniu", () => {
+  const f = fixture(87), c = f.load();
+  for (let i = 0; i < 2; i++) { c.begin(); finish(c); }
+  const r = c.begin(), s = r.slots[0];
+  assert.equal(c.answer(s.id, right(s)), null);
+  c.selectSource(s.id);
+  assert.equal(r.attempts.length, 0);
+  const loaded = f.load();
+  assert.equal(loaded.data.active.selected, s.id);
+  assert.ok(loaded.answer(s.id, right(s)).correct);
+  assert.equal(loaded.answer(s.id, right(s)), null);
+  for (const slot of r.slots) {
+    assert.equal(new Set(slot.board.map(id => targets.get(id).helper.word)).size, 3);
+    assert.ok(slot.board.includes(slot.targetId));
+  }
+  assert.equal(finish(loaded).attempts.length, 10);
 });

@@ -81,11 +81,12 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const now = clock();
     const planned = plan(lesson, data, { extra, now, random });
     if (!planned) return null;
-    if (!extra) boards(planned, lesson, random);
+    const mechanic = extra && lesson.mechanic !== "match" ? "gap" : lesson.mechanic;
+    boards(planned, { ...lesson, mechanic }, random);
     const round = id();
     data.active = {
       id: round, lessonId: lesson.id, type: extra ? "review" : lesson.type, extra,
-      mechanic: extra ? "gap" : lesson.mechanic, goal: extra ? "review" : lesson.goal,
+      mechanic, goal: extra ? "review" : lesson.goal,
       startedAt: now, intro: Boolean(!extra && lesson.intro && !completed(data).includes(lesson.id)),
       slots: planned.map((s, i) => ({ ...s, id: round + ":" + i })), attempts: [], hintUsed: false,
     };
@@ -108,12 +109,20 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     r.hintUsed = true;
     save();
   }
+  function selectSource(questionId) {
+    const r = data.active;
+    if (r?.mechanic !== "match" || r.paused || r.slots[r.attempts.length]?.id !== questionId) return false;
+    r.selected = questionId;
+    save();
+    return true;
+  }
   function answer(questionId, choice) {
     const r = data.active;
     if (!r || r.intro || r.paused) return null;
     const i = r.attempts.length;
     const slot = r.slots[i];
     if (!slot || slot.id !== questionId) return null;
+    if (r.mechanic === "match" && r.selected !== questionId) return null;
     const { targetId, role } = slot;
     const target = targets.get(targetId);
     if (slot.board ? !slot.board.includes(choice) : !target.question.options.includes(choice)) return null;
@@ -130,6 +139,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     // Powtórzenie po sukcesie nie odbiera wcześniejszego postępu.
     if (!correct || (firstAttempt && !r.extra) || hintUsed) data.items[targetId] = schedule(previous, attempt);
     attempt.dueAt = data.items[targetId].dueAt;
+    delete r.selected;
     r.attempts.push(attempt);
     r.hintUsed = false;
     if (!correct) {
@@ -149,6 +159,6 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     save();
     return persisted;
   }
-  return { data, current, reviewLesson, begin, resume, pause, hint, answer, finish,
+  return { data, current, reviewLesson, begin, resume, pause, hint, selectSource, answer, finish,
     get persisted() { return persisted; } };
 }

@@ -103,8 +103,8 @@ function mix(...categories) {
 lesson("o-start", "practice", "Ó czy u?", { [O]: "ul but kubek król góra róża" });
 lesson("o-swap", "rule", "Ó wymienia się na o", { [O]: "stół wóz kółko lód ul but kubek" },
   { ruleId: "o-o", transfer: "lód" });
-lesson("o-match", "practice", "Słowa do pary", { [O]: "stół wóz kółko lód miód dziób ul but kubek" },
-  { ruleId: "o-o", goal: "reinforce" });
+lesson("o-match", "practice", "Słowa do pary", { [O]: "stół wóz kółko lód miód dziób" },
+  { ruleId: "o-o", mechanic: "match", goal: "reinforce" });
 lesson("o-memory", "remember", "Zapamiętaj ó", { [O]: "wróbel król królik ogórek kubek but ul kura" },
   { intro: "Popatrz, gdzie ukryło się ó. Te słowa warto zapamiętać.", examples: ["wróbel", "król", "królik", "ogórek"] });
 lesson("o-practice", "practice", "Znajdź błąd · ó i u", { [O]: "but kubek guzik kura król góra wróbel królik ogórek wóz kółko miód dziób" },

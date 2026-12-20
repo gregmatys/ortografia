@@ -199,10 +199,12 @@ export function createEducation(elements, openLesson, previewFromUrl) {
     if (task.hidden) return;
     const r = session.data.active;
     const slot = r.slots[state.currentIndex];
-    const heading = part("h2", "Które słowo jest zapisane źle?");
+    const matching = r.mechanic === "match";
+    const source = targets.get(slot.targetId);
+    const heading = part("h2", matching ? "Wybierz słowo i dobierz do niego parę" : "Które słowo jest zapisane źle?");
     heading.tabIndex = -1;
     const grid = part("div", "", "word-tiles");
-    const labels = proofWords(slot);
+    const labels = matching ? slot.board.map(id => targets.get(id).helper.word) : proofWords(slot);
     const buttons = slot.board.map((id, i) => {
       const button = part("button", labels[i], "key answer key-blue");
       button.type = "button";
@@ -211,11 +213,37 @@ export function createEducation(elements, openLesson, previewFromUrl) {
       grid.append(button);
       return button;
     });
-    task.append(heading, grid);
+    task.append(heading);
+    let anchor;
+    if (matching) {
+      grid.classList.add("partners");
+      anchor = part("button", source.question.word, "key answer key-lavender");
+      anchor.id = "match-source";
+      anchor.type = "button";
+      const activate = () => {
+        anchor.setAttribute("aria-pressed", "true");
+        for (const button of buttons) button.disabled = false;
+      };
+      anchor.onclick = () => {
+        if (!session.selectSource(slot.id)) return;
+        activate();
+        buttons[0].focus({ preventScroll: true });
+      };
+      anchor.setAttribute("aria-pressed", "false");
+      if (r.selected === slot.id) activate();
+      else for (const button of buttons) button.disabled = true;
+      task.append(anchor);
+    }
+    task.append(grid);
     heading.focus({ preventScroll: true });
     const correct = buttons[slot.board.indexOf(slot.targetId)];
     reveal = () => {
-      correct.replaceChildren(example(targets.get(slot.targetId).question));
+      if (matching) {
+        anchor.disabled = true;
+        anchor.replaceChildren(example(source.question));
+        grid.dataset.link = String(buttons.indexOf(correct));
+      }
+      correct.replaceChildren(example(matching ? source.helper : source.question));
       correct.dataset.state ??= "revealed";
     };
     return { buttons };
