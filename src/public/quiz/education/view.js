@@ -89,10 +89,9 @@ function restore(round, title) {
   };
 }
 
-export function createEducation(elements, openLesson, installPicker) {
+export function createEducation(elements, openLesson, previewFromUrl) {
   const course = createCourse(appStorage, roundId);
   let session = course;
-  let picker;
   const { data } = course;
   const review = part("button", "Krótka powtórka · 5 słów", "soft-button");
   review.id = "lesson-review";
@@ -122,7 +121,9 @@ export function createEducation(elements, openLesson, installPicker) {
   function home(move) {
     if (session !== course) {
       session = course;
-      picker.reset();
+      const url = new URL(location.href);
+      url.searchParams.delete("lekcja");
+      history.replaceState(history.state, "", url);
     }
     const rows = steps();
     const label = data.active?.extra ? "Krótka powtórka" : course.current().title;
@@ -171,11 +172,8 @@ export function createEducation(elements, openLesson, installPicker) {
     hint: id => session.hint(id),
     finish: id => session.finish(id),
     boot() {
-      picker = installPicker?.(elements, preview => {
-        session = preview;
-        begin();
-      });
-      if (session === course && data.active && !data.active.paused) begin();
+      session = previewFromUrl?.() ?? course;
+      if (session !== course || (data.active && !data.active.paused)) begin();
     },
     number: () => session.data.rounds.filter(r => !r.extra).length,
     coins: () => data.rounds.reduce((sum, r) => sum + r.score, 0) +

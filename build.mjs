@@ -38,10 +38,10 @@ function replaceOne(content, from, to) {
 const read = file => readFileSync(file, 'utf8');
 let app = read(bank+'/app.js');
 if (education) {
-  const picker = localPreview ? ', installLessonPicker' : '';
+  const preview = localPreview ? ', previewFromUrl' : '';
   app = 'import { createEducation } from "./education/view.js";\n' +
-    (localPreview ? 'import { installLessonPicker } from "./education/lesson-picker.js";\n' : '') +
-    replaceOne(app, 'const education = null;', 'const education = createEducation(elements, openLesson'+picker+');');
+    (localPreview ? 'import { previewFromUrl } from "./education/lesson-preview.js";\n' : '') +
+    replaceOne(app, 'const education = null;', 'const education = createEducation(elements, openLesson'+preview+');');
 }
 const legacyRecording = app.includes('async function recordResult(round) {');
 const inject = (at, code) => { app = replaceOne(app, at, at + '\n' + code); };
@@ -78,7 +78,6 @@ if (window.navigator.serviceWorker) {
 if (production) app = 'import { statystyki } from "./pomiar.js?v='+stamp(measurement)+'";\n'+app;
 let page = read(dir + '/app/quiz.html').replaceAll('mistrz ortografii','OrtoLama');
 if (education) page = page.replace('</head>', '<link rel="stylesheet" href="/quiz/education/view.css"></head>');
-if (localPreview) page = page.replace('</head>', '<link rel="stylesheet" href="/quiz/education/lesson-picker.css"></head>');
 page = page.replace(/\/quiz\/app\.js\?v=[^"]+/, '/quiz/app.js?v='+stamp(app));
 page = replaceOne(page, '<a href="/postepy">Panel autora</a>', '<a href="/prywatnosc.html">Prywatność</a>');
 const childPairing = production && !legacyRecording && page.includes('id="open-device-pairing"');
@@ -95,7 +94,7 @@ cpSync(bank,output+'/quiz',{recursive:true,filter:f=> (education || f !== bank+'
   !(mobile && f.endsWith('/offline-worker.js')) && !['app.js','recording.js'].includes(f.split('/').pop())});
 cpSync(bank+'/fonts',output+'/quiz/typefaces',{recursive:true});
 if (localPreview) {
-  for (const file of ['lesson-picker.js','lesson-picker.css']) cpSync(root+'/scripts/'+file,output+'/quiz/education/'+file);
+  cpSync(root+'/scripts/lesson-preview.js',output+'/quiz/education/lesson-preview.js');
 }
 if (production) {
   for (const file of ['admin','api','family','rodzic.html','prywatnosc.html','.htaccess']) cpSync(root+'/'+file,output+'/'+file,{recursive:true});

@@ -93,8 +93,8 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
   expect(problems).toEqual([]);
 });
 
-test("Lokalny wybór dowolnej lekcji zachowuje rozpoczętą rundę, historię i monety", async ({ page }) => {
-  const output = mkdtempSync(join(tmpdir(), "ortolama-picker-"));
+test("Lokalne linki działają bez widoku wyboru lekcji i zachowują postępy", async ({ page }) => {
+  const output = mkdtempSync(join(tmpdir(), "ortolama-links-"));
   const local = preview(output + sep);
   try {
     execFileSync(process.execPath, ["build.mjs"], { env: {
@@ -107,21 +107,17 @@ test("Lokalny wybór dowolnej lekcji zachowuje rozpoczętą rundę, historię i�
     await expect(page.locator("#lesson-title")).toHaveText(lessons[12].title);
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(root);
+    await expect(page.locator("#lesson-picker, #lesson-list")).toHaveCount(0);
+    await expect(page.locator("#start-auto")).toBeVisible();
     expect(await read(page)).toBeNull();
     await page.locator("#sound-effects").press("Space");
     await click(page, "#start-auto");
     await answer(page);
     await next(page);
     const original = await read(page);
-    const picker = page.locator("#lesson-picker");
     for (const [i, lesson] of lessons.entries()) {
-      await picker.click();
-      const links = page.locator("#lesson-list a");
-      await expect(links).toHaveCount(lessons.length);
-      await page.keyboard.press("1");
-      await expect(page.locator("#word-blank")).toBeVisible();
-      await links.nth(i).click();
-      await expect(page).toHaveURL(root + "?lekcja=" + (i + 1));
+      await page.goto(root + "?lekcja=" + (i + 1));
+      await expect(page.locator("#lesson-picker, #lesson-list")).toHaveCount(0);
       if (lesson.intro) {
         await expect(page.locator("#lesson-title")).toHaveText(lesson.title);
         await page.locator("#lesson-intro .key").press("Enter");

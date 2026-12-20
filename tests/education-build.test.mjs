@@ -16,8 +16,8 @@ test("Lekcje wymagają jednocześnie wariantu testowego i jawnej flagi", t => {
     const read = name => readFileSync(join(dir, name), "utf8");
     assert.equal(existsSync(join(dir, "quiz/education")), target === "test");
     assert.equal(read("quiz/app.js").includes("createEducation"), target === "test");
-    assert.equal(existsSync(join(dir, "quiz/education/lesson-picker.js")), false);
-    assert.doesNotMatch(read("quiz/app.js") + read("index.html"), /lesson-picker|installLessonPicker/);
+    assert.equal(existsSync(join(dir, "quiz/education/lesson-preview.js")), false);
+    assert.doesNotMatch(read("quiz/app.js") + read("index.html"), /lesson-preview|previewFromUrl/);
     assert.equal(read("quiz/app.js").includes("statystyki.runda"), target === "www");
     if (target === "test") {
       const offline = JSON.parse(read("ortolama-sw.js").match(/self\.gameFiles = (\[.*\]);/)[1]);
