@@ -55,7 +55,7 @@ function select(topicId, word, ruleId, helperPattern, strategy = ruleId ? "rule"
     audio: wordRecordingUrl(word), status,
   });
   const helper = helperPattern ? gap(helperPattern) : null;
-  let explanation = "To słówko warto zapamiętać.";
+  let explanation = "W słowie „" + word + "” piszemy „" + source.answer + "”. To warto zapamiętać.";
   if (strategy === "exception") explanation = "To wyjątek. Piszemy u, jak w słowie „" + helper.word + "”.";
   else if (helper) explanation = "Piszemy „" + source.answer + "”, bo mówimy „" + helper.word + "”.";
   else if (ruleId === "owka") explanation = "Tutaj na końcu jest -ówka z ó.";
@@ -107,11 +107,13 @@ lesson("o-match", "practice", "Słowa do pary", { [O]: "stół wóz kółko ló
   { ruleId: "o-o", goal: "reinforce" });
 lesson("o-memory", "remember", "Zapamiętaj ó", { [O]: "wróbel król królik ogórek kubek but ul kura" },
   { intro: "Popatrz, gdzie ukryło się ó. Te słowa warto zapamiętać.", examples: ["wróbel", "król", "królik", "ogórek"] });
-lesson("o-practice", "practice", "Utrwal ó i u", { [O]: mix(O)[O] + " guzik" });
+lesson("o-practice", "practice", "Znajdź błąd · ó i u", { [O]: "but kubek guzik kura król góra wróbel królik ogórek wóz kółko miód dziób" },
+  { mechanic: "proof", goal: "reinforce" });
 lesson("h-start", "practice", "Ch czy h?", { [H]: "hak hamak herbata chleb chomik chmura" });
 lesson("h-swap", "rule", "Ch wymienia się na sz", { [H]: "mucha ucho dach orzech hak hamak herbata hełm" },
   { ruleId: "ch-sz", transfer: "orzech" });
-lesson("h-check", "practice", "Sprawdź ch i h", mix(H), { goal: "check" });
+lesson("h-check", "practice", "Znajdź błąd · ch i h", { [H]: "hak hamak herbata chleb chomik chmura mucha ucho dach" },
+  { mechanic: "proof", goal: "check" });
 lesson("oh-mix", "mix", "Ó, u, ch i h", mix(O, H));
 lesson("rz-start", "practice", "Rz czy ż?", { [R]: "żaba żuk żyrafa rzeka orzech rzodkiewka żółw" });
 lesson("rz-swap", "rule", "Rz wymienia się na r", { [R]: "morze orzeł dworzec żaba żuk żyrafa" },

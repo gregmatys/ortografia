@@ -29,7 +29,13 @@ const click = (p, selector) => p.locator(selector).evaluate(el => el.click());
 const next = p => click(p, "#feedback-next");
 const answer = async (p, wrong = false) => {
   const { active: r } = await read(p);
-  const target = targets.get(r.slots[r.attempts.length].targetId);
+  const slot = r.slots[r.attempts.length];
+  if (slot.board) {
+    const index = slot.board.findIndex(id => (id === slot.targetId) !== wrong);
+    await p.locator("#lesson-task .answer").nth(index).evaluate(b => { b.click(); b.click(); });
+    return;
+  }
+  const target = targets.get(slot.targetId);
   const q = target.question;
   const choice = wrong ? q.options.find(v => v !== q.answer) : q.answer;
   await p.locator('#answer-grid [data-answer="' + choice + '"]').evaluate(b => { b.click(); b.click(); });
@@ -70,8 +76,8 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
       expect(r.lessonId).toBe(l.id);
       expect(r.attempts.length).toBe(j);
       const visible = await page.locator("#quiz-screen").innerText();
-      expect(visible.toLowerCase().split(/[^\p{L}]/u)).not.toContain(q.word);
-      if (q.textOnly) {
+      if (l.mechanic === "gap") expect(visible.toLowerCase().split(/[^\p{L}]/u)).not.toContain(q.word);
+      if (l.mechanic === "gap" && q.textOnly) {
         await expect(page.locator("#question-context")).toBeVisible();
         await expect(page.locator("#speak-button")).toBeHidden();
         expect(await page.locator("#question-illustration img").count()).toBe(0);
@@ -79,6 +85,11 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
       if (s.role === "guided") await expect(page.locator("#question-context")).toBeVisible();
       if (s.role === "transfer") expect((await read(page)).items[s.targetId]).toBeUndefined();
       await answer(page, !i && j === 0);
+      if (l.mechanic === "proof") {
+        await expect(page.locator("#lesson-task .answer")).toHaveCount(4);
+        await expect(page.locator("#lesson-task .answer").nth(s.board.indexOf(s.targetId))).toHaveText(q.word);
+        await expect(page.locator("#feedback-text")).toBeVisible();
+      }
       if (!i && j === 0) {
         await expect(page.locator("#feedback-text")).toContainText("zapamiętać");
         const saved = (await read(page)).active;
@@ -129,6 +140,10 @@ test("Lokalne linki działają bez widoku wyboru lekcji i zachowują postępy",
       }
       await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "10");
       await expect(page.locator("#quiz-progress")).toHaveJSProperty("value", 0);
+      if (lesson.mechanic !== "gap") {
+        await expect(page.locator("#lesson-task")).toBeVisible();
+        continue;
+      }
       const before = await page.locator("#word-before").textContent();
       const after = await page.locator("#word-after").textContent();
       expect(lesson.pool.some(id => {

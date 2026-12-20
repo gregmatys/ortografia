@@ -446,7 +446,7 @@ function animateEntrance(container, selector = "[data-enter]") {
 function animateAnswerChoices() {
   const stagger = 92;
   // Przy dwóch odpowiedziach odtwarzamy dwa ostatnie „pu” z nagrania.
-  playSoundEffect(elements.questionAudio, (3 - answerButtons.length) * stagger / 1000);
+  playSoundEffect(elements.questionAudio, Math.max(0, 3 - answerButtons.length) * stagger / 1000);
   if (reducedMotion.matches || typeof elements.quizScreen.animate !== "function") return;
   answerButtons.forEach((button, index) => {
     animateFrames(button, [
@@ -712,9 +712,15 @@ function renderQuestion(restoreHint = false) {
   elements.feedback.classList.remove("is-wrong");
   document.body.classList.remove("is-correcting");
   const pair = Boolean(question.pair);
-  elements.spellingQuestion.hidden = pair;
+  const task = education?.renderTask(state, chooseAnswer);
+  elements.spellingQuestion.hidden = pair || Boolean(task);
   elements.pairExercise.hidden = !pair;
-  elements.answerGrid.hidden = pair;
+  elements.answerGrid.hidden = pair || Boolean(task);
+  if (task) {
+    elements.kropkaTip.hidden = true;
+    answerButtons = task.buttons;
+    return;
+  }
 
   if (pair) {
     const focusPair = moveFocus || activeElement === elements.replayPair ||
@@ -786,10 +792,12 @@ function revealPair(question) {
 
 function chooseAnswer(chosenButton) {
   if (!state || state.answered || suspended || elements.quizScreen.hidden) return;
+  let graded;
   if (state.education) {
     if (!answerButtons.includes(chosenButton)) return;
     const event = education.answer(state, chosenButton.dataset.answer);
     if (!event) return;
+    graded = event;
     state.hintUsed = event.hintUsed;
   }
   state.answered = true;
@@ -803,7 +811,7 @@ function chooseAnswer(chosenButton) {
 
   const question = state.questions[state.currentIndex];
   const choice = chosenButton.dataset.answer;
-  const isCorrect = choice === question.answer;
+  const isCorrect = graded?.correct ?? choice === question.answer;
   platform.feedback(isCorrect);
   state.answers.push({ topicId: question.topicId, word: question.word, choice });
   state.practice.push(attempt(question, isCorrect, state.hintUsed));
@@ -816,7 +824,9 @@ function chooseAnswer(chosenButton) {
   });
   if (question.pair || !isCorrect) stopQuizAudio();
   else elements.questionAudio.pause();
-  if (question.pair) {
+  if (graded && state.mechanic !== "gap") {
+    education.reveal();
+  } else if (question.pair) {
     elements.replayPair.disabled = true;
     revealPair(question);
   } else {
@@ -839,7 +849,7 @@ function chooseAnswer(chosenButton) {
   renderCombo();
   const { face, praise } = kropkaReaction(state, isCorrect);
   const lesson = isCorrect ? null : explanationFor(question);
-  const text = state.education && isCorrect ? "" : lesson?.hint || question.explanation;
+  const text = state.education && isCorrect && state.mechanic === "gap" ? "" : lesson?.hint || question.explanation;
   const speech = praise ? spokenMessage(praise) : !state.education && lesson && spokenHint(lesson);
   if (praise && elements.soundEffects.checked) {
     stopQuizAudio();
@@ -870,7 +880,7 @@ function chooseAnswer(chosenButton) {
     }
   }
   animateAnswer(chosenButton, isCorrect);
-  const correctDelay = question.pair ? 3500 : 1200;
+  const correctDelay = question.pair ? 3500 : graded && text ? 2350 : 1200;
   const wrongDelay = Math.min(4500, 2100 + text.length * 26);
   void advanceAfterFeedback(isCorrect ? correctDelay : wrongDelay, speech);
 }
@@ -1451,6 +1461,7 @@ window.addEventListener("storage", event => {
 
 document.addEventListener("keydown", event => {
   if (elements.quizScreen.hidden || !state || state.answered || suspended || event.repeat || event.metaKey || event.ctrlKey) return;
+  if (state.education && state.mechanic !== "gap") return;
   const { shortcuts = [] } = state.questions[state.currentIndex];
   const key = event.key.toLocaleLowerCase("pl");
   const index = /^[1-9]$/.test(key) ? Number(key) - 1 : shortcuts.indexOf(key);

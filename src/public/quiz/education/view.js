@@ -1,4 +1,5 @@
 import { lessons, targets, words } from "./catalog.js";
+import { proofWords } from "./boards.js";
 import { createCourse } from "./progress.js";
 import { appStorage } from "../storage.js";
 import { roundId } from "../platform.js";
@@ -99,7 +100,7 @@ function restore(round, title) {
   const answers = attempts.map(({ choice }, i) => ({ topicId: list[i].topicId, word: list[i].word, choice }));
   const practice = attempts.map(a => ({ task: a.targetId, hint: a.hintUsed, correct: a.correct, at: a.at }));
   return {
-    education: true, step: "game", id: round.id, name: "", mode: "game", level: null, target: null,
+    education: true, mechanic: round.mechanic, step: "game", id: round.id, name: "", mode: "game", level: null, target: null,
     topic: { id: round.lessonId, title }, questions: list, completedAt: null, praise: praisePlan(),
     currentIndex: done ? list.length - 1 : attempts.length, answered: done, hintUsed: round.hintUsed,
     answers, practice, mistakes: list.filter((_, i) => attempts[i]?.correct === false),
@@ -110,6 +111,10 @@ function restore(round, title) {
 }
 
 export function createEducation(elements, openLesson, previewFromUrl) {
+  const task = part("section", "");
+  task.id = "lesson-task";
+  task.hidden = true;
+  elements.spellingQuestion.before(task);
   const course = createCourse(appStorage, roundId);
   let session = course;
   const { data } = course;
@@ -181,13 +186,42 @@ export function createEducation(elements, openLesson, previewFromUrl) {
     else start();
   }
   function answer(state, choice) {
-    const a = session.answer(state.questions[state.currentIndex].id, choice);
+    const slot = session.data.active.slots[state.currentIndex];
+    const a = session.answer(state.questions[state.currentIndex].id, slot.board ? slot.board[choice] : choice);
     if (!a) return null;
     if (!a.correct) state.questions = questions(session.data.active);
     return a;
   }
+  let reveal;
+  function renderTask(state, choose) {
+    task.replaceChildren();
+    task.hidden = !state.education || state.mechanic === "gap";
+    if (task.hidden) return;
+    const r = session.data.active;
+    const slot = r.slots[state.currentIndex];
+    const heading = part("h2", "Które słowo jest zapisane źle?");
+    heading.tabIndex = -1;
+    const grid = part("div", "", "word-tiles");
+    const labels = proofWords(slot);
+    const buttons = slot.board.map((id, i) => {
+      const button = part("button", labels[i], "key answer key-blue");
+      button.type = "button";
+      button.dataset.answer = String(i);
+      button.onclick = () => choose(button);
+      grid.append(button);
+      return button;
+    });
+    task.append(heading, grid);
+    heading.focus({ preventScroll: true });
+    const correct = buttons[slot.board.indexOf(slot.targetId)];
+    reveal = () => {
+      correct.replaceChildren(example(targets.get(slot.targetId).question));
+      correct.dataset.state ??= "revealed";
+    };
+    return { buttons };
+  }
   return {
-    begin, home, progress, answer,
+    begin, home, progress, answer, renderTask, reveal: () => reveal(),
     pause: () => session.pause(),
     hint: id => session.hint(id),
     finish: id => session.finish(id),

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { lessons, targets } from "../src/public/quiz/education/catalog.js";
 import { createCourse, storageKey } from "../src/public/quiz/education/progress.js";
+import { proofWords, misspellings } from "../src/public/quiz/education/boards.js";
 import { plan } from "../src/public/quiz/education/planner.js";
 
 function fixture(seed = 1) {
@@ -13,8 +14,8 @@ function fixture(seed = 1) {
   return { load, store, day: n => { at += n * 86400000; } };
 }
 const q = s => targets.get(s.targetId).question;
-const right = s => q(s).answer;
-const wrong = s => q(s).options.find(x => x !== right(s));
+const right = s => s.board ? s.targetId : q(s).answer;
+const wrong = s => s.board ? s.board.find(id => id !== s.targetId) : q(s).options.find(x => x !== right(s));
 function finish(c, choose = right) {
   const r = c.data.active;
   c.resume();
@@ -43,7 +44,7 @@ test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze�
         assert.equal(r.slots.at(-1).targetId, l.transfer);
         assert.equal(c.data.items[l.transfer], undefined);
       }
-      const sides = r.slots.map(s => q(s).options.indexOf(right(s))).join("");
+      const sides = r.slots.map(s => q(s).options.indexOf(q(s).answer)).join("");
       if (!i) starts.add(sides);
       assert.doesNotMatch(sides, /000|111/);
       const known = new Set(Object.keys(c.data.items));
@@ -60,7 +61,7 @@ test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze�
         }
       }
       for (const topic of l.categories) {
-        assert.equal(new Set(r.slots.filter(s => q(s).topicId === topic).map(right)).size, 2);
+        assert.equal(new Set(r.slots.filter(s => q(s).topicId === topic).map(s => q(s).answer)).size, 2);
       }
     }
     assert.equal(c.current().id, "recap");
@@ -185,4 +186,31 @@ test("Migracja zapisu pilota zachowuje pytania, wynik i rozpoczętą rundę", (
   assert.deepEqual(game.data.active.attempts, old.data.active.attempts);
   finish(game);
   assert.deepEqual(f.load().data.rounds.map(r => r.score), [10, 10]);
+});
+
+test("Cztery kafle, dokładnie jeden błąd, losowa pozycja i wznowienie korekty", () => {
+  const valid = new Set([...targets.values()].map(t => t.question.word));
+  const indices = new Set();
+  for (const l of lessons.filter(l => l.mechanic === "proof")) {
+    const f = fixture(39), c = f.load();
+    for (const id of l.pool) {
+      const t = targets.get(id).question;
+      const spelling = misspellings.get(t.word);
+      assert.equal(spelling, t.before + t.options.find(v => v !== t.answer) + t.after);
+      assert.ok(!valid.has(spelling) && !["lud", "może", "chełm", "stuł"].includes(spelling));
+    }
+    while (c.current() !== l) { c.begin(); finish(c); }
+    const r = c.begin();
+    for (const s of r.slots) {
+      indices.add(s.board.indexOf(s.targetId));
+      assert.equal(new Set(proofWords(s)).size, 4);
+      assert.deepEqual(proofWords(s).filter(w => !valid.has(w)), [misspellings.get(q(s).word)]);
+      assert.equal(c.answer(s.id, q(s).answer), null);
+      assert.equal(c.answer(s.id, wrong(s)).correct, false);
+      assert.deepEqual(f.load().data.active.slots, r.slots);
+    }
+    finish(c);
+    assert.equal(c.data.rounds.at(-1).score, 0);
+  }
+  assert.equal(indices.size, 4);
 });

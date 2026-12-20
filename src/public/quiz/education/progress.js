@@ -1,4 +1,5 @@
 import { lessons, targets, version } from "./catalog.js";
+import { boards } from "./boards.js";
 import { nextLesson, plan, retry } from "./planner.js";
 
 export const storageKey = "ortolama-education-v1";
@@ -80,6 +81,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const now = clock();
     const planned = plan(lesson, data, { extra, now, random });
     if (!planned) return null;
+    if (!extra) boards(planned, lesson, random);
     const round = id();
     data.active = {
       id: round, lessonId: lesson.id, type: extra ? "review" : lesson.type, extra,
@@ -114,7 +116,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     if (!slot || slot.id !== questionId) return null;
     const { targetId, role } = slot;
     const target = targets.get(targetId);
-    if (!target.question.options.includes(choice)) return null;
+    if (slot.board ? !slot.board.includes(choice) : !target.question.options.includes(choice)) return null;
     const at = clock();
     const hintUsed = r.hintUsed || role === "guided";
     const firstAttempt = !r.attempts.some(a => a.targetId === targetId);
@@ -122,7 +124,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const correction = role === "correction" || Boolean(previous?.afterError && previous.dueAt > at);
     const shown = !r.extra && i < 2 && current().examples.includes(targetId);
     const independent = firstAttempt && !hintUsed && !correction && !shown && !r.extra;
-    const correct = choice === target.question.answer;
+    const correct = choice === (slot.board ? targetId : target.question.answer);
     const attempt = { questionId, targetId, role, choice, correct, firstAttempt, hintUsed, correction,
       independent, at, ruleId: target.ruleId ?? null };
     // Powtórzenie po sukcesie nie odbiera wcześniejszego postępu.
@@ -130,7 +132,10 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     attempt.dueAt = data.items[targetId].dueAt;
     r.attempts.push(attempt);
     r.hintUsed = false;
-    if (!correct) retry(r.slots, i, current(), r.extra);
+    if (!correct) {
+      retry(r.slots, i, current(), r.extra);
+      if (slot.board) boards(r.slots, current(), random);
+    }
     save();
     return attempt;
   }

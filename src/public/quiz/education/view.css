@@ -83,3 +83,22 @@
     100% { transform: scale(1); }
   }
 }
+
+#lesson-task { margin-inline: auto; max-width: 620px; text-align: center; }
+#lesson-task h2 {
+  margin: clamp(20px, 6dvh, 60px) auto 28px;
+  max-width: 19em;
+  font: 600 clamp(1.48rem, 6vw, 2.15rem)/1.14 var(--display-font);
+  text-wrap: balance;
+}
+.word-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; padding-bottom: 12px; }
+.word-tiles .key.answer {
+  padding: 5px;
+  min-height: clamp(70px, 13dvh, 130px);
+  font: 550 clamp(1.35rem, 6.7vw, 2.4rem)/1.18 var(--display-font);
+  letter-spacing: normal;
+}
+#lesson-task mark { background: none; color: inherit; text-decoration: underline; text-underline-offset: .12em; }
+@media (prefers-reduced-motion: no-preference) {
+  .word-tiles .answer > span { animation: lesson-emphasis .36s ease; }
+}
