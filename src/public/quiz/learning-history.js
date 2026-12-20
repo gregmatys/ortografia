@@ -27,9 +27,14 @@ export function attempt(q, correct, hint, at = Date.now()) {
 }
 
 const intervals = [1, 3, 7, 14, 30];
-function dueDay(time, days) {
+export function dueDay(time, days) {
   const d = new Date(time);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
+}
+
+export function nextReview(previous, at) {
+  const stage = Math.min(intervals.length, (previous?.stage ?? 0) + 1);
+  return { stage, dueAt: dueDay(at, intervals[stage - 1]), mastery: stage / intervals.length };
 }
 
 function update(stats, event, review) {
@@ -58,9 +63,7 @@ function update(stats, event, review) {
     stats.needsWork = false;
     // Kilka gier jednego dnia nie zastępuje odpowiedzi po przerwie.
     if (!stats.stage || at >= stats.dueAt) {
-      stats.stage = Math.min(intervals.length, stats.stage + 1);
-      stats.dueAt = dueDay(at, intervals[stats.stage - 1]);
-      stats.mastery = stats.stage / intervals.length;
+      Object.assign(stats, nextReview(stats, at));
     }
   }
 }
@@ -69,8 +72,8 @@ function blank() {
   return { attempts: 0, correct: 0, errors: 0, hints: 0, streak: 0, stage: 0, mastery: 0, dueAt: 0 };
 }
 
-export function applyAttempt(history, event, review = false) {
-  const q = questions.get(event?.task);
+export function applyAttempt(history, event, review = false, target = null) {
+  const q = target ?? questions.get(event?.task);
   if (!q || typeof event.correct !== "boolean" || typeof event.hint !== "boolean" ||
       !Number.isFinite(new Date(event.at).getTime()) || !Number.isFinite(event.at)) return;
   const item = history.items[event.task] ??= blank();

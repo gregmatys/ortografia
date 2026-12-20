@@ -11,6 +11,11 @@ export function nextStep(completed, history, now = Date.now(), level = 1) {
   return "new";
 }
 
+export function reviewPriority(item, now) {
+  if (!item || !Number.isFinite(item.dueAt)) return 0;
+  return Math.min(5, (now - item.dueAt) / 86400000) - (item.mastery ?? 0) * 3;
+}
+
 // Zwracamy również powód wyboru do testów i lokalnego opisu trasy.
 // Do gry oraz pomiaru trafiają oryginalne pytania z banku.
 export function adaptiveRound(history, { level = 1, completed = 0, now = Date.now(), random = Math.random } = {}) {
@@ -24,7 +29,7 @@ export function adaptiveRound(history, { level = 1, completed = 0, now = Date.no
     const weakRule = rule && (rule.needsWork || (rule.streak < 3 && rule.errors + rule.hints > 0));
     const easy = !q.challenging && q.word.length <= 5 && !q.context;
     const due = item && item.dueAt <= now;
-    const priority = item ? Math.min(5, (now - item.dueAt) / 86400000) - item.mastery * 3 : 0;
+    const priority = reviewPriority(item, now);
     return { q, item, rule, weakRule, easy, due, priority, noise: random() };
   });
   const selected = [];

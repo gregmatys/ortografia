@@ -1,3 +1,4 @@
+import { reviewPriority } from "../adaptive-round.js";
 import { targets, lessons, unlocked } from "./catalog.js";
 
 export function studied(progress) {
@@ -24,8 +25,10 @@ function allowed(tail, id, gap, lesson) {
 
 function coverage(ids, lesson) {
   if (lesson.mechanic === "match") return ids.every(id => targets.get(id).helper);
-  return lesson.categories.every(category =>
-    new Set(ids.filter(id => targets.get(id).topicId === category).map(position)).size === 2);
+  return lesson.categories.every(category => {
+    const group = ids.filter(id => targets.get(id).topicId === category);
+    return group.length && new Set(group.map(position)).size === question(group[0]).options.length;
+  });
 }
 
 function recent(progress) {
@@ -34,7 +37,7 @@ function recent(progress) {
 
 // Losujemy raz. Kolejność przycisków pozostaje stała dla każdej pary.
 // Ograniczony nawrót pozwala domknąć kontrasty i ostatni przykład bez zapętlenia.
-export function plan(lesson, progress, { now = Date.now(), random = Math.random, extra = false } = {}) {
+export function plan(lesson, progress, { now = Date.now(), random = Math.random, extra = false, history } = {}) {
   const size = extra ? 5 : lesson.policy.size;
   const items = progress.items;
   const before = recent(progress);
@@ -59,6 +62,13 @@ export function plan(lesson, progress, { now = Date.now(), random = Math.random,
     const covered = selected.some(k => targets.get(k).topicId === target.topicId && position(k) === position(id));
     const uses = selected.filter(k => k === id).length;
     let score = random() * 3 - uses * 18;
+    const prior = history?.items[id];
+    if (!uses && prior) score += (prior.needsWork ? 3 : 0) + Math.max(-1, reviewPriority(prior, now));
+    if (!uses && history?.rules[target.ruleId]?.needsWork) score += 2;
+    if (!selected.length && lesson.id === "o-start" && progress.grade) {
+      score += progress.grade <= 2 ? Math.max(0, 5 - question(id).word.length) * 2 :
+        Number(question(id).word.length >= 4) * 4;
+    }
     if (!covered) score += 12;
     if (recentErrors.has(id) && !uses) score += 10;
     if (problem(id) && selected.filter(problem).length < (extra ? size : lesson.policy.problems)) score += 9;
@@ -75,7 +85,7 @@ export function plan(lesson, progress, { now = Date.now(), random = Math.random,
     const i = selected.length;
     if (i === size) {
       if (extra) return selected.some(id => recentErrors.size ? recentErrors.has(id) : problem(id)) &&
-        (lesson.mechanic === "match" || new Set(selected.map(position)).size === 2);
+        (lesson.mechanic === "match" || new Set(selected.map(position)).size >= 2);
       if (!coverage(selected, lesson)) return false;
       if (lesson.type === "exception" && !pool.filter(id => targets.get(id).strategy === "exception").every(id => selected.includes(id))) return false;
       if (guide && selected.slice(1, -1).filter(id => targets.get(id).ruleId === lesson.ruleId).length < 2) return false;

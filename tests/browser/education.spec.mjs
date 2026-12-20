@@ -59,6 +59,9 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
   });
   await page.goto(url);
   await expect(page.locator("#lesson-picker")).toHaveCount(0);
+  await page.locator("#school-grade").selectOption("2");
+  await expect(page.locator(".grade-question")).toBeHidden();
+  expect((await read(page)).grade).toBe(2);
   await page.locator("#sound-effects").press("Space");
   for (const [i, l] of lessons.entries()) {
     await click(page, "#start-auto");
@@ -126,6 +129,7 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
     if (!i) await expect(page.locator("#lesson-review")).toBeVisible();
   }
   await click(page, "#my-progress-button");
+  await expect(page.locator("#badges")).toContainText("Dziesięć rund");
   await expect(page.locator("#lesson-history .done")).toHaveCount(lessons.length);
   await expect(page.locator("#edit-player-button")).toBeHidden();
   expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("ortografia-runda-v1:")))).toEqual([]);

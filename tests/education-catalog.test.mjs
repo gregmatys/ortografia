@@ -19,8 +19,8 @@ test("Luki, ID, dwuznaki, skróty, kontekst i media pilota", () => {
     keys.add(id);
     referenced.add(w.id);
     assert.deepEqual(q.options, topics.find(topic => topic.id === t.topicId).options);
-    assert.equal(new Set(q.options).size, 2);
-    assert.equal(new Set(q.shortcuts).size, 2);
+    assert.ok([2, 3].includes(new Set(q.options).size));
+    assert.equal(new Set(q.shortcuts).size, q.options.length);
     assert.ok(q.options.includes(q.answer));
     assert.ok(!q.context.toLowerCase().split(/[^\p{L}]/u).includes(q.word));
     if (q.word === "morze") assert.match(q.context, /woda/);
@@ -37,16 +37,16 @@ test("Luki, ID, dwuznaki, skróty, kontekst i media pilota", () => {
       assert.ok(readFileSync(new URL(w.audio)).length > 500);
     }
   }
-  assert.equal(keys.size, 49);
+  assert.equal(keys.size, 91);
   assert.equal(referenced.size, words.size);
-  assert.equal(words.size, 47);
+  assert.equal(words.size, 87);
   assert.equal([...targets.values()].filter(t => t.question.word === "orzech").length, 2);
   assert.equal([...targets.values()].find(t => t.question.word === "góra").strategy, "remember");
 });
 
 test("Zależności, kontrasty, ręcznie przypisane reguły i wszystkie trzy wyjątki", () => {
   const done = [], introduced = new Set(), pool = new Set();
-  assert.equal(lessons.length, 18);
+  assert.equal(lessons.length, 25);
   for (const l of lessons) {
     assert.ok(!done.includes(l.id) && unlocked(l, done));
     if (done.length) assert.ok(!unlocked(l, done.slice(0, -1)));

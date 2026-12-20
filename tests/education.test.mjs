@@ -30,12 +30,12 @@ function finish(c, choose = right) {
   return r;
 }
 
-test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze znanych luk", () => {
+test("Program v1, nieprzewidywalność, pomoc, transfer, miksy tylko ze znanych luk", () => {
   const starts = new Set();
   for (let seed = 1; seed <= 32; seed++) {
     const c = fixture(seed).load();
     for (const [i, l] of lessons.entries()) {
-      const r = c.begin();
+      const r = c.begin(false);
       assert.equal(r.lessonId, l.id);
       if (r.storyId) assert.ok(r.slots.length >= 4 && r.slots.length <= 8);
       else assert.equal(r.slots.length, 10);
@@ -65,7 +65,7 @@ test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze�
       }
       if (r.storyId || l.mechanic === "match") continue;
       for (const topic of l.categories) {
-        assert.equal(new Set(r.slots.filter(s => q(s).topicId === topic).map(s => q(s).answer)).size, 2);
+        assert.equal(new Set(r.slots.filter(s => q(s).topicId === topic).map(s => q(s).answer)).size, q(r.slots.find(s => q(s).topicId === topic)).options.length);
       }
     }
     assert.equal(c.current().id, "recap");
@@ -278,4 +278,56 @@ test("Pisanie słów wznawia szkic i zachowuje tylko wynik po ocenie", () => {
   assert.equal(c.answer(second.id, "błądzik").correct, false);
   assert.doesNotMatch(f.store.get(storageKey), /Szkic|błądzik/);
   finish(c);
+});
+
+test("Klasa nie zalicza lekcji. Po słabej rundzie jedna powtórka i powrót na ścieżkę", () => {
+  const f = fixture(7), c = f.load();
+  c.setGrade(0);
+  assert.equal(c.data.grade, undefined);
+  c.setGrade(1);
+  assert.equal(f.load().data.grade, 1);
+  const start = c.begin();
+  assert.ok(q(start.slots[0]).word.length <= 3);
+  assert.ok(start.slots.every(s => q(s).topicId === "o-czy-u"));
+  finish(c, wrong);
+  assert.ok(c.suggestReview());
+  assert.equal(c.begin().slots.length, 5);
+  finish(c, wrong);
+  assert.ok(!c.suggestReview());
+  assert.equal(c.begin().lessonId, "o-swap");
+  const other = fixture(7).load();
+  other.setGrade(7);
+  assert.ok(q(other.begin().slots[0]).word.length >= 4);
+  assert.equal(other.data.rounds.length, 0);
+});
+
+test("Osobne umiejętności, odznaki i dobór powtórek po pełnym programie", () => {
+  const f = fixture(43), c = f.load();
+  for (const l of lessons) {
+    const before = c.profile();
+    c.begin();
+    finish(c);
+    if (l.mechanic === "proof") {
+      assert.deepEqual(c.profile().words, before.words);
+      assert.ok(c.profile().mechanics.proof.independent > 0);
+      assert.equal(c.profile().mechanics.writing, undefined);
+    }
+    f.day(1);
+  }
+  const p = c.profile();
+  assert.equal(Object.keys(p.topics).length, 10);
+  assert.ok(p.mechanics.writing.independent >= 4 && p.mechanics.reading.independent >= 4);
+  assert.ok(p.history.rules["o-o"].attempts > 0);
+  for (const badge of ["first", "perfect", "ten"]) assert.ok(p.badges.includes(badge));
+  const kinds = new Set();
+  for (let i = 0; i < 20; i++) {
+    const r = c.begin();
+    assert.equal(r.mechanic, "gap");
+    kinds.add(r.categories.length);
+    assert.deepEqual(f.load().current().categories, r.categories);
+    assert.ok(r.slots.every(s => r.categories.includes(q(s).topicId) && c.data.items[s.targetId]));
+    finish(c);
+    f.day(1);
+  }
+  assert.deepEqual(kinds, new Set([1, 2]));
 });

@@ -119,6 +119,24 @@ export function createEducation(elements, openLesson, previewFromUrl) {
   const course = createCourse(appStorage, roundId);
   let session = course;
   const { data } = course;
+  const grade = part("div", "", "grade-question");
+  const label = part("label", "Do której klasy chodzisz?");
+  label.htmlFor = "school-grade";
+  const select = part("select", "");
+  select.id = label.htmlFor;
+  select.add(new Option("Wybierz", ""));
+  for (let n = 1; n <= 8; n++) select.add(new Option("Klasa " + n, String(n)));
+  const skip = part("button", "Pomiń", "soft-button");
+  skip.type = "button";
+  function gradeAnswer(value) {
+    course.setGrade(value);
+    grade.hidden = true;
+    elements.startAuto.focus({ preventScroll: true });
+  }
+  skip.onclick = () => gradeAnswer(null);
+  select.onchange = () => { if (select.value) gradeAnswer(Number(select.value)); };
+  grade.append(label, select, skip);
+  elements.homePath.before(grade);
   const review = part("button", "Krótka powtórka · 5 słów", "soft-button");
   review.id = "lesson-review";
   review.hidden = true;
@@ -148,7 +166,9 @@ export function createEducation(elements, openLesson, previewFromUrl) {
     }
     return rows;
   }
-  function home(move) {
+  function home(move, legacy) {
+    if (legacy) course.setLegacy(legacy);
+    grade.hidden = data.grade !== undefined || Boolean(data.active || data.rounds.length);
     if (session !== course) {
       session = course;
       const url = new URL(location.href);
@@ -156,14 +176,15 @@ export function createEducation(elements, openLesson, previewFromUrl) {
       history.replaceState(history.state, "", url);
     }
     const rows = steps();
-    const label = data.active?.extra ? "Krótka powtórka" : course.current().title;
+    const suggested = course.suggestReview();
+    const label = data.active?.extra || suggested ? "Krótka powtórka" : course.current().title;
     elements.startAuto.textContent = data.active ? "Wznów" : "Zaczynajmy";
     later.hidden = Boolean(data.active) || !data.deferred?.length;
-    review.hidden = Boolean(data.active) || !course.reviewLesson();
+    review.hidden = Boolean(data.active) || suggested || !course.reviewLesson();
     elements.startTitle.querySelector(".kropka-bubble").textContent = data.active ? "Dokończmy rundę!" :
       rows.length ? "Gotowi na kolejne słowa?" : "Cześć! Zagramy razem?";
     renderPath(elements.homePath, rows, null, { planned: true, move: move && !data.rounds.at(-1)?.extra,
-      goal: data.active?.extra ? label : "Runda " + (rows.length + 1) + " · " + label });
+      goal: data.active?.extra || suggested ? label : "Runda " + (rows.length + 1) + " · " + label });
     message.hidden = course.persisted;
     message.textContent = "Postęp tej gry będzie dostępny tylko do zamknięcia strony.";
   }
@@ -175,7 +196,7 @@ export function createEducation(elements, openLesson, previewFromUrl) {
     elements.myProgressName.hidden = true;
     elements.editPlayerButton.hidden = true;
   }
-  function begin(extra = false) {
+  function begin(extra) {
     const round = session.begin(extra);
     if (!round) {
       message.hidden = false;
@@ -263,6 +284,10 @@ export function createEducation(elements, openLesson, previewFromUrl) {
   }
   return {
     begin, home, progress, answer, renderTask, reveal: () => reveal(),
+    badges(legacy) {
+      course.setLegacy(legacy);
+      return course.profile().badges;
+    },
     pause: () => session.pause(),
     hint: id => session.hint(id),
     finish: id => session.finish(id),

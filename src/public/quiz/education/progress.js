@@ -1,10 +1,11 @@
+import { nextReview, dueDay } from "../learning-history.js";
+import { skills, tailoredReview } from "./skills.js";
 import { lessons, targets, version } from "./catalog.js";
 import { boards } from "./boards.js";
 import { chooseStory, storySlots } from "./stories.js";
 import { nextLesson, plan, retry, studied as completed } from "./planner.js";
 
 export const storageKey = "ortolama-education-v1";
-const intervals = [1, 3, 7, 14];
 const isStory = mechanic => ["reading", "writing"].includes(mechanic);
 const byId = id => lessons.find(lesson => lesson.id === id);
 function validRound(r, items) {
@@ -20,26 +21,21 @@ function validRound(r, items) {
     r.attempts.every((a, i) => a.questionId === r.slots[i]?.id && a.targetId === r.slots[i]?.targetId);
 }
 
-function tomorrow(at, days) {
-  const d = new Date(at);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
-}
-
 function schedule(previous, attempt) {
   const { at, correct, independent } = attempt;
   if (!correct || !independent) {
     return { stage: 0, needsWork: true, afterError: !correct || attempt.correction,
-      dueAt: tomorrow(at, 1), lastAt: at };
+      dueAt: dueDay(at, 1), lastAt: at };
   }
   if (previous?.dueAt > at) return { ...previous, lastAt: at };
-  const stage = Math.min((previous?.stage ?? 0) + 1, intervals.length);
-  return { stage, needsWork: false, dueAt: tomorrow(at, intervals[stage - 1]), lastAt: at };
+  return { ...nextReview(previous, at), needsWork: false, lastAt: at };
 }
 
 // Jeden atomowy zapis obejmuje plan, odpowiedzi i terminy. Dane starych rund
 // pozostają pod wcześniejszymi kluczami i wciąż obsługuje je player-progress.
 export function createCourse(storage, id, clock = Date.now, random = Math.random) {
   let data;
+  let legacy = [];
   let writable = true;
   let persisted = true;
   let snapshot;
@@ -76,28 +72,46 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
       persisted = true;
     } catch { persisted = false; }
   }
+  function setGrade(value) {
+    if (data.active || data.rounds.length || data.grade !== undefined) return;
+    if (value !== null && (!Number.isInteger(value) || value < 1 || value > 8)) return;
+    data.grade = value;
+    save();
+  }
+  const profile = () => skills(data, legacy);
+  const fromRound = r => r.categories ? tailoredReview(byId(r.lessonId), data, null, clock(), r.categories) : byId(r.lessonId);
   function reviewLesson() {
     const last = data.rounds.at(-1);
     return last && !last.extra && last.attempts.some(a => !a.correct || a.hintUsed && a.role !== "guided")
-      ? byId(last.lessonId) : null;
+      ? fromRound(last) : null;
   }
   function current() {
-    return data.active ? byId(data.active.lessonId) : nextLesson(completed(data));
+    if (data.active) return fromRound(data.active);
+    const done = completed(data);
+    const lesson = nextLesson(done);
+    return lesson.id === "recap" && done.includes(lesson.id)
+      ? tailoredReview(lesson, data, profile(), clock()) : lesson;
   }
-  function begin(extra = false) {
+  function suggestReview() {
+    const last = data.rounds.at(-1);
+    return !data.active && last?.total && last.score < last.total * .5 && Boolean(reviewLesson());
+  }
+  function begin(extra = suggestReview()) {
     if (data.active) return data.active;
     const lesson = extra ? reviewLesson() : current();
     if (!lesson) return null;
     const now = clock();
     const storyId = !extra && isStory(lesson.mechanic) ? chooseStory(data, random) : null;
     if (!extra && isStory(lesson.mechanic) && !storyId) return null;
-    const planned = storyId ? storySlots(storyId, data.items) : plan(lesson, data, { extra, now, random });
+    const planned = storyId ? storySlots(storyId, data.items) : plan(lesson, data, { extra: Boolean(extra), now, random, history: profile().history });
     if (!planned) return null;
     const mechanic = extra && lesson.mechanic !== "match" ? "gap" : lesson.mechanic;
     boards(planned, { ...lesson, mechanic }, random);
+    data.grade ??= null;
     const round = id();
     data.active = {
-      id: round, lessonId: lesson.id, type: extra ? "review" : lesson.type, extra,
+      id: round, lessonId: lesson.id, type: extra ? "review" : lesson.type, extra: Boolean(extra),
+      categories: lesson.tailored ? lesson.categories : null,
       mechanic, storyId, goal: extra ? "review" : lesson.goal,
       startedAt: now, intro: Boolean(!extra && lesson.intro && !completed(data).includes(lesson.id)),
       slots: planned.map((s, i) => ({ ...s, id: round + ":" + i })), attempts: [], hintUsed: false,
@@ -166,7 +180,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const firstAttempt = !r.attempts.some(a => a.targetId === targetId);
     const previous = data.items[targetId];
     const correction = role === "correction" || Boolean(previous?.afterError && previous.dueAt > at);
-    const shown = !r.extra && i < 2 && current().examples.includes(targetId);
+    const shown = !r.extra && current().examples.includes(targetId);
     const independent = firstAttempt && !hintUsed && !correction && !shown && !r.extra;
     const correct = choice === (writing ? target.question.word : slot.board ? targetId : target.question.answer);
     // Tekst dziecka nie trafia do historii, statystyk ani do synchronizacji.
@@ -190,12 +204,12 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const r = data.active;
     if (r?.id !== roundId || r.attempts.length !== r.slots.length) return false;
     data.rounds.push({ id: r.id, lessonId: r.lessonId, type: r.type, extra: r.extra,
-      mechanic: r.mechanic, storyId: r.storyId, goal: r.goal, startedAt: r.startedAt, finishedAt: clock(), attempts: r.attempts,
+      categories: r.categories, mechanic: r.mechanic, storyId: r.storyId, goal: r.goal, startedAt: r.startedAt, finishedAt: clock(), attempts: r.attempts,
       score: r.attempts.filter(a => a.correct).length, total: r.slots.length });
     data.active = null;
     save();
     return persisted;
   }
-  return { data, current, reviewLesson, begin, defer, returnToStory, resume, pause, hint, selectSource, draft, answer, finish,
+  return { data, setGrade, profile, suggestReview, setLegacy: rounds => { legacy = rounds; }, current, reviewLesson, begin, defer, returnToStory, resume, pause, hint, selectSource, draft, answer, finish,
     get persisted() { return persisted; } };
 }

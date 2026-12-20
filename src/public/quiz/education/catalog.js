@@ -130,6 +130,27 @@ lesson("exceptions", "exception", "Wyjątki od -ówka", { [O]: "zasuwka skuwka 
 lesson("recap", "review", "Wielka powtórka", mix(O, H, R));
 lesson("write", "mix", "Wpisz całe słowa", mix(O, H, R), { mechanic: "writing", goal: "check" });
 
+// Tylko małe zestawy z istniejącego banku. Jedno nowe zagadnienie na rundę.
+const later = [
+  ["n-czy-ni", "koń niebo bańka nietoperz słońce niania"],
+  ["c-czy-ci", "ćma ciasto spać bocian pić pociąg"],
+  ["s-czy-si", "miś siatka ślimak siano gęś siostra"],
+  ["z-czy-zi", "gałąź ziarno źrebak jezioro koźlę ziemia"],
+  ["dz-czy-dzi", "dźwig dziecko dźwignia dziewczynka dźwięk dziadek"],
+  ["a-nosowe", "ząb bombka fontanna gąbka kompas kontakt"],
+  ["e-nosowe", "zęby stempel dentysta bęben temperówka encyklopedia"],
+];
+for (const [id, names] of later) {
+  remember(id, names);
+  lesson(id, "practice", topics.find(t => t.id === id).title, { [id]: names }, { goal: "introduce" });
+}
+
+// Propozycje do recenzji. Nie rejestrujemy jeszcze zadań w banku.
+export const futureTopics = Object.entries({
+  "w/f": ["[w]szystko", "ła[w]ka"], "b/p": ["chle[b]", "ba[b]ka"],
+  "d/t": ["sa[d]", "kre[d]ka"], "g/k": ["śnie[g]", "pró[g]"],
+}).map(([pair, patterns]) => ({ family: "devoicing", options: pair.split("/"), patterns, status }));
+
 export function unlocked(lesson, completed) {
   return lesson.requires.every(id => completed.includes(id));
 }

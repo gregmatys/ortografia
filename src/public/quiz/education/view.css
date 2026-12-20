@@ -179,3 +179,24 @@
 .write-word .key { padding: .5em; font-size: .96rem; --bevel: 5px; }
 .word-cue { position: relative; }
 .word-cue img:last-child { position: absolute; bottom: 0; right: 0; background: var(--blue); border-radius: 50%; }
+
+.grade-question {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto 16px;
+  font: 520 1.15rem/1.1 var(--display-font);
+}
+.grade-question select {
+  min-height: 44px;
+  padding-inline: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  border: none;
+  border-radius: 12px;
+}
+.grade-question button { min-height: 44px; }
+@media (max-width: 500px) { .grade-question label { flex-basis: 100%; } }

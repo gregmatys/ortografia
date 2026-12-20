@@ -177,7 +177,7 @@ function renderHome() {
   elements.resume.hidden = !saved;
   if (saved) elements.resume.textContent = "Wznów · " + saved.topic.title;
   if (education) {
-    education.home(roundGreetingPending);
+    education.home(roundGreetingPending, ownRounds());
     roundGreetingPending = false;
     return;
   }
@@ -561,7 +561,7 @@ function renderTopicLevels(rounds) {
 function renderMyProgress(rounds) {
   refreshLearning();
   renderTopicLevels(rounds);
-  renderBadges(document.querySelector("#badges"), achievements(rounds, learning));
+  renderBadges(document.querySelector("#badges"), education?.badges(rounds) ?? achievements(rounds, learning));
   renderPath(document.querySelector("#progress-path"), pathSteps(rounds), learning, { full: true, level: topicLevel(mixedTopic, rounds, playerName).level });
   const history = rounds.filter(round => topicById.has(round.topicId));
   const records = [];
