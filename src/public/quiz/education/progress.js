@@ -10,14 +10,22 @@ const isStory = mechanic => ["reading", "writing"].includes(mechanic);
 const byId = id => lessons.find(lesson => lesson.id === id);
 function validRound(r, items) {
   const lesson = byId(r.lessonId);
-  if (!lesson || !Array.isArray(r.attempts) || !Array.isArray(r.slots)) return false;
+  if (!lesson || !Array.isArray(r.attempts) || !Array.isArray(r.slots) ||
+      !["gap", lesson.mechanic].includes(r.mechanic) || Boolean(r.storyId) !== isStory(r.mechanic)) return false;
+  // Pięć zadań krótkiej powtórki może obejmować tylko część poprzedniego miksu.
+  if (r.categories) {
+    const known = new Set(Object.keys(items).map(key => targets.get(key)?.topicId).filter(Boolean));
+    if (r.lessonId !== "recap" || !Array.isArray(r.categories) || !r.categories.length ||
+        r.categories.some(id => !known.has(id)) ||
+        r.slots.some(s => !r.categories.includes(targets.get(s.targetId)?.topicId))) return false;
+  }
   const story = r.storyId && storySlots(r.storyId, items);
   if (isStory(r.mechanic) && (!story || r.slots.length < 4 || r.slots.length > 8 ||
       !r.slots.every(s => story.some(t => t.targetId === s.targetId)))) return false;
   if (!story && r.slots.length !== (r.extra ? 5 : lesson.policy.size)) return false;
   const count = { match: 3, proof: 4 }[r.mechanic];
   return r.slots.every((s, i) => targets.has(s.targetId) && s.id === r.id + ":" + i &&
-    (!count || (s.board?.length === count && s.board.includes(s.targetId) && s.board.every(id => lesson.pool.includes(id))))) &&
+    (!count || (Array.isArray(s.board) && new Set(s.board).size === count && s.board.length === count && s.board.includes(s.targetId) && s.board.every(id => lesson.pool.includes(id))))) &&
     r.attempts.every((a, i) => a.questionId === r.slots[i]?.id && a.targetId === r.slots[i]?.targetId);
 }
 
@@ -46,7 +54,10 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     if (saved?.schema === 1 && saved.version === "2026.12.1" && Array.isArray(saved.rounds)) {
       saved.version = version;
       for (const r of [...saved.rounds, saved.active]) {
-        if (r) { r.mechanic = "gap"; r.goal = r.type; }
+        if (!r) continue;
+        r.mechanic = "gap";
+        r.goal = r.type;
+        if (r.lessonId === "o-practice") r.title = "Utrwal ó i u";
       }
     }
     if (saved && (saved.schema !== 1 || saved.version !== version || !saved.profile ||
@@ -94,7 +105,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
   }
   function suggestReview() {
     const last = data.rounds.at(-1);
-    return !data.active && last?.total && last.score < last.total * .5 && Boolean(reviewLesson());
+    return Boolean(!data.active && last?.total && last.score < last.total * .5 && reviewLesson());
   }
   function begin(extra = suggestReview()) {
     if (data.active) return data.active;
@@ -104,7 +115,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const storyId = !extra && isStory(lesson.mechanic) ? chooseStory(data, random) : null;
     if (!extra && isStory(lesson.mechanic) && !storyId) return null;
     const planned = storyId ? storySlots(storyId, data.items) : plan(lesson, data, { extra: Boolean(extra), now, random, history: profile().history });
-    if (!planned) return null;
+    if (!planned) return extra ? begin(false) : null;
     const mechanic = extra && lesson.mechanic !== "match" ? "gap" : lesson.mechanic;
     boards(planned, { ...lesson, mechanic }, random);
     data.grade ??= null;
@@ -180,7 +191,8 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const firstAttempt = !r.attempts.some(a => a.targetId === targetId);
     const previous = data.items[targetId];
     const correction = role === "correction" || Boolean(previous?.afterError && previous.dueAt > at);
-    const shown = !r.extra && current().examples.includes(targetId);
+    const shown = (!r.extra && current().examples.includes(targetId)) ||
+      (r.mechanic === "proof" && r.slots.slice(0, i).some(s => s.board.includes(targetId)));
     const independent = firstAttempt && !hintUsed && !correction && !shown && !r.extra;
     const correct = choice === (writing ? target.question.word : slot.board ? targetId : target.question.answer);
     // Tekst dziecka nie trafia do historii, statystyk ani do synchronizacji.
@@ -188,7 +200,13 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const attempt = { questionId, targetId, role, choice, correct, firstAttempt, hintUsed, correction,
       independent, at, ruleId: target.ruleId ?? null };
     // Powtórzenie po sukcesie nie odbiera wcześniejszego postępu.
-    if (!correct || (firstAttempt && !r.extra) || hintUsed) data.items[targetId] = schedule(previous, attempt);
+    if (correct && slot.board) {
+      // Rozpoznanie słowa wystarcza do włączenia go do miksu.
+      // Właściwy termin pisowni pozostaje bez zmian.
+      data.items[targetId] ??= { stage: 0, needsWork: false, dueAt: dueDay(at, 1), lastAt: at };
+    } else if (!correct || (firstAttempt && !r.extra) || hintUsed) {
+      data.items[targetId] = schedule(previous, attempt);
+    }
     attempt.dueAt = data.items[targetId].dueAt;
     delete r.selected;
     r.attempts.push(attempt);
@@ -204,7 +222,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const r = data.active;
     if (r?.id !== roundId || r.attempts.length !== r.slots.length) return false;
     data.rounds.push({ id: r.id, lessonId: r.lessonId, type: r.type, extra: r.extra,
-      categories: r.categories, mechanic: r.mechanic, storyId: r.storyId, goal: r.goal, startedAt: r.startedAt, finishedAt: clock(), attempts: r.attempts,
+      title: r.title ?? current().title, categories: r.categories, mechanic: r.mechanic, storyId: r.storyId, goal: r.goal, startedAt: r.startedAt, finishedAt: clock(), attempts: r.attempts,
       score: r.attempts.filter(a => a.correct).length, total: r.slots.length });
     data.active = null;
     save();

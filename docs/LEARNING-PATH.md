@@ -32,16 +32,16 @@ Saldo monet pozostaje wspólne na urządzeniu, jak w poprzedniej wersji. Reko
 
 ## Dobór pytań
 
-Pierwszy miks obejmuje 12 łatwych słów do pięciu liter, bez dodatkowego kontekstu, ze wszystkich dziesięciu tematów pisowni. Pary słuchowe pozostają w wyborze ręcznym. Walidator PHP traktuje je jako osobną kategorię.
+Pierwsza automatyczna runda obejmuje 10 łatwych słów z ó/u. Pełny [program dydaktyczny v1](EDUCATION.md) działa w wariancie testowym WWW. Pary słuchowe pozostają w wyborze ręcznym. Walidator PHP traktuje je jako osobną kategorię.
 
 | Cel w kolejnych rundach | Liczba | Kryterium |
 |---|---:|---|
-| Trudności | 5 | Najpierw do trzech trudnych luk, do dwóch nowych przykładów słabszej zasady, reszta z kolejki trudności |
-| Utrwalenie | 4 | Najpierw zadania po terminie, później słowa na pierwszym etapie nauki |
+| Trudności | 4 | Najpierw do trzech trudnych luk, jeden nowy przykład słabszej zasady, reszta z kolejki trudności |
+| Utrwalenie | 3 | Najpierw zadania po terminie, później słowa na pierwszym etapie nauki |
 | Odkrywanie | 2 | Nieznane luki, z preferencją dla nowych reguł i odblokowanych trudniejszych słów |
 | Łatwy początek | 1 | Krótkie słowo bez aktywnej trudności |
 
-W razie braków pierwszeństwo mają zaległe powtórki i nowe słowa. Algorytm unika duplikatów wyrazów, ogranicza liczbę pytań z jednego tematu i rozsuwa podobne odpowiedzi. Poziom określa istniejąca funkcja `topicLevel` dla miksu. Dwie ukończone rundy w trybie Gra lub Na czas z wynikiem co najmniej 9/12 na danym poziomie dają awans. Dla każdej kategorii licznik pozostaje oddzielny. Miks ma własny poziom, nie odblokowuje automatycznie pozostałych tematów. Limit trudniejszych pytań wynosi 0, 4 i 8. Na serwer trafia zwykły miks bez dodatkowych pól.
+W razie braków pierwszeństwo mają zaległe powtórki i nowe słowa. Algorytm unika duplikatów wyrazów, ogranicza liczbę pytań z jednego tematu i rozsuwa podobne odpowiedzi. Poziom określa istniejąca funkcja `topicLevel` dla miksu. Dwie ukończone rundy w trybie Gra lub Na czas z wynikiem co najmniej 8/10 (w historycznych rundach 9/12) na danym poziomie dają awans. Dla każdej kategorii licznik pozostaje oddzielny. Miks ma własny poziom, nie odblokowuje automatycznie pozostałych tematów. Limit trudniejszych pytań wynosi 0, 4 i 8. Na serwer trafia zwykły miks bez dodatkowych pól.
 
 ## Powtórki, zapis i odznaki
 

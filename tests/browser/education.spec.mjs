@@ -270,3 +270,62 @@ test("WebKit · nagrania, wyciszenie i wolne pobieranie", async ({ browser }) =
     expect(await page.locator("#summary-audio").evaluate(el => el.paused)).toBe(true);
   } finally { await page.close(); }
 });
+
+test.describe("Telefon", () => {
+  test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  test("Historia offline na telefonie, głos urządzenia i wznowienie wpisywania", async ({ page, context }) => {
+    test.setTimeout(90000);
+    await page.goto(url);
+    await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 35000 });
+    await context.setOffline(true);
+    await page.evaluate(async () => {
+      const { createCourse } = await import("/quiz/education/progress.js");
+      const { targets } = await import("/quiz/education/catalog.js");
+      const c = createCourse(localStorage, () => crypto.randomUUID());
+      while (c.current().id !== "story") {
+        const r = c.begin();
+        c.resume();
+        for (const s of r.slots) {
+          if (r.mechanic === "match") c.selectSource(s.id);
+          c.answer(s.id, s.board ? s.targetId : targets.get(s.targetId).question.answer);
+        }
+        c.finish(r.id);
+      }
+      c.begin();
+    });
+    await page.reload();
+    await expect(page.locator(".story-text mark")).toBeVisible();
+    const voice = await page.evaluate(() => window.speechSynthesis?.getVoices().some(v => v.localService && /^pl/i.test(v.lang)));
+    if (voice) {
+      await page.locator(".read-aloud button").first().tap();
+      await page.locator(".read-aloud button").last().tap();
+      await page.locator(".story-text span").first().press("Space");
+    }
+    await answer(page, true);
+    await next(page);
+    await page.reload();
+    expect((await read(page)).active.attempts.length).toBe(1);
+    await page.evaluate(async () => {
+      const { createCourse } = await import("/quiz/education/progress.js");
+      const { targets } = await import("/quiz/education/catalog.js");
+      const c = createCourse(localStorage, () => crypto.randomUUID());
+      c.defer();
+      while (c.current().id !== "write") {
+        const r = c.begin();
+        c.resume();
+        for (const s of r.slots) c.answer(s.id, targets.get(s.targetId).question.answer);
+        c.finish(r.id);
+      }
+      c.begin();
+    });
+    await page.reload();
+    await page.locator(".word-cue").tap();
+    await expect.poll(() => page.locator("#word-audio").evaluate(a => a.readyState)).toBeGreaterThanOrEqual(2);
+    await page.locator(".write-word input").fill("Pró");
+    await page.reload();
+    await expect(page.locator(".write-word input")).toHaveValue("Pró");
+    await answer(page);
+    expect((await read(page)).active.attempts[0].correct).toBe(true);
+    expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+  });
+});

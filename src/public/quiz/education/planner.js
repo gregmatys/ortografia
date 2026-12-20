@@ -2,7 +2,10 @@ import { reviewPriority } from "../adaptive-round.js";
 import { targets, lessons, unlocked } from "./catalog.js";
 
 export function studied(progress) {
-  return progress.rounds.filter(r => !r.extra).map(r => r.lessonId)
+  // W pilocie o-practice było uzupełnianiem. Zachowujemy wynik, ale gracz
+  // nadal dostanie nowe ćwiczenie rozpoznawania błędów.
+  return progress.rounds.filter(r => !r.extra && !(r.lessonId === "o-practice" && r.mechanic === "gap"))
+    .map(r => r.lessonId)
     .concat((progress.deferred ?? []).map(r => r.lessonId));
 }
 

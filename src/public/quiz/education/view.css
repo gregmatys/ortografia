@@ -98,6 +98,7 @@
   font: 550 clamp(1.35rem, 6.7vw, 2.4rem)/1.18 var(--display-font);
   letter-spacing: normal;
 }
+#lesson-task h2:focus { outline: none; }
 #lesson-task mark { background: none; color: inherit; text-decoration: underline; text-underline-offset: .12em; }
 @media (prefers-reduced-motion: no-preference) {
   .word-tiles .answer > span { animation: lesson-emphasis .36s ease; }
@@ -174,8 +175,8 @@
   min-height: 54px;
   padding: 5px;
 }
-.write-word input { flex: 1; min-width: 0; text-align: center; font: 520 1.4rem var(--display-font); }
-.write-word strong { font: 550 2rem var(--display-font); color: var(--lemon); }
+.write-word input { -webkit-user-select: text; user-select: text; flex: 1; min-width: 0; text-align: center; font: 520 1.4rem var(--display-font); }
+.write-word input::placeholder { font-size: 1.05rem; }
 .write-word .key { padding: .5em; font-size: .96rem; --bevel: 5px; }
 .word-cue { position: relative; }
 .word-cue img:last-child { position: absolute; bottom: 0; right: 0; background: var(--blue); border-radius: 50%; }
@@ -191,6 +192,7 @@
 }
 .grade-question select {
   min-height: 44px;
+  height: 44px;
   padding-inline: 12px;
   background: var(--paper);
   color: var(--ink);

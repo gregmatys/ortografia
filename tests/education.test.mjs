@@ -309,6 +309,7 @@ test("Osobne umiejętności, odznaki i dobór powtórek po pełnym programie",
     finish(c);
     if (l.mechanic === "proof") {
       assert.deepEqual(c.profile().words, before.words);
+      assert.deepEqual(c.profile().history.items, before.history.items);
       assert.ok(c.profile().mechanics.proof.independent > 0);
       assert.equal(c.profile().mechanics.writing, undefined);
     }
@@ -330,4 +331,32 @@ test("Osobne umiejętności, odznaki i dobór powtórek po pełnym programie",
     f.day(1);
   }
   assert.deepEqual(kinds, new Set([1, 2]));
+});
+
+test("Dawne uzupełnianie nie zalicza ćwiczenia z szukania błędów", () => {
+  const f = fixture(92), c = f.load();
+  for (let i = 0; i < 4; i++) { c.begin(); finish(c); }
+  c.data.rounds = c.data.rounds.filter(r => r.lessonId !== "o-match");
+  c.data.rounds.push({ ...c.data.rounds.at(-1), id: "old", lessonId: "o-practice", type: "practice" });
+  c.data.version = "2026.12.1";
+  f.store.set(storageKey, JSON.stringify(c.data));
+  const game = f.load();
+  assert.equal(game.data.rounds.at(-1).title, "Utrwal ó i u");
+  assert.equal(game.begin().mechanic, "match");
+  finish(game);
+  assert.equal(game.begin().mechanic, "proof");
+});
+
+test("Krótka powtórka jednego tematu z miksu wznawia się z tymi samymi pytaniami", () => {
+  const f = fixture(45), c = f.load();
+  for (const lesson of lessons) { c.begin(); finish(c); }
+  const r = c.begin();
+  const topic = q(r.slots[0]).topicId;
+  const second = [...targets.values()].find(t => t.topicId !== topic && c.data.items[t.id]).topicId;
+  r.categories = [topic, second];
+  r.extra = true;
+  r.slots = r.slots.slice(0, 5);
+  assert.ok(r.slots.every(s => q(s).topicId === topic));
+  c.pause();
+  assert.deepEqual(f.load().data.active, r);
 });

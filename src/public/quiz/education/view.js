@@ -161,7 +161,7 @@ export function createEducation(elements, openLesson, previewFromUrl) {
         if (rows.length) rows.at(-1).reviewed = true;
         continue;
       }
-      rows.push({ kind: "game", topic: lessons.find(l => l.id === r.lessonId).title,
+      rows.push({ kind: "game", topic: r.title ?? lessons.find(l => l.id === r.lessonId).title,
         perfect: r.score === r.total, score: r.score, total: r.total });
     }
     return rows;
@@ -177,7 +177,7 @@ export function createEducation(elements, openLesson, previewFromUrl) {
     }
     const rows = steps();
     const suggested = course.suggestReview();
-    const label = data.active?.extra || suggested ? "Krótka powtórka" : course.current().title;
+    const label = data.active?.extra || suggested ? "Krótka powtórka" : data.active?.title ?? course.current().title;
     elements.startAuto.textContent = data.active ? "Wznów" : "Zaczynajmy";
     later.hidden = Boolean(data.active) || !data.deferred?.length;
     review.hidden = Boolean(data.active) || suggested || !course.reviewLesson();
@@ -207,7 +207,7 @@ export function createEducation(elements, openLesson, previewFromUrl) {
     const lesson = session.current();
     function start() {
       session.resume();
-      openLesson({ ...restore(round, lesson.title), preview: session !== course });
+      openLesson({ ...restore(round, round.title ?? lesson.title), preview: session !== course });
     }
     if (round.intro) intro(lesson, start, () => { session.pause(); home(false); }, elements.wordAudio);
     else start();

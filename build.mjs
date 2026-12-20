@@ -7,7 +7,7 @@ import { idZadania, sources, campaigns, media } from './pomiar.js';
 const root = dirname(fileURLToPath(import.meta.url));
 const mobile = process.env.ORTOLAMA_TARGET === 'ios';
 const testSite = process.env.ORTOLAMA_TARGET === 'test';
-const education = testSite && process.env.ORTOLAMA_EDUCATION === '1';
+const education = testSite && process.env.ORTOLAMA_EDUCATION !== '0';
 const localPreview = education && process.env.ORTOLAMA_LOCAL_PREVIEW === '1';
 const production = !mobile && !testSite;
 const dir = mobile ? root+'/src' : resolve(process.env.QUIZ_ROOT || (existsSync(root+'/src/app/quiz.html') ? root+'/src' : root + '/../.sites-checkout'));

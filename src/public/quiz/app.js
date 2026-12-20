@@ -849,7 +849,8 @@ function chooseAnswer(chosenButton) {
   renderCombo();
   const { face, praise } = kropkaReaction(state, isCorrect);
   const lesson = isCorrect ? null : explanationFor(question);
-  const text = state.education && isCorrect && state.mechanic === "gap" ? "" : lesson?.hint || question.explanation;
+  const explainSuccess = state.mechanic === "proof" || state.mechanic === "match";
+  const text = state.education && isCorrect && !explainSuccess ? "" : lesson?.hint || question.explanation;
   const speech = praise ? spokenMessage(praise) : !state.education && lesson && spokenHint(lesson);
   if (praise && elements.soundEffects.checked) {
     stopQuizAudio();
@@ -1247,7 +1248,7 @@ function animateAnswer(button, isCorrect) {
   const key = button.getBoundingClientRect();
 
   if (isCorrect) addGoldEffects(fragment, key);
-  else addStoneEffects(fragment, button, key);
+  else if (!state.education || state.mechanic === "gap") addStoneEffects(fragment, button, key);
   elements.answerEffects.append(fragment);
 }
 
@@ -1461,7 +1462,14 @@ window.addEventListener("storage", event => {
 
 document.addEventListener("keydown", event => {
   if (elements.quizScreen.hidden || !state || state.answered || suspended || event.repeat || event.metaKey || event.ctrlKey) return;
-  if (state.education && state.mechanic !== "gap") return;
+  if (state.education && state.mechanic !== "gap") {
+    if (event.target instanceof HTMLInputElement) return;
+    if (/^[1-4]$/.test(event.key)) {
+      event.preventDefault();
+      answerButtons[Number(event.key) - 1]?.click();
+    }
+    return;
+  }
   const { shortcuts = [] } = state.questions[state.currentIndex];
   const key = event.key.toLocaleLowerCase("pl");
   const index = /^[1-9]$/.test(key) ? Number(key) - 1 : shortcuts.indexOf(key);

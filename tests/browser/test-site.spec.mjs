@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { preview } from '../../scripts/preview.mjs';
 
-test('TEST · cała runda bez wysyłania wyników i bez kont rodzica', async ({ browser }) => {
+test('TEST · runda i wprowadzenie offline bez wysyłania wyników i bez kont rodzica', async ({ browser }) => {
   const dir = mkdtempSync(join(tmpdir(), 'ortolama-web-test-'));
   const server = preview(dir + sep);
   const context = await browser.newContext({hasTouch:true, viewport:{width:375,height:812}});
@@ -31,14 +31,28 @@ test('TEST · cała runda bez wysyłania wyników i bez kont rodzica', async ({ 
     await expect(page.locator('#parent-area')).toHaveCount(0);
     await expect(page.locator('#start-auto')).toBeVisible();
     await page.locator('#sound-effects').press('Space');
+    await page.locator('.grade-question button').tap();
+    await expect(page.locator('.grade-question')).toBeHidden();
+    await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, {timeout: 35000});
+    await context.setOffline(true);
+    await page.reload();
     await page.locator('#start-auto').tap();
     for (let n=0; n<10; n++) {
-      await page.locator('#answer-grid [data-answer]').first().evaluate(button => button.click());
+      await page.evaluate(async () => {
+        const {targets} = await import('/quiz/education/catalog.js');
+        const {active} = JSON.parse(localStorage.getItem('ortolama-education-v1'));
+        const q = targets.get(active.slots[active.attempts.length].targetId).question;
+        document.querySelector('#answer-grid [data-answer="' + q.answer + '"]').click();
+      });
       await page.locator('#feedback-next').evaluate(button => button.click());
     }
     await expect(page.locator('#result-screen')).toBeVisible();
     await page.locator('#result-home').tap();
     await expect(page.locator('#my-progress-button')).toBeVisible();
+    await page.locator('#start-auto').tap();
+    await expect(page.locator('#lesson-intro')).toBeVisible();
+    await page.locator('.lesson-examples button').first().tap();
+    await expect.poll(() => page.locator('#word-audio').evaluate(a => a.readyState)).toBeGreaterThanOrEqual(2);
     expect(problems).toEqual([]);
   } finally {
     await context.close();

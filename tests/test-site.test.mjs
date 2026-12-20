@@ -18,7 +18,8 @@ test('test.ortolama.pl ma własną wersję online i offline bez pomiarów i kont
   assert.match(read('.htaccess'), /X-Robots-Tag "noindex/);
   assert.match(read('quiz/manifest.webmanifest'), /OrtoLama TEST/);
   assert.match(read('quiz/app.js'), /renderQuestion\(/);
-  assert.equal(existsSync(join(dir,'quiz/education')), false);
+  assert.ok(existsSync(join(dir,'quiz/education/catalog.js')));
+  assert.equal(existsSync(join(dir,'quiz/education/lesson-preview.js')), false);
   for (const name of ['api','admin','family','rodzic.html','quiz/pomiar.js']) {
     assert.equal(existsSync(join(dir,name)),false,name);
   }

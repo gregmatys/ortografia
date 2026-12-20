@@ -29,7 +29,11 @@ export function skills(data, legacy = []) {
       const mechanic = r.mechanic ?? "gap";
       tally(topics, t.topicId, a);
       tally(mechanics, mechanic, a);
-      if (mechanic !== "proof" && mechanic !== "match") tally(words, t.wordId, a);
+      const recognition = mechanic === "proof" || mechanic === "match";
+      if (!recognition) tally(words, t.wordId, a);
+      // Rozpoznanie poprawnej formy daje wynik w tej mechanice, ale nie
+      // poświadcza samodzielnej pisowni ani opanowania luki.
+      if (recognition && a.correct) continue;
       if (a.correct && !a.independent && !a.hintUsed) continue;
       const rule = t.strategy === "rule" ? t.ruleId : null;
       const event = { task: t.id, correct: a.correct, hint: Boolean(a.hintUsed), at: a.at };
