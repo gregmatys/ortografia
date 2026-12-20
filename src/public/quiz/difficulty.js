@@ -15,14 +15,14 @@ export function topicLevel(topic, rounds, name) {
   let played = false;
   for (const round of rounds) {
     const mode = round.mode ?? "game";
-    if (round.topicId !== topic.id || round.finishedAt === null || round.review || round.total !== total ||
+    if (round.topicId !== topic.id || round.finishedAt === null || round.review || (round.total !== total && round.total !== 12) ||
         (mode !== "game" && mode !== "timed") ||
         normalizePlayerName(round.playerName).toLocaleLowerCase("pl") !== player) continue;
 
     const playedLevel = round.level === 2 || round.level === 3 ? round.level : 1;
     played = true;
     level = Math.max(level, playedLevel);
-    if (playedLevel < MAX_LEVEL && round.score >= requiredScore) wins[playedLevel - 1] += 1;
+    if (playedLevel < MAX_LEVEL && round.score >= Math.ceil(round.total * .75)) wins[playedLevel - 1] += 1;
   }
 
   while (level < MAX_LEVEL && wins[level - 1] >= roundsToAdvance) level += 1;

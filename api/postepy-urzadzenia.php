@@ -149,7 +149,7 @@ function validSummary(array $round, int $since, int $clockShift): ?array {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $id) ||
         !is_string($topic) || !isset($bank['topics'][$topic]) || !in_array($mode, ['game', 'learn', 'timed'], true) ||
         !is_int($finished) || $finished < $since || $finished > (time() + 300) * 1000 ||
-        !is_int($score) || !is_int($total) || $total < 1 || $total > $bank['topics'][$topic]['size'] ||
+        !is_int($score) || !is_int($total) || $total < 1 || $total > max(12, $bank['topics'][$topic]['size']) ||
         $score < 0 || $score > $total || !is_bool($review) ||
         ($level !== null && !in_array($level, [1, 2, 3], true)) || !is_array($misses) || count($misses) !== $total - $score) {
         return null;

@@ -1,9 +1,9 @@
 import { gap, topics } from "../quiz-topics.js?v=nowe-slowa";
 import { taskKey } from "../learning-history.js";
-import { wordAssetSlug } from "../quiz-rules.js?v=nowe-slowa";
+import { ROUND_SIZE, wordAssetSlug } from "../quiz-rules.js?v=nowe-slowa";
 import { wordRecordingUrl } from "../word-recordings.js?v=wymowa";
 
-export const version = "2026.12.1";
+export const version = "program-1";
 const status = "teacher-review";
 const O = "o-czy-u", H = "h-czy-ch", R = "z-dot-czy-rz";
 const rules = {};
@@ -87,12 +87,12 @@ function lesson(id, type, title, groups, options = {}) {
   const previous = lessons.at(-1);
   const pool = Object.entries(groups).flatMap(([topic, names]) => names.split(" ").map(w => getTarget(topic, w).id));
   const resolve = word => pool.find(k => targets.get(k).question.word === word);
-  const { ruleId, transfer, examples = [], intro, requires = [] } = options;
+  const { mechanic = "gap", goal = type, ruleId, transfer, examples = [], intro, requires = [] } = options;
   const teaching = type === "rule" ? rules[ruleId] : null;
-  lessons.push({ id, type, title, categories: Object.keys(groups), pool, ruleId,
+  lessons.push({ id, type, mechanic, goal, title, categories: Object.keys(groups), pool, ruleId,
     requires: [...new Set([...(previous ? [previous.id] : []), ...requires])],
     unlock: "completed", goals: [...new Set(pool.map(k => targets.get(k).ruleId || "remember"))],
-    policy: { size: 10, fresh: 3, practice: 5, problems: 2 },
+    policy: { size: ROUND_SIZE, fresh: 3, practice: 5, problems: 2 },
     intro: teaching?.intro ?? intro, examples: (teaching?.examples ?? examples).map(resolve),
     transfer: transfer && resolve(transfer) });
 }
@@ -103,12 +103,15 @@ function mix(...categories) {
 lesson("o-start", "practice", "Ó czy u?", { [O]: "ul but kubek król góra róża" });
 lesson("o-swap", "rule", "Ó wymienia się na o", { [O]: "stół wóz kółko lód ul but kubek" },
   { ruleId: "o-o", transfer: "lód" });
+lesson("o-match", "practice", "Słowa do pary", { [O]: "stół wóz kółko lód miód dziób ul but kubek" },
+  { ruleId: "o-o", goal: "reinforce" });
 lesson("o-memory", "remember", "Zapamiętaj ó", { [O]: "wróbel król królik ogórek kubek but ul kura" },
   { intro: "Popatrz, gdzie ukryło się ó. Te słowa warto zapamiętać.", examples: ["wróbel", "król", "królik", "ogórek"] });
-lesson("o-practice", "practice", "Utrwal ó i u", { [O]: mix(O)[O] + " miód dziób guzik" });
+lesson("o-practice", "practice", "Utrwal ó i u", { [O]: mix(O)[O] + " guzik" });
 lesson("h-start", "practice", "Ch czy h?", { [H]: "hak hamak herbata chleb chomik chmura" });
 lesson("h-swap", "rule", "Ch wymienia się na sz", { [H]: "mucha ucho dach orzech hak hamak herbata hełm" },
   { ruleId: "ch-sz", transfer: "orzech" });
+lesson("h-check", "practice", "Sprawdź ch i h", mix(H), { goal: "check" });
 lesson("oh-mix", "mix", "Ó, u, ch i h", mix(O, H));
 lesson("rz-start", "practice", "Rz czy ż?", { [R]: "żaba żuk żyrafa rzeka orzech rzodkiewka żółw" });
 lesson("rz-swap", "rule", "Rz wymienia się na r", { [R]: "morze orzeł dworzec żaba żuk żyrafa" },
@@ -116,6 +119,7 @@ lesson("rz-swap", "rule", "Rz wymienia się na r", { [R]: "morze orzeł dworzec
 lesson("rz-memory", "remember", "Zapamiętaj rz i ż", { [R]: "rzeźba nietoperz orzech jeż róża rzeka żaba" },
   { intro: "Przyjrzyj się słowom. Które mają rz, a które ż?", examples: ["rzeźba", "jeż", "nietoperz", "róża"] });
 lesson("all-mix", "mix", "Trzy pary", mix(O, H, R));
+lesson("story", "mix", "Historyjka z Kropką", mix(O, H, R), { goal: "check" });
 lesson("suffix", "rule", "Słowa na -ówka", { [O]: "żaglówka żarówka ciężarówka temperówka kubek but kura guzik" },
   { ruleId: "owka", transfer: "temperówka" });
 lesson("exceptions", "exception", "Wyjątki od -ówka", { [O]: "zasuwka skuwka wsuwka żaglówka żarówka ciężarówka temperówka" },

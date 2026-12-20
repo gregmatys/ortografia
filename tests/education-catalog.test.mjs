@@ -46,7 +46,7 @@ test("Luki, ID, dwuznaki, skróty, kontekst i media pilota", () => {
 
 test("Zależności, kontrasty, ręcznie przypisane reguły i wszystkie trzy wyjątki", () => {
   const done = [], introduced = new Set(), pool = new Set();
-  assert.equal(lessons.length, 14);
+  assert.equal(lessons.length, 17);
   for (const l of lessons) {
     assert.ok(!done.includes(l.id) && unlocked(l, done));
     if (done.length) assert.ok(!unlocked(l, done.slice(0, -1)));
@@ -75,6 +75,6 @@ test("Zależności, kontrasty, ręcznie przypisane reguły i wszystkie trzy wyj
   }
   assert.deepEqual(pool, new Set(targets.keys()));
   assert.deepEqual(introduced, new Set(Object.keys(rules)));
-  assert.equal(unlocked(lessons[12], done.filter(id => id !== "suffix")), false);
+  assert.equal(unlocked(lessons[15], done.filter(id => id !== "suffix")), false);
   assert.deepEqual(rules.owka.exceptions, ["zasuwka", "skuwka", "wsuwka"]);
 });

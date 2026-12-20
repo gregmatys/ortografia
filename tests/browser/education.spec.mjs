@@ -87,7 +87,7 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
     if (!i) await expect(page.locator("#lesson-review")).toBeVisible();
   }
   await click(page, "#my-progress-button");
-  await expect(page.locator("#lesson-history .done")).toHaveCount(14);
+  await expect(page.locator("#lesson-history .done")).toHaveCount(lessons.length);
   await expect(page.locator("#edit-player-button")).toBeHidden();
   expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("ortografia-runda-v1:")))).toEqual([]);
   expect(problems).toEqual([]);
@@ -103,8 +103,8 @@ test("Lokalne linki działają bez widoku wyboru lekcji i zachowują postępy",
     await new Promise(resolve => local.listen(0, "127.0.0.1", resolve));
     const root = "http://127.0.0.1:" + local.address().port + "/";
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto(root + "?lekcja=13");
-    await expect(page.locator("#lesson-title")).toHaveText(lessons[12].title);
+    await page.goto(root + "?lekcja=16");
+    await expect(page.locator("#lesson-title")).toHaveText(lessons[15].title);
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(root);
     await expect(page.locator("#lesson-picker, #lesson-list")).toHaveCount(0);
@@ -135,7 +135,7 @@ test("Lokalne linki działają bez widoku wyboru lekcji i zachowują postępy",
       await page.locator("#answer-grid button").first().evaluate(b => b.click());
       await next(page);
     }
-    await expect(page.locator("#result-title")).toContainText("14");
+    await expect(page.locator("#result-title")).toContainText(String(lessons.length));
     await expect(page.locator("#result-save-status")).toContainText("bez zapisu");
     await click(page, "#result-home");
     await expect(page).toHaveURL(root);
@@ -155,7 +155,7 @@ test("Zapis zwykłego miksu i lekcji na tym samym urządzeniu, powrót po od�
   await page.locator("#sound-effects").press("Space");
   await click(page, "#choose-topic");
   await click(page, '[data-topic="miks"]');
-  await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "12");
+  await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "10");
   await page.locator("#answer-grid button").first().evaluate(b => b.click());
   await next(page);
   await click(page, "#quiz-back");
@@ -185,15 +185,15 @@ test("Zapis zwykłego miksu i lekcji na tym samym urządzeniu, powrót po od�
   await expect(page.locator("#home-path .path-heading")).toContainText("2");
   expect(await legacy()).toEqual(before);
   await click(page, "#resume-round");
-  await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "12");
-  for (let i = 1; i < 12; i++) {
+  await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "10");
+  for (let i = 1; i < 10; i++) {
     await page.locator("#answer-grid button").first().evaluate(b => b.click());
     await next(page);
   }
   await expect(page.locator("#result-screen")).toBeVisible();
   const values = Object.values(await legacy());
   expect(values).toHaveLength(1);
-  expect(JSON.parse(values[0]).total).toBe(12);
+  expect(JSON.parse(values[0]).total).toBe(10);
   expect((await read(page)).rounds).toHaveLength(2);
 });
 

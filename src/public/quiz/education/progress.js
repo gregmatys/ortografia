@@ -32,6 +32,13 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
   try {
     snapshot = storage.getItem(storageKey) ?? null;
     const saved = JSON.parse(snapshot || "null");
+    // Stabilne ID pozwalają dokończyć aktywną lekcję pilota w dawnej mechanice.
+    if (saved?.schema === 1 && saved.version === "2026.12.1" && Array.isArray(saved.rounds)) {
+      saved.version = version;
+      for (const r of [...saved.rounds, saved.active]) {
+        if (r) { r.mechanic = "gap"; r.goal = r.type; }
+      }
+    }
     if (saved && (saved.schema !== 1 || saved.version !== version || !saved.profile ||
         !Array.isArray(saved.rounds) || !saved.items ||
         saved.rounds.some(r => !byId(r.lessonId) || !Array.isArray(r.attempts)) ||
@@ -76,6 +83,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const round = id();
     data.active = {
       id: round, lessonId: lesson.id, type: extra ? "review" : lesson.type, extra,
+      mechanic: extra ? "gap" : lesson.mechanic, goal: extra ? "review" : lesson.goal,
       startedAt: now, intro: Boolean(!extra && lesson.intro && !completed(data).includes(lesson.id)),
       slots: planned.map((s, i) => ({ ...s, id: round + ":" + i })), attempts: [], hintUsed: false,
     };
@@ -130,7 +138,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const r = data.active;
     if (r?.id !== roundId || r.attempts.length !== r.slots.length) return false;
     data.rounds.push({ id: r.id, lessonId: r.lessonId, type: r.type, extra: r.extra,
-      startedAt: r.startedAt, finishedAt: clock(), attempts: r.attempts,
+      mechanic: r.mechanic, goal: r.goal, startedAt: r.startedAt, finishedAt: clock(), attempts: r.attempts,
       score: r.attempts.filter(a => a.correct).length, total: r.slots.length });
     data.active = null;
     save();

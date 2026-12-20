@@ -32,7 +32,7 @@ test('TEST · cała runda bez wysyłania wyników i bez kont rodzica', async ({ 
     await expect(page.locator('#start-auto')).toBeVisible();
     await page.locator('#sound-effects').press('Space');
     await page.locator('#start-auto').tap();
-    for (let n=0; n<12; n++) {
+    for (let n=0; n<10; n++) {
       await page.locator('#answer-grid [data-answer]').first().evaluate(button => button.click());
       await page.locator('#feedback-next').evaluate(button => button.click());
     }

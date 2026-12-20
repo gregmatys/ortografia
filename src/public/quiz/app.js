@@ -212,8 +212,8 @@ function personalRecord(topic, rounds) {
   const total = roundLength(topic);
   let best = null;
   for (const round of rounds) {
-    if (round.topicId === topic.id && (round.mode ?? "game") === "game" && !round.review && round.total === total) {
-      best = Math.max(best ?? 0, round.score);
+    if (round.topicId === topic.id && (round.mode ?? "game") === "game" && !round.review && (round.total === total || round.total === 12)) {
+      if (!best || round.score / round.total > best.score / best.total) best = round;
     }
   }
   return best;
@@ -567,7 +567,7 @@ function renderMyProgress(rounds) {
   const records = [];
   for (const topic of quizModes) {
     const record = personalRecord(topic, history);
-    if (record !== null) records.push(progressItem(topic.title, record, roundLength(topic)));
+    if (record !== null) records.push(progressItem(topic.title, record.score, record.total));
   }
 
   const recent = history.slice(0, 10).map(round => {

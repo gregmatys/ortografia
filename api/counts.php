@@ -24,8 +24,8 @@ function validEvent(array $event): bool {
         $length = $event['length'] ?? null;
         if (!is_string($topic) || !isset($catalog['topics'][$topic]) ||
             !in_array($mode, ['game','learn','timed'], true) || !is_bool($event['review'] ?? null) ||
-            !is_int($length) || $length < 1 || $length > $catalog['topics'][$topic]['size'] ||
-            (!$event['review'] && $mode !== 'learn' && $length !== $catalog['topics'][$topic]['size']) ||
+            !is_int($length) || $length < 1 || $length > max(12, $catalog['topics'][$topic]['size']) ||
+            (!$event['review'] && $mode !== 'learn' && !in_array($length, [12, $catalog['topics'][$topic]['size']], true)) ||
             !in_array($level, $mode === 'learn' || $topic === 'pary' ? [0] : [1,2,3], true)) return false;
     }
     if ($type === 'answer') {

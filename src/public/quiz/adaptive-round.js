@@ -53,20 +53,20 @@ export function adaptiveRound(history, { level = 1, completed = 0, now = Date.no
   }
 
   if (first) {
-    take("easy", ROUND_SIZE, c => c.easy, () => 0);
+    take("easy", ROUND_SIZE, c => c.q.topicId === "o-czy-u" && !c.q.challenging, c => c.easy ? 2 : 0, ROUND_SIZE);
   } else {
     // Miejsce na inne przykłady tej samej reguły, nawet przy wielu pomyłkach.
     const trouble = c => c.item?.needsWork;
     const urgency = c => c.priority + Math.min(4, c.item.errors + .5 * c.item.hints);
     take("weak", 3, trouble, urgency);
-    take("transfer", Math.min(2, 5 - selected.length), c => !c.item && c.weakRule,
+    take("transfer", Math.min(1, 4 - selected.length), c => !c.item && c.weakRule,
       c => Math.min(5, c.rule.errors + .5 * c.rule.hints));
-    take("weak", 5 - selected.length, trouble, urgency);
+    take("weak", 4 - selected.length, trouble, urgency);
 
     const reinforce = c => c.item && !c.item.needsWork && (c.due || c.item.stage < 2);
     const recall = c => c.priority + (c.due ? 6 : 0);
-    take("recall", 4, c => reinforce(c) && c.due, recall);
-    take("recall", 4 - selected.filter(e => e.kind === "recall").length, reinforce, recall);
+    take("recall", 3, c => reinforce(c) && c.due, recall);
+    take("recall", 3 - selected.filter(e => e.kind === "recall").length, reinforce, recall);
     const unseen = c => !c.item;
     const explore = c => (c.q.challenging ? 2 : 0) + (c.rule ? 0 : 1) +
       (challenge ? Math.min(2, c.q.word.length / 5) : 0);

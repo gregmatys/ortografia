@@ -1,4 +1,4 @@
-export const ROUND_SIZE = 12;
+export const ROUND_SIZE = 10;
 
 export const modeLabels = {
   learn: "Nauka",

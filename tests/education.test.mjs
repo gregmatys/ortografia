@@ -27,7 +27,7 @@ function finish(c, choose = right) {
   return r;
 }
 
-test("Czternaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze znanych luk", () => {
+test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze znanych luk", () => {
   const starts = new Set();
   for (let seed = 1; seed <= 32; seed++) {
     const c = fixture(seed).load();
@@ -48,7 +48,7 @@ test("Czternaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze 
       assert.doesNotMatch(sides, /000|111/);
       const known = new Set(Object.keys(c.data.items));
       if (["mix", "review"].includes(l.type)) assert.ok(r.slots.every(s => known.has(s.targetId)));
-      assert.equal(l.categories.length, [6, 10, 13].includes(i) ? (i === 6 ? 2 : 3) : 1);
+      assert.equal(l.categories.length, [8, 12, 13, 16].includes(i) ? (i === 8 ? 2 : 3) : 1);
       finish(c, s => seed % 3 === 0 ? wrong(s) : right(s));
       for (const [n, s] of r.slots.entries()) {
         assert.ok(!r.slots.slice(Math.max(0, n - 2), n).some(prev => q(prev).word === q(s).word));
@@ -78,7 +78,7 @@ test("Mała pula ma zaplanowane powtórki lub bezpieczny powrót do gry", () =
   assert.equal(slots.length, 10);
   assert.equal(slots.filter(s => s.role === "repeat").length, 7);
   assert.ok(slots.every((s, i) => s.targetId !== slots[i - 1]?.targetId));
-  assert.equal(plan(lessons[12], p), null);
+  assert.equal(plan(lessons[15], p), null);
 });
 
 test("Zapis obok starej rundy, odtworzenie planu i podpowiedzi, podwójne kliknięcie", () => {
@@ -163,4 +163,26 @@ test("Samodzielny sukces przyspiesza dopiero po terminie, przerwy 1, 3, 7, 14 dn
     assert.equal((due() - previous) / 86400000, [3, 7, 14][i]);
     previous = due();
   }
+});
+
+test("Migracja zapisu pilota zachowuje pytania, wynik i rozpoczętą rundę", () => {
+  const f = fixture(), old = f.load();
+  old.begin();
+  finish(old);
+  old.begin();
+  old.resume();
+  const s = old.data.active.slots[0];
+  old.answer(s.id, right(s));
+  old.data.version = "2026.12.1";
+  for (const r of [...old.data.rounds, old.data.active]) {
+    delete r.mechanic;
+    delete r.goal;
+  }
+  f.store.set(storageKey, JSON.stringify(old.data));
+  const game = f.load();
+  assert.equal(game.data.active.mechanic, "gap");
+  assert.deepEqual(game.data.active.slots, old.data.active.slots);
+  assert.deepEqual(game.data.active.attempts, old.data.active.attempts);
+  finish(game);
+  assert.deepEqual(f.load().data.rounds.map(r => r.score), [10, 10]);
 });

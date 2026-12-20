@@ -35,21 +35,21 @@ test('offline: pełna runda, automatyczny zapis, restart, aktualizacja, haptyka 
   await page.locator('#choose-topic').tap();
   await page.locator('[data-topic="o-czy-u"]').tap();
   await expect(page.locator('#quiz-back')).toHaveAccessibleName('Zamknij rundę i wróć do tematów');
-  for (let i=0;i<12;i++) { await answer(page, i!==2); await next(page); }
+  for (let i=0;i<10;i++) { await answer(page, i!==2); await next(page); }
   await expect(page.locator('#result-screen')).toBeVisible();
   await expect(page.locator('#summary-audio')).not.toHaveAttribute('src');
   await expect(page.locator('.reward-coin')).toHaveCount(5);
   await expect(page.locator('.reward-coin')).toHaveCount(0);
   await expect(page.locator('.book-header')).toBeVisible();
   await expect(page.locator('.book-footer')).toBeVisible();
-  await expect(page.locator('#coin-count')).toHaveText('11');
+  await expect(page.locator('#coin-count')).toHaveText('9');
   await expect(page.locator('#result-save-status')).toHaveText('Wynik zapisany na tym urządzeniu.');
   await expect(page.locator('#player-form')).toBeHidden();
   await page.locator('#my-progress-button').tap();
   await expect(page.locator('#my-progress-rounds li')).toHaveCount(1);
   const coins = await page.locator('#coin-count').textContent();
   const impacts = () => h.calls.filter(c=>c.plugin==='Haptics' && c.method==='impact').map(c=>c.args.style);
-  expect(impacts()).toEqual(Array(12).fill('LIGHT'));
+  expect(impacts()).toEqual(Array(10).fill('LIGHT'));
   await expect(page.locator('#ios-haptics')).toHaveCount(0);
   await expect(page.locator('.book-footer')).not.toContainText('Wibracje');
   // Starszy zapis z wyłączonymi wibracjami nie może blokować impulsów po aktualizacji.
@@ -62,7 +62,7 @@ test('offline: pełna runda, automatyczny zapis, restart, aktualizacja, haptyka 
   await page.locator('[data-topic="o-czy-u"]').tap();
   await answer(page);
   await expect(page.locator('.coin-flight')).toHaveCount(0);
-  expect(impacts()).toEqual(Array(13).fill('LIGHT'));
+  expect(impacts()).toEqual(Array(11).fill('LIGHT'));
   await page.locator('#quiz-back').tap();
   await expect(page.locator('.book-header')).toBeVisible();
   await expect(page.locator('.book-footer')).toBeVisible();
@@ -127,7 +127,7 @@ test('uśpienie zatrzymuje czas, powrót i zimny start odtwarzają rundę bez 
   await expect(page.locator('#ios-resume')).toHaveCount(0);
   await expect(page.locator('#quiz-screen')).toBeVisible();
   await expect(page.locator('#quiz-progress')).toHaveAttribute('value','1');
-  for (let i=1;i<12;i++) { await answer(page); await next(page); }
+  for (let i=1;i<10;i++) { await answer(page); await next(page); }
   await expect(page.locator('#result-screen')).toBeVisible();
   await expect(page.locator('#round-coins')).toBeHidden();
   await expect(page.locator('.reward-coin')).toHaveCount(0);
@@ -239,7 +239,7 @@ test('WWW zachowuje wygląd, formularz, grę i lokalne wyniki', async ({ browse
   await page.locator('[data-topic="o-czy-u"]').tap();
   await expect(page.locator('.book-header')).toBeVisible();
   await expect(page.locator('.book-footer')).toBeVisible();
-  for(let i=0;i<12;i++){await answer(page);await next(page);}
+  for(let i=0;i<10;i++){await answer(page);await next(page);}
   await expect(page.locator('#player-form')).toBeHidden();
   await expect(page.locator('#result-screen .result-actions > *')).toHaveText(['Dalej']);
   await page.locator('#result-home').tap();
@@ -426,20 +426,20 @@ test('WWW: rodzic potwierdza logowanie na telefonie i widzi rundę z innej pr
     await child.locator('#my-progress-back').tap();
     await child.locator('#choose-topic').tap();
     await child.locator('[data-topic="o-czy-u"]').tap();
-    for (let i=0;i<12;i++) { await answer(child,i!==0); await next(child); }
+    for (let i=0;i<10;i++) { await answer(child,i!==0); await next(child); }
     await expect(child.locator('#result-home')).toBeVisible();
     await expect.poll(async () => {
       await parent.reload();
       await expect(parent.locator('#parent-dashboard')).toBeVisible();
       return await parent.locator('.connected-device li').allTextContents();
-    }).toEqual([expect.stringContaining('11/12')]);
+    }).toEqual([expect.stringContaining('9/10')]);
     await expect(parent.locator('.connected-device li')).toContainText('Do powtórki');
     await parent.getByRole('button', { name: 'Odłącz urządzenie' }).press('Enter');
     await parent.getByRole('button', { name: 'Odłącz i usuń historię online' }).press('Enter');
     await expect(parent.locator('.connected-device')).toHaveCount(0);
     await child.locator('#my-progress-button').tap();
     await child.locator('#my-progress-results summary').tap();
-    await expect(child.locator('#my-progress-rounds li')).toContainText('11/12');
+    await expect(child.locator('#my-progress-rounds li')).toContainText('9/10');
   } finally {
     for (const context of contexts) await context.close();
     cleanups.forEach(cleanup=>cleanup());

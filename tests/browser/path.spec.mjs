@@ -156,14 +156,14 @@ test("iOS offline · awanse, wznowienie po odpowiedzi, powtórka i zmiana profi
     await finish(page, round.questions.slice(1), [1]);
     await expect(page.locator("#result-save-status")).toContainText("Wynik zapisany");
     await expect(page.locator("#result-save-status")).toHaveClass(/sr-only/);
-    await expect(page.locator("#final-score")).toHaveText("92%");
-    await expect(page.locator("#result-label")).toContainText("11 z 12");
+    await expect(page.locator("#final-score")).toHaveText("90%");
+    await expect(page.locator("#result-label")).toContainText("9 z 10");
     await expect(page.locator("#result-hint")).toBeVisible();
     await expect(page.locator("#result-hint")).not.toBeEmpty();
     await expect(page.locator("#result-words")).toHaveText(round.questions[2].word);
-    await expect(page.locator("#result-streak")).toHaveText("9");
-    expect(saved().practice).toHaveLength(12);
-    expect(saved().score).toBe(11);
+    await expect(page.locator("#result-streak")).toHaveText("7");
+    expect(saved().practice).toHaveLength(10);
+    expect(saved().score).toBe(9);
     await page.waitForTimeout(1100);
     await page.screenshot({path:testInfo.outputPath("iphone-se-result.png"),fullPage:true});
     await expect(page.locator("#result-screen .result-actions > *")).toHaveText(["Dalej"]);
@@ -201,7 +201,7 @@ test("iOS offline · awanse, wznowienie po odpowiedzi, powtórka i zmiana profi
     await page.getByText("Ukryj szczegóły").tap();
     await expect(page.locator("#my-progress-rounds")).toBeHidden();
     await expect(page.locator("#badges li")).toHaveCount(1);
-    await expect(page.locator("#coin-count")).toHaveText("34");
+    await expect(page.locator("#coin-count")).toHaveText("32");
     expect(h.errors).toEqual([]);
     expect(h.external).toEqual([]);
     expect(h.missing).toEqual([]);
@@ -231,7 +231,7 @@ test("WWW · zapis pakietu, ponowne otwarcie offline, Graj dalej i edycja pseud
     const current = () => page.evaluate(k => JSON.parse(localStorage[k]).round, active);
     const round = await current();
     expect(round.step).toBe("start");
-    expect(round.questions).toHaveLength(12);
+    expect(round.questions).toHaveLength(10);
     await page.locator("#speak-button").tap();
     await expect.poll(() => page.locator("#word-audio").evaluate(a => a.readyState)).toBeGreaterThanOrEqual(2);
     await expect.poll(() => page.locator("#question-illustration img").evaluate(i => i.naturalWidth)).toBeGreaterThan(0);
@@ -283,7 +283,7 @@ test("WWW · zapis pakietu, ponowne otwarcie offline, Graj dalej i edycja pseud
     await expect(page.locator("#my-progress-topics")).toBeHidden();
     await page.locator("#my-progress-back").tap();
     await page.reload();
-    await expect(page.locator("#coin-count")).toHaveText("24");
+    await expect(page.locator("#coin-count")).toHaveText("20");
     await expect(page.locator("#resume-round")).toBeHidden();
     expect(errors).toEqual([]);
   } finally {
@@ -317,8 +317,8 @@ test("iPad · pięć rund, wyzwanie, odznaki, pełna trasa i ponowne otwarcie",
       await finish(page, round.questions, n === 1 ? [1,3] : []);
       await expect(page.locator("#result-save-status")).toContainText("Wynik zapisany");
       if (n === 1) {
-        await expect(page.locator("#final-score")).toHaveText("83%");
-        await expect(page.locator("#result-streak")).toHaveText("8");
+        await expect(page.locator("#final-score")).toHaveText("80%");
+        await expect(page.locator("#result-streak")).toHaveText("6");
         await expect(page.locator("#result-words")).toContainText(round.questions[1].word);
         await expect(page.locator("#result-words")).toContainText(round.questions[3].word);
         await expect(page.locator(".reward-coin")).toHaveCount(0);
@@ -333,14 +333,14 @@ test("iPad · pięć rund, wyzwanie, odznaki, pełna trasa i ponowne otwarcie",
       if (n === 5) {
         // Pozostałość po zamknięciu między zapisem wyniku a usunięciem checkpointu.
         preferences.set(active, JSON.stringify({ schemaVersion: 1, topicId: "miks",
-          round: { ...round, currentIndex: 11, answered: true } }));
+          round: { ...round, currentIndex: 9, answered: true } }));
       }
     }
     await page.reload();
     await page.locator("#ios-boot").waitFor({state:"hidden"});
     await expect(page.locator("#ios-resume")).toBeHidden();
     await expect(page.locator("#resume-round")).toBeHidden();
-    await expect(page.locator("#coin-count")).toHaveText("58");
+    await expect(page.locator("#coin-count")).toHaveText("48");
     await page.locator("#my-progress-button").tap();
     await expect(page.locator("#progress-path .path-row")).toHaveCount(2);
     await expect(page.locator("#my-progress-rounds li")).toHaveCount(5);
@@ -365,7 +365,7 @@ test("iPad · pięć rund, wyzwanie, odznaki, pełna trasa i ponowne otwarcie",
     await expect(page.locator(".stamp-detail")).toContainText("Poziom 3!");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const learning = JSON.parse(preferences.get("ortolama-learning-v1:" + preferences.get("ortolama-profile-v1")));
-    expect(Object.values(learning.items).reduce((n, item) => n + item.attempts, 0)).toBe(60);
+    expect(Object.values(learning.items).reduce((n, item) => n + item.attempts, 0)).toBe(50);
     expect(h.errors).toEqual([]);
     expect(h.external).toEqual([]);
   } finally { await h.context.close(); }

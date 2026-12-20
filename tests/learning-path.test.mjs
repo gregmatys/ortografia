@@ -16,7 +16,7 @@ function seed(n) {
   return () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
-test("nowy gracz · 12 krótkich słów ze wszystkich tematów i unikalne luki z katalogu", () => {
+test("nowy gracz · 10 słów z ó/u i unikalne luki z katalogu", () => {
   const keys = new Set();
   for (const q of [...all, ...listeningPairs.questions]) {
     assert.equal(taskKey(q), idZadania(q));
@@ -31,9 +31,9 @@ test("nowy gracz · 12 krótkich słów ze wszystkich tematów i unikalne luki
   for (let i = 0; i < 50; i++) {
     const plan = adaptiveRound(learningHistory([]), { random: seed(i) });
     assert.equal(plan.step, "start");
-    assert.equal(plan.entries.length, 12);
-    assert.ok(plan.entries.every(({question:q}) => !q.challenging && q.word.length <= 5 && !q.context));
-    assert.equal(new Set(plan.entries.map(e => e.question.topicId)).size, 10);
+    assert.equal(plan.entries.length, 10);
+    assert.ok(plan.entries.every(({question:q}) => !q.challenging && q.topicId === "o-czy-u"));
+    assert.equal(new Set(plan.entries.map(e => e.question.topicId)).size, 1);
   }
 });
 
@@ -63,18 +63,18 @@ test("powtórka po 1, 3, 7, 14 i 30 dniach kalendarzowych, podpowiedź oraz po
   assert.equal(nextStep(4, h), "challenge");
 });
 
-test("proporcje 5/4/2/1, powrót do rz po spółgłosce oraz inne przykłady tej zasady", () => {
+test("proporcje 4/3/2/1, powrót do rz po spółgłosce oraz inne przykłady tej zasady", () => {
   const h = learningHistory([]);
   const random = seed(4);
-  const start = adaptiveRound(h, {random}).entries.filter(e => e.question.topicId !== "z-dot-czy-rz");
+  const start = adaptiveRound(h, {random, completed: 1}).entries.filter(e => e.question.topicId !== "z-dot-czy-rz");
   for (const [i, { question }] of start.entries()) applyAttempt(h, attempt(question, i >= 2, false, day(0)));
   for (let i = 0; i < 4; i++) applyAttempt(h, attempt(rz[0], false, false, day(0)));
   const { entries } = adaptiveRound(h, { random, now: day(4), completed: 3 });
-  assert.equal(entries.filter(e => ["weak","transfer"].includes(e.kind)).length, 5);
-  for (const [kind, n] of [["recall",4],["new",2],["easy",1]]) assert.equal(entries.filter(e => e.kind === kind).length,n);
+  assert.equal(entries.filter(e => ["weak","transfer"].includes(e.kind)).length, 4);
+  for (const [kind, n] of [["recall",3],["new",2],["easy",1]]) assert.equal(entries.filter(e => e.kind === kind).length,n);
   assert.ok(entries.some(e => taskKey(e.question) === taskKey(rz[0])));
   assert.ok(entries.some(e => e.question.rule === "rz-after" && e.question.word !== rz[0].word));
-  assert.equal(entries.filter(e => e.kind === "recall" && h.items[taskKey(e.question)].dueAt <= day(4)).length,4);
+  assert.equal(entries.filter(e => e.kind === "recall" && h.items[taskKey(e.question)].dueAt <= day(4)).length,3);
 });
 
 test("opanowane słowa czekają, a po terminie wracają", () => {
@@ -120,10 +120,10 @@ for (const style of ["regularne błędy w rz", "niemal bezbłędnie", "często 
       const level = topicLevel(mixedTopic, rounds, "").level;
       const history = learningHistory(rounds);
       const { entries, step } = adaptiveRound(history, { random, now, level, completed:i });
-      assert.equal(entries.length, 12);
-      assert.equal(new Set(entries.map(e => e.question.word)).size, 12);
-      assert.ok(new Set(entries.map(e => e.question.topicId)).size >= 4);
-      assert.ok(new Set(entries.map(e => e.question.answer)).size >= 4);
+      assert.equal(entries.length, 10);
+      assert.equal(new Set(entries.map(e => e.question.word)).size, 10);
+      if (i) assert.ok(new Set(entries.map(e => e.question.topicId)).size >= 4);
+      if (i) assert.ok(new Set(entries.map(e => e.question.answer)).size >= 4);
       assert.equal(step === "challenge", i%5 === 4);
       assert.ok(entries.filter(e => e.question.challenging).length <= [0,0,4,8][level]);
       const practice = entries.map(({ question:q }, index) => {
@@ -135,7 +135,7 @@ for (const style of ["regularne błędy w rz", "niemal bezbłędnie", "często 
           random() < (style.startsWith("wiele") ? .25 : .98);
         return attempt(q, correct, style.startsWith("często") && random() < .7, now + i * 1000 + index);
       });
-      rounds.unshift({ practice, level, review:false, total:12, topicId:"miks", mode:"game", finishedAt:now,
+      rounds.unshift({ practice, level, review:false, total:10, topicId:"miks", mode:"game", finishedAt:now,
         score:practice.filter(e => e.correct).length });
     }
     assert.ok(repeated > 150);
@@ -151,7 +151,7 @@ test("PHP przyjmuje pełne automatyczne miksy na trzech poziomach i ich powtó
   const history = learningHistory([]);
   for (const level of [1,2,3]) {
     const {entries} = adaptiveRound(history, {level, random:seed(14), completed:level*2-2});
-    const base = { topic:"miks", mode:"game", level, review:false, length:12 };
+    const base = { topic:"miks", mode:"game", level, review:false, length:10 };
     assert.equal(emit({...base, type:"start"}).status,204);
     for (const [index, {question:q}] of entries.entries()) {
       const event = {...base,type:"answer",index,task:taskKey(q),choice:q.options[0],hint:index===2,ms:1200};
@@ -193,4 +193,14 @@ test("dziennik · aktualizacja starego wyniku, przerwana gra, powtórny zapis i�
   assert.equal(readLearning("Ola", "").items[taskKey(rz[0])].hints, 1);
   assert.equal(topicLevel(mixedTopic, readCompletedRounds(), "Ala").level, 2);
   assert.equal(values.get("ortografia-runda-v1:old"),old);
+});
+
+test("Awans wymaga 8/10 lub historycznego 9/12, bez przeliczania zapisów", () => {
+  const result = (score, total) => ({ topicId: mixedTopic.id, playerName: "Ala", finishedAt: 123, score, total });
+  const rounds = [result(8, 12), result(7, 10), result(9, 12)];
+  const current = topicLevel(mixedTopic, rounds, "Ala");
+  assert.equal(current.requiredScore, 8);
+  assert.equal(current.remaining, 1);
+  assert.equal(topicLevel(mixedTopic, [...rounds, result(8, 10)], "Ala").level, 2);
+  assert.deepEqual(rounds[2], result(9, 12));
 });

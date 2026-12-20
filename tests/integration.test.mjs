@@ -68,7 +68,7 @@ test('pełna runda z podpowiedzią, zapis lokalny, powtórka, przerwanie gry i o
   $('#kropka-tip').click();
   // Dwie celowe pomyłki pozwalają przerwać powtórkę po pierwszej odpowiedzi.
   const taskBank=Object.values(bank.tasks).filter(q=>q.topic==='o-czy-u');
-  for(let i=0;i<12;i++){
+  for(let i=0;i<10;i++){
     const task=taskBank.find(q=>q.before===$('#word-before').textContent && q.after===$('#word-after').textContent);
     all('#answer-grid button').find(button=>(button.dataset.answer===task.answer)===(i>=2)).click();
     assert.equal(timers.length,1);
@@ -94,12 +94,12 @@ test('pełna runda z podpowiedzią, zapis lokalny, powtórka, przerwanie gry i o
   $('#quiz-back').click();
   assert.ok(calls.every(c=>c.status===204&&c.path==='/api/pomiar.php'&&c.options.credentials==='omit'));
   assert.ok(calls.every(c=>!c.options.body.includes('TylkoLokalnie')));
-  assert.equal(calls.filter(c=>c.data.type==='answer').length,13);
+  assert.equal(calls.filter(c=>c.data.type==='answer').length,11);
   assert.equal(calls.filter(c=>c.data.hint).length,1);
   const cookie=login();
   const result=report(cookie);
   assert.equal(suma(result.tasks,'reviews'),1);
-  assert.equal(suma(result.tasks,'n'),12);
+  assert.equal(suma(result.tasks,'n'),10);
   assert.equal(suma(result.tasks,'errors'),2);
   assert.equal(suma(result.tasks,'hintErrors'),1);
   assert.equal(suma(result.rounds,'starts'),2);
@@ -118,7 +118,7 @@ test('pełna runda z podpowiedzią, zapis lokalny, powtórka, przerwanie gry i o
   assert.equal($('#status').hidden,true);
   assert.equal($('#empty').hidden,false);
   $('#reset').click();
-  assert.equal(all('#rows tr').length,12);
+  assert.equal(all('#rows tr').length,10);
   $('#rows .word').click();
   assert.equal($('#detail').open,true);
   assert.match($('#details').textContent,/Mediana/);
