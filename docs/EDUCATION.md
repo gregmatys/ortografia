@@ -16,6 +16,8 @@ Podstawą jest [norma RJP od 1.01.2026](https://rjp.pan.pl/zasady-pisowni-i-int
 
 ## Uruchomienie i powrót
 
+W lokalnym podglądzie kliknij **Lekcje** w górnym pasku. Na liście możesz wybrać dowolną lekcję, również w trakcie rundy. Możesz też otworzyć bezpośrednio [lekcję 13 o wyjątkach](http://127.0.0.1:4192/?lekcja=13) i zmienić numer w adresie na dowolny od 1 do 14. Taki podgląd rusza od początku lekcji, także po odświeżeniu. Wyniki i monety z podglądu nie zmieniają postępów. Po wyjściu przez **×** lub **Dalej** wrócisz do własnej ścieżki. Przerwaną lekcję przywróci **Wznów**.
+
 W katalogu roboczym użyj Node 24. Przy pierwszym pobraniu zainstaluj zależności przez `npm ci`. Polecenie `npm run preview:education` składa statyczny test w nowym katalogu tymczasowym i uruchamia [podgląd lokalny](http://127.0.0.1:4192/). Nowy port, np. `npm run preview:education -- 4193`, daje osobny, pusty profil bez kasowania dotychczasowych danych. Po zmianie źródeł zatrzymaj podgląd, zamknij jego karty i uruchom ponownie. Pakiet offline zmienia się po zamknięciu starych kart.
 
 Do zbudowania samych plików służy `ORTOLAMA_TARGET=test ORTOLAMA_EDUCATION=1 npm run build`. Wskaż pusty katalog przez `OUTPUT`, jeśli `dist-test/` już istnieje. Flaga działa wyłącznie w tym wariancie. Bez niej `ORTOLAMA_TARGET=test npm run build` daje dawny start. Zwykłe `npm run build` oraz `npm run build:ios` pomijają katalog modułów lekcji nawet przy ustawionej fladze. Nie zmieniano workflow ani konfiguracji serwera.

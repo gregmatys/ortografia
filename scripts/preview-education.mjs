@@ -7,7 +7,8 @@ import { preview } from "./preview.mjs";
 const output = mkdtempSync(join(tmpdir(), "ortolama-pilot-"));
 process.on("exit", () => rmSync(output, { recursive: true, force: true }));
 execFileSync(process.execPath, ["build.mjs"], {
-  stdio: "inherit", env: { ...process.env, OUTPUT: output, ORTOLAMA_TARGET: "test", ORTOLAMA_EDUCATION: "1" },
+  stdio: "inherit", env: { ...process.env, OUTPUT: output, ORTOLAMA_TARGET: "test", ORTOLAMA_EDUCATION: "1",
+    ORTOLAMA_LOCAL_PREVIEW: "1" },
 });
 const server = preview(output + sep);
 const port = Number(process.argv[2] || 4192);

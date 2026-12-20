@@ -1006,11 +1006,11 @@ function showResult() {
       .filter(id => !previousAwards.includes(id));
     saved = storePlayerRound(round.id, localResult(round, !round.name));
   }
-  roundGreetingPending = !education || round.education;
+  roundGreetingPending = !round.preview && (!education || round.education);
   renderCoinBalance();
   elements.resultSaveStatus.classList.toggle("sr-only", saved);
   elements.resultSaveStatus.hidden = false;
-  elements.resultSaveStatus.textContent = saved
+  elements.resultSaveStatus.textContent = round.preview ? "Podgląd lekcji bez zapisu wyników." : saved
     ? "Wynik zapisany na tym urządzeniu."
     : "Wynik dostępny do zamknięcia tej strony.";
   renderRoundSummary(round, previous, round.education ? education.number() : pathSteps(history).length + 1);

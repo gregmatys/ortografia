@@ -89,8 +89,10 @@ function restore(round, title) {
   };
 }
 
-export function createEducation(elements, openLesson) {
+export function createEducation(elements, openLesson, installPicker) {
   const course = createCourse(appStorage, roundId);
+  let session = course;
+  let picker;
   const { data } = course;
   const review = part("button", "Krótka powtórka · 5 słów", "soft-button");
   review.id = "lesson-review";
@@ -118,6 +120,10 @@ export function createEducation(elements, openLesson) {
     return rows;
   }
   function home(move) {
+    if (session !== course) {
+      session = course;
+      picker.reset();
+    }
     const rows = steps();
     const label = data.active?.extra ? "Krótka powtórka" : course.current().title;
     elements.startAuto.textContent = data.active ? "Wznów" : "Zaczynajmy";
@@ -138,31 +144,40 @@ export function createEducation(elements, openLesson) {
     elements.editPlayerButton.hidden = true;
   }
   function begin(extra = false) {
-    const round = course.begin(extra);
+    const round = session.begin(extra);
     if (!round) {
       message.hidden = false;
       message.textContent = "Wybierz temat i zagrajmy w zwykłą grę.";
       document.querySelector("#choose-topic").focus();
       return;
     }
-    const lesson = course.current();
+    const lesson = session.current();
     function start() {
-      course.resume();
-      openLesson(restore(round, lesson.title));
+      session.resume();
+      openLesson({ ...restore(round, lesson.title), preview: session !== course });
     }
-    if (round.intro) intro(lesson, start, () => { course.pause(); home(false); });
+    if (round.intro) intro(lesson, start, () => { session.pause(); home(false); });
     else start();
   }
   function answer(state, choice) {
-    const a = course.answer(state.questions[state.currentIndex].id, choice);
+    const a = session.answer(state.questions[state.currentIndex].id, choice);
     if (!a) return null;
-    if (!a.correct) state.questions = questions(data.active);
+    if (!a.correct) state.questions = questions(session.data.active);
     return a;
   }
   return {
-    begin, home, progress, answer, pause: course.pause, hint: course.hint, finish: course.finish,
-    boot() { if (data.active && !data.active.paused) begin(); },
-    number: () => steps().length,
+    begin, home, progress, answer,
+    pause: () => session.pause(),
+    hint: id => session.hint(id),
+    finish: id => session.finish(id),
+    boot() {
+      picker = installPicker?.(elements, preview => {
+        session = preview;
+        begin();
+      });
+      if (session === course && data.active && !data.active.paused) begin();
+    },
+    number: () => session.data.rounds.filter(r => !r.extra).length,
     coins: () => data.rounds.reduce((sum, r) => sum + r.score, 0) +
       (data.active?.attempts.filter(a => a.correct).length ?? 0),
   };
