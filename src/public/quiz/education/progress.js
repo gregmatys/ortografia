@@ -5,12 +5,13 @@ import { nextLesson, plan, retry, studied as completed } from "./planner.js";
 
 export const storageKey = "ortolama-education-v1";
 const intervals = [1, 3, 7, 14];
+const isStory = mechanic => ["reading", "writing"].includes(mechanic);
 const byId = id => lessons.find(lesson => lesson.id === id);
 function validRound(r, items) {
   const lesson = byId(r.lessonId);
   if (!lesson || !Array.isArray(r.attempts) || !Array.isArray(r.slots)) return false;
   const story = r.storyId && storySlots(r.storyId, items);
-  if (r.mechanic === "reading" && (!story || r.slots.length < 4 || r.slots.length > 8 ||
+  if (isStory(r.mechanic) && (!story || r.slots.length < 4 || r.slots.length > 8 ||
       !r.slots.every(s => story.some(t => t.targetId === s.targetId)))) return false;
   if (!story && r.slots.length !== (r.extra ? 5 : lesson.policy.size)) return false;
   const count = { match: 3, proof: 4 }[r.mechanic];
@@ -88,8 +89,8 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const lesson = extra ? reviewLesson() : current();
     if (!lesson) return null;
     const now = clock();
-    const storyId = !extra && lesson.mechanic === "reading" ? chooseStory(data, random) : null;
-    if (!extra && lesson.mechanic === "reading" && !storyId) return null;
+    const storyId = !extra && isStory(lesson.mechanic) ? chooseStory(data, random) : null;
+    if (!extra && isStory(lesson.mechanic) && !storyId) return null;
     const planned = storyId ? storySlots(storyId, data.items) : plan(lesson, data, { extra, now, random });
     if (!planned) return null;
     const mechanic = extra && lesson.mechanic !== "match" ? "gap" : lesson.mechanic;
@@ -140,6 +141,12 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     save();
     return true;
   }
+  function draft(questionId, text) {
+    const r = data.active;
+    if (r?.mechanic !== "writing" || r.slots[r.attempts.length]?.id !== questionId || r.paused) return;
+    r.draft = text.normalize("NFC").replace(/[^\p{L}\p{M}]/gu, "").slice(0, 24);
+    save();
+  }
   function answer(questionId, choice) {
     const r = data.active;
     if (!r || r.intro || r.paused) return null;
@@ -149,7 +156,11 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     if (r.mechanic === "match" && r.selected !== questionId) return null;
     const { targetId, role } = slot;
     const target = targets.get(targetId);
-    if (slot.board ? !slot.board.includes(choice) : !target.question.options.includes(choice)) return null;
+    const writing = r.mechanic === "writing";
+    if (writing) {
+      if (typeof choice !== "string" || !/^\p{L}{1,24}$/u.test(choice.trim().normalize("NFC"))) return null;
+      choice = choice.trim().normalize("NFC").toLocaleLowerCase("pl");
+    } else if (slot.board ? !slot.board.includes(choice) : !target.question.options.includes(choice)) return null;
     const at = clock();
     const hintUsed = r.hintUsed || role === "guided";
     const firstAttempt = !r.attempts.some(a => a.targetId === targetId);
@@ -157,7 +168,9 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const correction = role === "correction" || Boolean(previous?.afterError && previous.dueAt > at);
     const shown = !r.extra && i < 2 && current().examples.includes(targetId);
     const independent = firstAttempt && !hintUsed && !correction && !shown && !r.extra;
-    const correct = choice === (slot.board ? targetId : target.question.answer);
+    const correct = choice === (writing ? target.question.word : slot.board ? targetId : target.question.answer);
+    // Tekst dziecka nie trafia do historii, statystyk ani do synchronizacji.
+    if (writing) { choice = null; delete r.draft; }
     const attempt = { questionId, targetId, role, choice, correct, firstAttempt, hintUsed, correction,
       independent, at, ruleId: target.ruleId ?? null };
     // Powtórzenie po sukcesie nie odbiera wcześniejszego postępu.
@@ -183,6 +196,6 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     save();
     return persisted;
   }
-  return { data, current, reviewLesson, begin, defer, returnToStory, resume, pause, hint, selectSource, answer, finish,
+  return { data, current, reviewLesson, begin, defer, returnToStory, resume, pause, hint, selectSource, draft, answer, finish,
     get persisted() { return persisted; } };
 }

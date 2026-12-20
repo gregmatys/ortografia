@@ -206,7 +206,7 @@ export function createEducation(elements, openLesson, previewFromUrl) {
     const r = session.data.active;
     const slot = r.slots[state.currentIndex];
     if (r.storyId) {
-      const reading = renderStory(task, r, slot, choose, part, () => {
+      const reading = renderStory(task, r, slot, choose, part, session.draft, elements.wordAudio, () => {
         if (session.defer()) elements.quizBack.click();
       });
       reveal = reading.reveal;

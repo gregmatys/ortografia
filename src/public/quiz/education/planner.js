@@ -7,7 +7,7 @@ export function studied(progress) {
 
 export function nextLesson(completed) {
   return lessons.find(l => !completed.includes(l.id) && unlocked(l, completed))
-    ?? (completed.includes("recap") ? lessons.at(-1) : null);
+    ?? (completed.includes("recap") ? lessons.find(l => l.id === "recap") : null);
 }
 
 const question = id => targets.get(id).question;

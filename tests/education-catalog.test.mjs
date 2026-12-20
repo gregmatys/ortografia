@@ -46,7 +46,7 @@ test("Luki, ID, dwuznaki, skróty, kontekst i media pilota", () => {
 
 test("Zależności, kontrasty, ręcznie przypisane reguły i wszystkie trzy wyjątki", () => {
   const done = [], introduced = new Set(), pool = new Set();
-  assert.equal(lessons.length, 17);
+  assert.equal(lessons.length, 18);
   for (const l of lessons) {
     assert.ok(!done.includes(l.id) && unlocked(l, done));
     if (done.length) assert.ok(!unlocked(l, done.slice(0, -1)));

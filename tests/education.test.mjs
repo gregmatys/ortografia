@@ -22,7 +22,8 @@ function finish(c, choose = right) {
   while (r.attempts.length < r.slots.length) {
     const s = r.slots[r.attempts.length];
     if (r.mechanic === "match") assert.ok(c.selectSource(s.id));
-    assert.ok(c.answer(s.id, choose(s)));
+    const choice = r.mechanic === "writing" ? (choose(s) === right(s) ? q(s).word : "pomyłka") : choose(s);
+    assert.ok(c.answer(s.id, choice));
   }
   assert.ok(c.finish(r.id));
   assert.equal(c.finish(r.id), false);
@@ -51,7 +52,7 @@ test("Siedemnaście rund, nieprzewidywalność, pomoc, transfer, miksy tylko ze�
       if (!r.storyId && l.mechanic !== "match") assert.doesNotMatch(sides, /000|111/);
       const known = new Set(Object.keys(c.data.items));
       if (["mix", "review"].includes(l.type)) assert.ok(r.slots.every(s => known.has(s.targetId)));
-      assert.equal(l.categories.length, [8, 12, 13, 16].includes(i) ? (i === 8 ? 2 : 3) : 1);
+      assert.equal(l.categories.length, [8, 12, 13, 16, 17].includes(i) ? (i === 8 ? 2 : 3) : 1);
       finish(c, s => seed % 3 === 0 ? wrong(s) : right(s));
       for (const [n, s] of r.slots.entries()) {
         assert.ok(!r.slots.slice(Math.max(0, n - 2), n).some(prev => q(prev).word === q(s).word));
@@ -263,4 +264,18 @@ test("Trzy historyjki ze znanych słów, odkładanie i powrót bez zaliczenia 
     assert.equal(loaded.current().id, "exceptions");
   }
   assert.equal(seen.size, 3);
+});
+
+test("Pisanie słów wznawia szkic i zachowuje tylko wynik po ocenie", () => {
+  const f = fixture(5), c = f.load();
+  while (c.current().id !== "write") { c.begin(); finish(c); }
+  const r = c.begin(), [first, second] = r.slots;
+  assert.notEqual(r.storyId, c.data.rounds.find(o => o.storyId).storyId);
+  c.draft(first.id, "Szkic");
+  assert.equal(f.load().data.active.draft, "Szkic");
+  assert.equal(c.answer(first.id, ""), null);
+  assert.equal(c.answer(first.id, q(first).word.toUpperCase().normalize("NFD")).correct, true);
+  assert.equal(c.answer(second.id, "błądzik").correct, false);
+  assert.doesNotMatch(f.store.get(storageKey), /Szkic|błądzik/);
+  finish(c);
 });

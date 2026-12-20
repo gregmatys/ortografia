@@ -1,5 +1,5 @@
 import { stories } from "./stories.js";
-import { targets } from "./catalog.js";
+import { targets, words } from "./catalog.js";
 
 // Tylko głosy zainstalowane lokalnie. Brak głosu nie blokuje czytania.
 function listen(lines, paper, part) {
@@ -35,8 +35,9 @@ function listen(lines, paper, part) {
   paper.before(controls);
 }
 
-export function renderStory(task, r, slot, choose, part, defer) {
-  const heading = part("h2", "Czytanie z lukami");
+export function renderStory(task, r, slot, choose, part, saveDraft, audio, defer) {
+  const writing = r.mechanic === "writing";
+  const heading = part("h2", writing ? "Wpisz całe słowo" : "Czytanie z lukami");
   heading.tabIndex = -1;
   const later = part("button", "Na później", "soft-button");
   later.id = "defer-story";
@@ -49,7 +50,7 @@ export function renderStory(task, r, slot, choose, part, defer) {
     const span = part("span", line.text);
     if (index >= r.attempts.length) {
       const q = targets.get(line.targetId).question;
-      const word = part(index === r.attempts.length ? "mark" : "strong", q.before + "…" + q.after);
+      const word = part(index === r.attempts.length ? "mark" : "strong", writing ? "____" : q.before + "…" + q.after);
       span.replaceChildren(line.before, word, line.after);
       if (index === r.attempts.length) current = word;
     }
@@ -57,19 +58,69 @@ export function renderStory(task, r, slot, choose, part, defer) {
   }
   const q = targets.get(slot.targetId).question;
   const group = part("div", "", "choice-row");
-  const buttons = q.options.map((option, i) => {
+  const buttons = writing ? [] : q.options.map((option, i) => {
     const button = part("button", option, "key answer " + (i ? "key-blue" : "key-lavender"));
     button.dataset.answer = option;
     button.onclick = () => choose(button);
     group.append(button);
     return button;
   });
+  if (writing) {
+    const asset = words.get(targets.get(slot.targetId).wordId);
+    group.className = "write-word";
+    const cue = part("button", "", "word-cue");
+    cue.setAttribute("aria-label", "Posłuchaj brakującego słowa");
+    const picture = new Image(58, 58);
+    picture.src = new URL("../" + asset.illustration, import.meta.url);
+    picture.alt = "";
+    const speaker = new Image(18, 18);
+    speaker.src = "/quiz/replay-speaker.svg";
+    speaker.alt = "";
+    cue.append(picture, speaker);
+    cue.onclick = () => {
+      window.speechSynthesis?.cancel();
+      audio.src = asset.audio;
+      void audio.play().catch(() => {});
+    };
+    const field = part("input", "");
+    field.setAttribute("aria-label", "Brakujące słowo");
+    field.autocomplete = "off";
+    field.autocapitalize = "none";
+    field.setAttribute("autocorrect", "off");
+    field.spellcheck = false;
+    field.maxLength = 24;
+    field.enterKeyHint = "done";
+    field.value = r.draft ?? "";
+    const check = part("button", "Sprawdź", "key key-blue");
+    check.disabled = !field.value;
+    field.oninput = () => {
+      saveDraft(slot.id, field.value);
+      field.value = r.draft;
+      check.disabled = !field.value;
+    };
+    check.onclick = () => {
+      check.dataset.answer = field.value;
+      choose(check);
+      delete check.dataset.answer;
+    };
+    field.onkeydown = e => {
+      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); check.click(); }
+    };
+    group.append(cue, field, check);
+    buttons.push(check);
+  }
   task.append(heading, paper, group, later);
   listen(sentences, paper, part);
   heading.setAttribute("aria-label", heading.textContent + ". " + current.parentNode.textContent);
   heading.focus({ preventScroll: true });
   return { buttons, reveal() {
     window.speechSynthesis?.cancel();
+    if (writing) {
+      audio.pause();
+      group.querySelector("input").value = q.word;
+      group.querySelector("input").disabled = true;
+      group.querySelector(".word-cue").disabled = true;
+    }
     current.textContent = q.word;
     later.disabled = true;
   } };

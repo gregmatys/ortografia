@@ -38,6 +38,12 @@ const answer = async (p, wrong = false) => {
   }
   const target = targets.get(slot.targetId);
   const q = target.question;
+  if (r.mechanic === "writing") {
+    const field = p.locator(".write-word input");
+    await field.fill(wrong ? "próba" : q.word);
+    await field.press("Enter");
+    return;
+  }
   const choice = wrong ? q.options.find(v => v !== q.answer) : q.answer;
   const root = r.storyId ? "#lesson-task" : "#answer-grid";
   await p.locator(root + ' [data-answer="' + choice + '"]').evaluate(b => { b.click(); b.click(); });
@@ -155,7 +161,7 @@ test("Lokalne linki działają bez widoku wyboru lekcji i zachowują postępy",
         await expect(page.locator("#lesson-title")).toHaveText(lesson.title);
         await page.locator("#lesson-intro .key").press("Enter");
       }
-      await expect(page.locator("#quiz-progress")).toHaveAttribute("max", lesson.mechanic === "reading" ? /^[4-8]$/ : "10");
+      await expect(page.locator("#quiz-progress")).toHaveAttribute("max", ["reading", "writing"].includes(lesson.mechanic) ? /^[4-8]$/ : "10");
       await expect(page.locator("#quiz-progress")).toHaveJSProperty("value", 0);
       if (lesson.mechanic !== "gap") {
         await expect(page.locator("#lesson-task")).toBeVisible();
@@ -168,11 +174,12 @@ test("Lokalne linki działają bez widoku wyboru lekcji i zachowują postępy",
         return q.before === before && q.after === after;
       })).toBe(true);
     }
+    await page.goto(root + "?lekcja=17");
     for (let n = 0; n < 10; n++) {
       await page.locator("#answer-grid button").first().evaluate(b => b.click());
       await next(page);
     }
-    await expect(page.locator("#result-title")).toContainText(String(lessons.length));
+    await expect(page.locator("#result-title")).toContainText("17");
     await expect(page.locator("#result-save-status")).toContainText("bez zapisu");
     await click(page, "#result-home");
     await expect(page).toHaveURL(root);

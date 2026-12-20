@@ -128,6 +128,7 @@ lesson("exceptions", "exception", "Wyjątki od -ówka", { [O]: "zasuwka skuwka 
   { ruleId: "owka", requires: ["suffix"], examples: ["żarówka", "zasuwka", "skuwka", "wsuwka"],
     intro: "Zapamiętaj trzy wyjątki. Zasuwka i wsuwka mają „u” jak „suwać”, a skuwka jak „kuć”." });
 lesson("recap", "review", "Wielka powtórka", mix(O, H, R));
+lesson("write", "mix", "Wpisz całe słowa", mix(O, H, R), { mechanic: "writing", goal: "check" });
 
 export function unlocked(lesson, completed) {
   return lesson.requires.every(id => completed.includes(id));

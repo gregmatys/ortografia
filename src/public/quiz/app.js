@@ -813,7 +813,7 @@ function chooseAnswer(chosenButton) {
   const choice = chosenButton.dataset.answer;
   const isCorrect = graded?.correct ?? choice === question.answer;
   platform.feedback(isCorrect);
-  state.answers.push({ topicId: question.topicId, word: question.word, choice });
+  state.answers.push({ topicId: question.topicId, word: question.word, choice: graded ? graded.choice : choice });
   state.practice.push(attempt(question, isCorrect, state.hintUsed));
   elements.progress.value = state.currentIndex + 1;
 

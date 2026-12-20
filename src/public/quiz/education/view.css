@@ -164,3 +164,18 @@
 #defer-story, #resume-story { min-height: 44px; }
 .read-aloud { display: flex; justify-content: center; gap: 12px; }
 .read-aloud .key { padding: .2em .8em; min-height: 42px; text-transform: none; font-size: .96rem; --bevel: 5px; }
+
+.write-word { display: flex; align-items: center; gap: 8px; margin-block: 18px 6px; justify-content: center; min-height: 66px; }
+.write-word input, .word-cue {
+  background: var(--paper);
+  color: var(--ink);
+  border: 0;
+  border-radius: 14px;
+  min-height: 54px;
+  padding: 5px;
+}
+.write-word input { flex: 1; min-width: 0; text-align: center; font: 520 1.4rem var(--display-font); }
+.write-word strong { font: 550 2rem var(--display-font); color: var(--lemon); }
+.write-word .key { padding: .5em; font-size: .96rem; --bevel: 5px; }
+.word-cue { position: relative; }
+.word-cue img:last-child { position: absolute; bottom: 0; right: 0; background: var(--blue); border-radius: 50%; }
