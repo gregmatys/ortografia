@@ -258,6 +258,7 @@ export function createJourney(el, course, begin) {
     const offer = !data.active && course.reviewLesson();
     const recap = offer ? `<div class="page recap"><h3>Do powtórki</h3>${missed ? exampleRow(targets.get(missed.targetId)) : ""}
         ${btn("review","Powtórz 5 słów"+I("repeat-2"),"key mint short")}</div>` : "";
+    summary.classList.toggle("compact", Boolean(offer || !records.querySelector("#progress-path").hidden));
     summary.innerHTML = `<div class="page rings recap"><div class="summaryrow"><h3>${c.name}</h3>
       <span class="meta">${results.length} z ${c.labels.length} lekcji</span></div>
       ${mini(c,data,current.id)}${results.join("")}

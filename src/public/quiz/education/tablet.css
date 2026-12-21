@@ -317,7 +317,24 @@
     font-size:var(--small);
   }
   #app #my-progress-screen .progress-records .soft-button {font-size:var(--small)}
-  #app #my-progress-screen .my-progress-results {grid-template-columns:1fr}
+  #app #my-progress-screen.path-screen .progress-records:has(#progress-path:not([hidden])) {
+    padding-block:1.5svh;gap:1.2svh;
+  }
+  #app #my-progress-screen.path-screen #my-progress-results summary {font-size:var(--small)}
+  #app #my-progress-screen .my-progress-results {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows:auto auto 1fr;gap:clamp(14px,2cqw,24px);position:relative;
+    font-size:clamp(16px,min(2.35cqw,2.5svh),22px);
+  }
+  #app #my-progress-screen .my-progress-results::after {
+    content:"";position:absolute;grid-area:3/1/4/2;inset:0;margin:auto;aspect-ratio:1;pointer-events:none;
+    height:100%;max-height:min(18svh,24cqw);width:auto;
+    background:url("../kropka.webp") 100% 100% / 200% 200% no-repeat;
+  }
+  #app #my-progress-screen .my-progress-results > div {padding:1.6svh 2cqw}
+  #app #my-progress-screen .my-progress-results > div:last-child {grid-column:2;grid-row:1/4}
+  #app #my-progress-screen #my-progress-levels {grid-column:1}
+  #app #my-progress-screen .progress-list li {padding-block:min(1.25svh,14px)}
   #app #my-progress-screen .progress-records:not(:has(#progress-path:not([hidden])))::before {
     content:"";width:48cqw;height:48cqw;align-self:center;
     background:url("../kropka.webp") 100% 100% / 200% 200% no-repeat;
@@ -424,9 +441,9 @@
     #app .path-screen #match-source {width:68%;margin-bottom:5cqw}
     #app .path-screen .word-tiles.tiles4 {width:min(74%,59svh);gap:3.6cqw}
     #app .path-screen .word-tiles.tiles4 .key {height:40cqw}
-    #app .path-screen .reading-page {width:83%}
+    #app .path-screen[data-mechanic=reading] .reading-page {width:88%;margin-bottom:min(6cqw,3svh)}
     #app .path-screen .booklet {padding-block:4cqw}
-    #app .path-screen .booklet .fragment {min-height:8.5cqw;white-space:normal}
+    #app .path-screen .booklet .fragment {min-height:clamp(44px,4.5svh,8.5cqw);white-space:normal}
     #app .path-screen .read-aloud {margin-top:3cqw}
     #app .path-screen #answer-grid, #app .path-screen .choices, #app .path-screen .word-tiles+.subtask {
       grid-column:1;grid-row:5;margin:0 6%;gap:3cqw;
@@ -441,6 +458,21 @@
       grid-row:5;margin:0 auto;
     }
     #app .path-screen:not([data-mechanic=writing]) .reaction {grid-template-columns:100%}
+
+    /* Na niższym tablecie odpowiedź i przejście dalej dzielą jeden wiersz. */
+    @media (max-height:960px), (min-aspect-ratio:4/5) {
+      #app .path-screen[data-mechanic=reading] .lead {padding-block:0 3cqw}
+      #app .path-screen[data-mechanic=reading]:has(#feedback:not([hidden])) .reaction {width:90%}
+      #app .path-screen[data-mechanic=reading] #feedback {
+        grid-template-columns:14% 1fr 24%;align-items:center;--kropka-size:14cqw;
+      }
+      #app .path-screen[data-mechanic=reading] #feedback [role=status] {padding:2cqw}
+      #app .path-screen[data-mechanic=reading] #feedback strong {font-size:clamp(18px,3.8cqw,24px)}
+      #app .path-screen[data-mechanic=reading] #feedback p {font-size:clamp(16px,3.25cqw,20px)}
+      #app .path-screen[data-mechanic=reading] #feedback-next {
+        grid-column:3;grid-row:1;min-height:10cqw;margin:0;font-size:4cqw;
+      }
+    }
 
     /* Okładka z tytułem przewija się ze zdaniami. Przycisk pozostaje nad klawiaturą. */
     #app .path-screen .story-scroll {width:88%;margin-inline:auto;padding:3cqw 4cqw}
