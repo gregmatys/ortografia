@@ -649,6 +649,24 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen.recommend #result-home {background:none;box-shadow:none;color:var(--paper);font-size:4.6cqw;min-height:44px}
 #app .path-screen.recommend .result-actions .tinybtn {width:100%;color:var(--ink);font-size:5.25cqw;background:var(--butter);box-shadow:0 1.3cqw #d79935;border-radius:5cqw;min-height:15cqw}
 
+/* Na krótkim ekranie zostaw miejsce na poprawkę słowa i oba przyciski. */
+@media (max-width:619px) and (min-aspect-ratio:1/2) {
+  #app #result-screen.path-screen:has(.recap:not([hidden])) {
+    --result-art:36cqw;
+    gap:3cqw;padding-bottom:4cqw;
+  }
+  #app #result-screen.path-screen:has(.recap:not([hidden])):has(.result-actions .tinybtn:not([hidden])) {
+    --result-art:clamp(24cqw,100svh - 153cqw,36cqw);
+  }
+  #app .path-screen .result-hero {
+    --kropka-size:var(--result-art,46cqw);width:calc(1.63 * var(--kropka-size));
+  }
+  #app .path-screen .result-content {gap:2.5cqw}
+  #app #result-screen.path-screen .recap {padding-block:2.5cqw;gap:1.5cqw}
+  #app .path-screen .result-actions {gap:2.5cqw}
+  #app .path-screen .result-actions .tinybtn {min-height:44px}
+}
+
 @media (prefers-reduced-motion:no-preference) {
   /* Szczyt i lądowanie odpowiadają skokowi Kropki w result-jump. */
   #result-screen .result-hero::before {animation:ol-result-shadow .64s ease-out backwards}

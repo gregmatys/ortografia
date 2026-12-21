@@ -205,6 +205,19 @@ test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektuj
   expect(timing[1]).toEqual(timing[0]);
 });
 
+test("Koniec lekcji · na krótkim ekranie widać poprawkę i obie akcje", async ({ page }) => {
+  await page.setViewportSize({width:320,height:568});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto(url);
+  await click(page, '[data-action="skip-name"]');
+  await click(page, '[data-action="skip-grade"]');
+  for (let i = 0; i < 10; i++) { await answer(page, i === 0); await next(page); }
+  await expect(page.locator("#final-score")).toHaveText("9 / 10");
+  await expect(page.locator("#result-screen .recap")).toBeInViewport({ratio:1});
+  await expect(page.locator("#result-home")).toBeInViewport({ratio:1});
+  await expect(page.locator(".result-actions .tinybtn")).toBeInViewport({ratio:1});
+});
+
 test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie ruchu", async ({ page }) => {
   await page.setViewportSize({width:375,height:812});
   await page.emulateMedia({reducedMotion:"no-preference"});
