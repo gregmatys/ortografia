@@ -43,12 +43,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-// Dwie karty z taką samą gwiazdką. Wycięcia przejmują kolor pola na mapie.
-const pairCard = "M-2.5 -8H2.5Q4.7 -8 4.7 -5.8V5.8Q4.7 8 2.5 8H-2.5Q-4.7 8 -4.7 5.8V-5.8Q-4.7 -8 -2.5 -8ZM0-3.85Q.6-1.1 3.4 0Q.6.9 0 3.85Q-.6.9-3.4 0Q-.6-1.1 0-3.85Z";
 const icons = {
   "pencil": '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
   "book-open": '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
-  "pair-cards": `<g fill="currentColor" fill-rule="evenodd" stroke="none"><path transform="translate(5.85 12) rotate(-10)" d="${pairCard}"/><path transform="translate(18.15 12) rotate(10)" d="${pairCard}"/></g>`,
+  "pair-cards": '<rect x="2.35" y="6" width="7" height="14" rx="2" transform="rotate(-10 5.85 13)"/><rect x="14.65" y="4" width="7" height="14" rx="2" transform="rotate(10 18.15 11)"/>',
   "star": '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
   "search": '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
   "shuffle": '<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/>',
