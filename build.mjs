@@ -74,7 +74,8 @@ if (window.navigator.serviceWorker) {
 `;
 if (production) app = 'import { statystyki } from "./pomiar.js?v='+stamp(measurement)+'";\n'+app;
 let page = read(dir + '/app/quiz.html').replaceAll('mistrz ortografii','OrtoLama');
-if (education) page = page.replace('</head>', '<link rel="stylesheet" href="/quiz/education/view.css"></head>');
+if (education) page = page.replace('</head>',
+  '<link rel="stylesheet" href="/quiz/education/view.css?v='+stamp(read(bank+'/education/view.css'))+'"></head>');
 page = page.replace(/\/quiz\/app\.js\?v=[^"]+/, '/quiz/app.js?v='+stamp(app));
 page = replaceOne(page, '<a href="/postepy">Panel autora</a>', '<a href="/prywatnosc.html">Prywatność</a>');
 const childPairing = production && !legacyRecording && page.includes('id="open-device-pairing"');
@@ -150,7 +151,7 @@ function sourceFiles(folder) {
     .flatMap(entry=>entry.isDirectory()?sourceFiles(folder+'/'+entry.name):[folder+'/'+entry.name]).sort();
 }
 if (!mobile && existsSync(bank+'/offline-worker.js')) {
-  const worker = read(bank+'/offline-worker.js');
+  const worker = (testSite ? 'self.testSite = true;\n' : '') + read(bank+'/offline-worker.js');
   const assets = sourceFiles(output+'/quiz').map(file => file.slice(output.length))
     .filter(path => !/^\/quiz\/(?:fonts|summary-audio|explanation-audio)\//.test(path) &&
       /\.(?:js|webp|svg|mp3|css|woff2|ttf|webmanifest)$/.test(path) && !path.endsWith('/offline-worker.js'));

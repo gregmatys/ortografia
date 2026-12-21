@@ -6,11 +6,14 @@ const allowed = new Set(files.map(path => new URL(path, self.location.origin).pa
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    // Nie aktywuj niekompletnej aktualizacji. Poprzedni pakiet działa do zamknięcia kart.
+    // Nie aktywuj niekompletnej aktualizacji.
     for (let index = 0; index < files.length; index += 12) {
       await cache.addAll(files.slice(index, index + 12).map(path =>
         new Request(path, { cache: "no-cache", credentials: "omit" })));
     }
+    // Na stronie testowej odświeżenie ma otwierać gotową wersję, nawet
+    // gdy inna karta z grą jest nadal otwarta. Nie przeładowuj trwającej rundy.
+    if (self.testSite) await self.skipWaiting();
   })());
 });
 

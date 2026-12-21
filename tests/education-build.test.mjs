@@ -21,7 +21,9 @@ test("Program jest dostępny wyłącznie w wariancie testowym", t => {
     assert.equal(read("quiz/app.js").includes("createEducation"), target === "test");
     assert.equal(existsSync(join(dir, "quiz/education/lesson-preview.js")), target === "test");
     assert.equal(read("quiz/app.js").includes("statystyki.runda"), target === "www");
+    if (target !== "ios") assert.equal(read("ortolama-sw.js").includes("self.testSite = true"), target === "test");
     if (target === "test") {
+      assert.match(read("index.html"), /education\/view\.css\?v=[0-9a-f]{12}/);
       const offline = JSON.parse(read("ortolama-sw.js").match(/self\.gameFiles = (\[.*\]);/)[1]);
       assert.ok(offline.includes("/lekcje.html"));
       for (const f of ["design.js", "icons.js", "journey.js", "lesson-index.css", "view.js", "view.css", "lesson-preview.js", "catalog.js", "planner.js", "progress.js", "skills.js", "boards.js", "stories.js", "story-view.js"]) {

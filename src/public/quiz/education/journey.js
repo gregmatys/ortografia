@@ -21,7 +21,7 @@ function mini(chapter, data, current) {
     const done = lastResult(data,l.id), here = current === l.id;
     return `<span class="token ${here ? "now" : done ? "done" : ""}"${here ? ' aria-current="step"' : ""}>${I(done && !here ? "check" : ic)}</span>`;
   }).join("");
-  return btn("map", `<svg class="thread" viewBox="0 0 310 83" preserveAspectRatio="none" fill="none" aria-hidden="true">
+  return btn("chapter:" + chapters.indexOf(chapter), `<svg class="thread" viewBox="0 0 310 83" preserveAspectRatio="none" fill="none" aria-hidden="true">
     <path d="${path}" stroke="#ad95c6" stroke-dasharray="4.3 6" stroke-linecap="round" stroke-width="3"/></svg>` + tokens,
     "mini", "Zobacz rozdział " + chapter.name);
 }
@@ -199,19 +199,22 @@ export function createJourney(el, course, begin) {
        <div class="page recap"><span class="eyebrow">${caption}</span><h3>${c.labels[position]}</h3><span>${text}</span></div></div>${action}</div>`,lesson.title);
   }
   function progress() {
-    const { chapter:c } = now();
+    // Po ostatniej lekcji planer proponuje powtórkę z wcześniejszego rozdziału.
+    // W postępach nadal pokazujemy faktycznie przerabiany rozdział.
+    const current = course.current();
+    const last = data.rounds.at(-1);
+    const { chapter:c } = locate(data.active?.lessonId ?? last?.lessonId ?? current.id);
     const results = c.labels.map((label,i) => {
       const r = lastResult(data, lessons[positionOf(c,i)].id);
       return r ? `<div class="summaryrow"><span>${label}</span><strong>${r.score} / ${r.total}</strong></div>` : "";
     }).filter(Boolean);
-    const last = data.rounds.at(-1);
     const missed = last?.attempts.find(a => !a.correct);
     const offer = !data.active && course.reviewLesson();
     const recap = offer ? `<div class="page recap"><h3>Do powtórki</h3>${missed ? exampleRow(targets.get(missed.targetId)) : ""}
         ${btn("review","Powtórz 5 słów"+I("repeat-2"),"key mint short")}</div>` : "";
     summary.innerHTML = `<div class="page rings recap"><div class="summaryrow"><h3>${c.name}</h3>
       <span class="meta">${results.length} z ${c.labels.length} lekcji</span></div>
-      ${mini(c,data,course.current().id)}${results.join("")}
+      ${mini(c,data,current.id)}${results.join("")}
       ${btn("chapters",I("map")+"Cała ścieżka"+I("chevron-right"),"tinybtn pathlink","Wszystkie rozdziały")}</div>${recap}`;
   }
   function screen(name, round) {
@@ -281,7 +284,11 @@ export function createJourney(el, course, begin) {
       if (a === "map") showMap();
       else paint("chapters",chapterList(now().chapter),"Twoja ścieżka");
     }
-    if (a === "chapter") { chapter = chapters[+k]; showMap(); }
+    if (a === "chapter") {
+      if (root.hidden) home();
+      chapter = chapters[+k];
+      showMap();
+    }
     if (a === "node") {
       if (+k === now().n - 1) begin(false);
       else detail(+k);

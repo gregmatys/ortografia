@@ -79,6 +79,11 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
       await expect(page.locator("#quiz-screen")).toBeHidden();
       await expect(page.locator("#lesson-intro mark").first()).toBeVisible();
       if (i === 1) {
+        const letters = page.locator("#lesson-title .gold");
+        await expect(letters).toHaveText(["ó", "o"]);
+        const sizes = await letters.evaluateAll(nodes => nodes.map(n => getComputedStyle(n).fontSize));
+        expect(sizes[0]).toBe(sizes[1]);
+        await expect(page.locator("#lesson-intro .talker .lama")).toBeVisible();
         const media = page.locator("#lesson-intro .lesson-examples button");
         await expect(media).toHaveCount(2);
         await media.first().press("Enter");
@@ -140,8 +145,12 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
   await click(page, "#my-progress-button");
   await expect(page.locator("#badges")).toContainText("Dziesięć rund");
   await expect(page.locator("#lesson-history")).toContainText("Nosówki");
+  await expect(page.locator("#lesson-history")).toContainText("2 z 2 lekcji");
   expect(new Set((await read(page)).rounds.map(r => r.lessonId)).size).toBe(lessons.length);
   await expect(page.locator("#edit-player-button")).toBeHidden();
+  await page.locator("#lesson-history .mini").click();
+  await expect(page.locator(".chapter-title")).toHaveText("Nosówki");
+  await expect(page.locator(".trail .token.done")).toHaveCount(2);
   expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("ortografia-runda-v1:")))).toEqual([]);
   expect(problems).toEqual([]);
 });
