@@ -298,12 +298,39 @@ test("Pisanie słów wznawia szkic i zachowuje tylko wynik po ocenie", () => {
   c.draft(second.id, "błądzik");
   const original = structuredClone(c.data);
   assert.equal(c.answer(second.id, "błądzik"), null);
-  assert.equal(c.answer(second.id, "komputer"), null);
-  assert.deepEqual(c.data, original);
-  assert.deepEqual(f.load().data, original);
-  assert.equal(c.answer(second.id, misspelled(second)).correct, false);
-  assert.doesNotMatch(f.store.get(storageKey), /Szkic|błądzik/);
+  assert.deepEqual(c.data.items, original.items);
+  assert.deepEqual(r.attempts, original.active.attempts);
+  assert.equal(c.answer(second.id, ""), null);
+  assert.equal(c.answer(second.id, "komputer").correct, false);
+  assert.doesNotMatch(f.store.get(storageKey), /Szkic|błądzik|komputer|writingRetry/);
   finish(c);
+});
+
+test("Jedna poprawka na lukę także po odłożeniu dyktanda i wznowieniu gry", () => {
+  const f = fixture(5), c = f.load();
+  while (c.current().id !== "write") { c.begin(); finish(c); }
+  const { slots: [first, second, third] } = c.begin();
+  c.draft(first.id, "rower");
+  assert.equal(c.answer(first.id, "rower"), null);
+  assert.ok(c.defer());
+  const loaded = f.load();
+  assert.ok(loaded.returnToStory());
+  loaded.resume();
+  loaded.draft(first.id, "balon");
+  const resumed = f.load();
+  const r = resumed.data.active;
+  assert.equal(resumed.answer(first.id, r.draft).correct, false);
+  assert.equal(resumed.answer(first.id, "balon"), null);
+  assert.equal(r.attempts.length, 1);
+  assert.ok(resumed.data.items[first.targetId].needsWork);
+  assert.equal(resumed.answer(second.id, "rower"), null);
+  const fixed = resumed.answer(second.id, q(second).word);
+  assert.ok(fixed.correct && fixed.independent && !fixed.hintUsed);
+  assert.equal(resumed.answer(third.id, misspelled(third)).correct, false);
+  finish(resumed);
+  const outcome = resumed.data.rounds.at(-1);
+  assert.equal(outcome.score, outcome.total - 2);
+  assert.doesNotMatch(f.store.get(storageKey), /rower|balon|writingRetry/);
 });
 
 test("Klasa nie zalicza lekcji. Po słabej rundzie jedna powtórka i powrót na ścieżkę", () => {

@@ -183,6 +183,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
   function draft(questionId, text) {
     const r = data.active;
     if (r?.mechanic !== "writing" || r.slots[r.attempts.length]?.id !== questionId || r.paused) return;
+    if (r.writingRetry === "waiting") r.writingRetry = "edited";
     r.draft = text.normalize("NFC").replace(/[^\p{L}\p{M}]/gu, "").slice(0, 24);
     save();
   }
@@ -202,7 +203,12 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     } else if (writing) {
       if (typeof choice !== "string" || !/^\p{L}{1,24}$/u.test(choice.trim().normalize("NFC"))) return null;
       choice = choice.trim().normalize("NFC").toLocaleLowerCase("pl");
-      if (!isDictationAttempt(target.question.word, choice)) return null;
+      // Tylko pierwsze zupełnie inne słowo w danej luce można poprawić bez oceny.
+      if (!r.writingRetry && !isDictationAttempt(target.question.word, choice)) {
+        r.writingRetry = "waiting";
+        save();
+        return null;
+      }
     } else if (slot.board ? !slot.board.includes(choice) : !target.question.options.includes(choice)) return null;
     const at = clock();
     const hintUsed = r.hintUsed || role === "guided";
@@ -216,7 +222,11 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
       choice === (writing ? target.question.word : slot.board ? targetId : target.question.answer);
     // Tekst dziecka nie trafia do historii, statystyk ani do synchronizacji.
     if (fixing) choice = r.proof.first;
-    if (writing) { choice = null; delete r.draft; }
+    if (writing) {
+      choice = null;
+      delete r.draft;
+      delete r.writingRetry;
+    }
     const attempt = { questionId, targetId, role, choice, correct, firstAttempt, hintUsed, correction,
       independent, at, ruleId: target.ruleId ?? null };
     // Powtórzenie po sukcesie nie odbiera wcześniejszego postępu.

@@ -171,14 +171,18 @@ export function createDictation({ task, head, part, round, choose, saveDraft, el
     heading.setAttribute("aria-label", text + ". " + before.textContent + "luka" + punctuation.textContent);
   }
   function tryAgain() {
-    setPrompt("To chyba inne słowo");
+    updateField();
     field.focus({ preventScroll: true });
     field.select();
     follow(false);
     if (el.soundEffects.checked) picture.click();
   }
   function updateField() {
-    check.disabled = !field.value;
+    // Podwójne stuknięcie lub kolejny Enter bez edycji nie są drugą próbą.
+    const waiting = round.writingRetry === "waiting";
+    check.disabled = !field.value || waiting;
+    const message = waiting ? "To chyba inne słowo" : prompt;
+    if (heading.textContent !== message) setPrompt(message);
     blank.classList.toggle("is-empty", !field.value);
   }
   check.onclick = () => {
@@ -212,13 +216,12 @@ export function createDictation({ task, head, part, round, choose, saveDraft, el
     listen.onclick = () => playRecording(audio, line.audio);
     field.value = round.draft ?? "";
     field.oninput = () => {
-      if (heading.textContent !== prompt) setPrompt(prompt);
       saveDraft(slot.id, field.value);
       if (field.value !== round.draft) field.value = round.draft;
       updateField();
     };
-    updateField();
     setPrompt(prompt);
+    updateField();
     heading.focus({ preventScroll: true });
     follow(continuing);
     if (el.soundEffects.checked) playRecording(audio, line.audio);
