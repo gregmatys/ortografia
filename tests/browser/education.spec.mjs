@@ -78,6 +78,13 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
     });
     expect(onGrass).toBe(true);
   }
+  async function checkMenu(id) {
+    for (const size of [horizontal, vertical]) {
+      await page.setViewportSize(size);
+      await board(id);
+      await expect(page.locator(id + " > .foot")).toBeInViewport({ratio:1});
+    }
+  }
   await ground();
   await page.locator('[data-action="skip-name"]').click();
   await ground();
@@ -88,20 +95,20 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
   await page.setViewportSize(vertical);
   await ground();
   await page.locator("#home-path .mini").click();
-  await board("#start-screen");
+  await checkMenu("#start-screen");
   await expect(page.locator(".routepad")).toBeInViewport();
   await page.locator('[data-action="chapters"]').first().click();
-  await board("#start-screen");
+  await checkMenu("#start-screen");
   await page.locator('[data-action="chapter:3"]').click();
   await page.locator('[data-action="node:17"]').click();
   await board("#start-screen");
   await page.locator('[data-action="map"].primary').click();
   await page.locator("#choose-topic").click();
-  await board("#topics-screen");
+  await checkMenu("#topics-screen");
   await page.locator('#topics-screen [data-action="topic:soft"]').click();
   await board("#topics-screen");
   await page.locator('#topics-screen [data-action="progress"]').click();
-  await board("#my-progress-screen");
+  await checkMenu("#my-progress-screen");
   await page.setViewportSize(horizontal);
   await board("#my-progress-screen");
 
@@ -116,6 +123,11 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
     await expect(b).toBeInViewport();
     const rect = await a.boundingBox();
     expect(rect.x + rect.width, left).toBeLessThanOrEqual((await b.boundingBox()).x + 1);
+    await page.setViewportSize(vertical);
+    await board(lesson === 2 ? "#lesson-intro" : "#quiz-screen");
+    await expect(a).toBeInViewport({ratio:1});
+    await expect(b).toBeInViewport({ratio:1});
+    await page.setViewportSize(horizontal);
   }
   const field = page.locator(".write-word input");
   await field.fill("pró");
@@ -127,6 +139,29 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
   await page.setViewportSize({width:390,height:844});
   await expect(field).toHaveValue("pró");
   await expect(page.locator(".story-front")).toHaveCSS("display","contents");
+});
+
+test("Koniec lekcji · gwiazdki migoczą niezależnie i respektują ograniczenie ruchu", async ({ page }) => {
+  await page.setViewportSize({width:1024,height:768});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto(url);
+  await click(page, '[data-action="skip-name"]');
+  await click(page, '[data-action="skip-grade"]');
+  for (let i = 0; i < 10; i++) { await answer(page); await next(page); }
+  const stars = page.locator(".result-stars path");
+  await expect(page.locator(".result-stars")).toBeVisible();
+  await expect(stars).toHaveCount(4);
+  const timings = await stars.evaluateAll(list => list.map(star => {
+    const style = getComputedStyle(star);
+    return [style.animationIterationCount, style.animationDelay];
+  }));
+  expect(timings.every(([repeat]) => repeat === "infinite")).toBe(true);
+  expect(new Set(timings.map(([, delay]) => delay)).size).toBe(4);
+  await page.setViewportSize({width:768,height:1024});
+  await expect(page.locator("#result-home")).toBeInViewport({ratio:1});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect(stars.first()).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".result-stars")).toHaveCSS("animation-name", "none");
 });
 
 test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiarów", async ({ page }) => {

@@ -5,11 +5,24 @@
 
 /* 620 px na planszę i 16 px marginesu po obu stronach. */
 @media (min-width:652px) {
-  body.on-path, #lesson-intro {
+  body.on-path, body:not(.on-path) #app, #lesson-intro {
     --frame:min(calc(100% - 32px),1140px,max(620px,136svh));
     --screen-height:min(100svh - 32px,1040px);
   }
   #lesson-intro { width:var(--frame); max-height:calc(100svh - 32px); max-width:none }
+
+  /* Rundy z Tematów korzystają z osobnej planszy. */
+  body:not(.on-path) #app:has(:is(#quiz-screen,#result-screen):not([hidden])) {
+    width:var(--frame);padding-inline:0;
+  }
+  #app :is(#quiz-screen,#result-screen):not(.path-screen) {width:100%;margin-block:auto}
+  #app #quiz-screen:not(.path-screen) .choice-row {width:min(100%,660px)}
+  #app #result-screen:not(.path-screen) .result-content {
+    display:grid;grid-template-columns:38% 1fr;justify-items:center;gap:18px 24px;
+  }
+  #app #result-screen:not(.path-screen) .result-hero {grid-row:1/3;--kropka-size:min(28svh,25vw,285px);width:100%}
+  #app #result-screen:not(.path-screen) #result-corrections {grid-column:1/-1}
+  #app #result-screen:not(.path-screen) #result-home {width:min(100%,480px)}
 }
 
 @container ol (min-width:620px) {
@@ -39,7 +52,7 @@
   #app .path-screen #quiz-back svg {width:clamp(23px,3cqw,30px);height:auto}
   #app .path-screen .caption {font-size:var(--small)}
   #app .path-screen > .foot {
-    grid-column:1/-1; margin-top:auto; height:clamp(72px,9cqw,94px);
+    grid-column:1/-1; margin-top:auto; height:clamp(66px,8cqw,88px);
     border-radius:3cqw 3cqw 0 0; justify-content:center; gap:3cqw; box-shadow:0 -4px #40245b44;
   }
   #app .path-screen > .foot button {
@@ -73,40 +86,40 @@
 
   /* Mapa rozdziału. Kartka zachowuje proporcje ścieżki, obok jest tytuł i akcja. */
   #app #start-screen[data-page=map] {
-    display:grid;grid-template-columns:51% 49%;grid-template-rows:auto 1fr auto 1fr auto;
+    display:grid;grid-template-columns:51% 49%;grid-template-rows:auto 1fr auto auto 1fr auto;
     align-items:center;
   }
   #app [data-page=map] .head {grid-column:1/-1}
   #app .path-screen .chapter-cover {
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    grid-column:1;grid-row:2;align-self:end;gap:2.5cqw;padding-inline:3cqw;
+    grid-column:1;grid-row:3;gap:2.5cqw;padding-inline:3cqw;
   }
   #app .path-screen .chapter-title {font-size:var(--large);margin:0;text-wrap:balance}
   #app .path-screen .chapter-art {
     display:block;object-fit:contain; width:20cqw;height:20cqw;filter:drop-shadow(0 1cqw 1cqw #31184a47);
   }
   #app .path-screen .route-sheet {
-    display:block;grid-column:2;grid-row:2/5;container-type:inline-size;
+    display:block;grid-column:2;grid-row:2/6;container-type:inline-size;
     width:min(95%,39cqw);justify-self:center;padding-block:2.2cqw 3.1cqw;
   }
   #app .path-screen .route-sheet .routepad {margin-block:0}
   #app .path-screen .route-sheet+.key {
-    grid-column:1;grid-row:3;justify-self:center;margin:4cqw 0 0;
+    grid-column:1;grid-row:4;justify-self:center;margin:4cqw 0 0;
     width:80%;font-size:var(--normal);min-height:max(54px,7cqw);border-radius:2.7cqw;
   }
   #app .path-screen .route-sheet+.key .icon {font-size:2.4cqw;right:2cqw}
-  #app #start-screen[data-page=map] .foot {grid-row:5}
+  #app #start-screen[data-page=map] .foot {grid-row:6}
   #app [data-page=chapters] .list {
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.9cqw;
-    margin-block:auto; padding:4cqw 6cqw 5cqw;
+    margin-block:auto; padding:3cqw 6cqw 4cqw;
   }
   #app [data-page=chapters] .list .item {
-    height:auto;min-height:clamp(90px,12.5cqw,142px);padding:1cqw 1.8cqw;
+    height:auto;min-height:clamp(90px,12cqw,136px);padding:1cqw 1.8cqw;
     border-radius:2.4cqw;gap:1.4cqw;font-size:clamp(17px,2.4cqw,26px);line-height:1.13;
   }
   #app [data-page=chapters] .item .pic {height:8.4cqw;width:8.4cqw;object-fit:contain}
-  #app [data-page=chapters] .item small {font-size:clamp(14px,1.85cqw,20px)}
-  #app [data-page=chapters] .item .icon {font-size:2.25cqw;flex-shrink:0}
+  #app [data-page=chapters] .list .item small {font-size:clamp(14px,1.85cqw,20px)}
+  #app [data-page=chapters] .list .item .icon:last-child {font-size:2.25cqw;flex-shrink:0}
 
   /* Wprowadzenie do lekcji i opis etapu. */
   #lesson-intro .path-screen .lesson, #app [data-page=detail] .lesson {
@@ -155,7 +168,7 @@
   }
   #app .path-screen .lead .tasktitle {font-size:clamp(26px,8cqw,42px);text-wrap:balance}
   #app .path-screen .lead .section {font-size:clamp(15px,4cqw,21px);text-wrap:balance}
-  #app .path-screen .lead .subtask {font-size:var(--small);text-wrap:balance;line-height:1.4}
+  #app .path-screen .lead .subtask {font-size:clamp(17px,4.7cqw,23px);text-wrap:balance;line-height:1.4}
   #app .path-screen :is(.leaf,.match-card,.flash,.reading-page,.word-tiles.tiles4) {
     grid-column:1;grid-row:2/5;container-type:inline-size;
   }
@@ -165,10 +178,13 @@
     box-shadow:0 4px #f0dfc5,0 8px #c8aaa0,0 20px 24px #24113f38;
   }
   #app .path-screen :is(.leaf,.flash)::before {top:-1.2cqw;left:4cqw;width:10cqw;height:3cqw}
-  #app .path-screen .leaf {background-image:linear-gradient(to right,transparent 3cqw,#f1b6bb 3cqw,#f1b6bb calc(3cqw + 1px),transparent calc(3cqw + 1px)),repeating-linear-gradient(transparent 0,transparent 4.4cqw,#d9dce6 4.4cqw,#d9dce6 calc(4.4cqw + 1px))}
+  #app .path-screen :is(.leaf,.flash) {
+    background-size:100% 100%;background-position:0 0;background-repeat:repeat;
+    background-image:linear-gradient(to right,transparent 3cqw,#f1b6bb 3cqw,#f1b6bb calc(3cqw + 1px),transparent calc(3cqw + 1px)),repeating-linear-gradient(transparent 0,transparent 4.4cqw,#d9dce6 4.4cqw,#d9dce6 calc(4.4cqw + 1px));
+  }
   #app .path-screen .leaf #speak-button {width:13cqw;height:13cqw;top:4cqw;right:4cqw}
   #app .path-screen .question-context {font-size:clamp(17px,5.4cqw,25px);max-width:76%;margin-inline:auto}
-  #app .path-screen .question-illustration, #app .path-screen .question-illustration img {width:49cqw;height:49cqw}
+  #app .path-screen #question-illustration, #app .path-screen #question-illustration img {width:46cqw;height:46cqw}
   #app .path-screen .leaf .writing-lines {min-height:0;display:grid;place-items:center}
   #app .path-screen .leaf .word {font-size:min(17cqw,calc(136cqw / var(--letters,8)))}
   #app .path-screen .flash .label {font-size:14cqw}
@@ -209,6 +225,7 @@
     --kropka-size:17cqw;grid-template-columns:18cqw 1fr;gap:5cqw 3.8cqw;
   }
   #app .path-screen #feedback-next {min-height:max(48px,14cqw)}
+  #app .path-screen #kropka-tip[aria-expanded=false] #kropka-text {display:none}
   #app .path-screen #kropka-tip .kropka-bubble {font-size:max(16px,4.55cqw)}
   #app .path-screen #feedback p {font-size:max(16px,4.5cqw)}
   #app .path-screen #feedback strong {font-size:max(17px,5.2cqw)}
@@ -302,24 +319,32 @@
     background:url("../kropka.webp") 100% 100% / 200% 200% no-repeat;
   }
   #app #topics-screen.path-screen {gap:0}
-  #app #topics-screen.path-screen .play-modes {width:54%;margin:2cqw auto 0}
-  #app #topics-screen .play-modes label span {min-height:max(44px,5.6cqw);font-size:var(--small)}
+  #app #topics-screen.path-screen .play-modes {width:54%;margin:1.5cqw auto 0}
+  #app #topics-screen .play-modes label span {min-height:max(44px,5.1cqw);font-size:var(--small)}
   #app #topics-screen.path-screen #retry-mistakes-button {
     margin:2cqw auto 0;width:54%;min-height:48px;font-size:var(--small);
   }
   #app #topics-screen.path-screen .tiles4.topic, #app #topics-screen.path-screen .topic-tiles {
-    margin:auto 8cqw;padding:3.25cqw 0 4cqw;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5cqw;
+    margin:auto 8cqw;padding:2.4cqw 0 2.8cqw;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5cqw;
     width:auto;align-content:center;
   }
   #app #topics-screen.path-screen .topic-tiles:has([data-topic$="-nosowe"]:not([hidden])) {grid-template-columns:repeat(2,minmax(0,1fr))}
   #app #topics-screen.path-screen .topic .key,#app #topics-screen.path-screen .topic-choice {
-    height:auto;min-height:clamp(102px,15cqw,172px);font-size:var(--normal);border-radius:2.8cqw;
-    padding:1cqw;gap:.5cqw;
+    height:auto;min-height:clamp(102px,14cqw,158px);font-size:var(--normal);border-radius:2.8cqw;
+    padding:.75cqw;gap:.5cqw;
   }
   #app #topics-screen.path-screen .topic .key img, #app #topics-screen.path-screen .topic-choice img {
-    width:10cqw;height:10cqw;object-fit:contain;
+    width:8.7cqw;height:8.7cqw;object-fit:contain;
   }
-  #app #topics-screen.path-screen > .tinybtn {font-size:var(--small);gap:1cqw;margin:0 0 2cqw;min-height:44px}
+  #app #topics-screen.path-screen > .tinybtn {font-size:var(--small);gap:1cqw;margin:0 0 1.6cqw;min-height:44px}
+  @media (min-aspect-ratio:6/5) {
+    #app #topics-screen.path-screen:has(#retry-mistakes-button:not([hidden])) .topic .key {
+      flex-direction:row;gap:1cqw;min-height:max(76px,10cqw);font-size:clamp(17px,2.1cqw,24px);
+    }
+    #app #topics-screen.path-screen:has(#retry-mistakes-button:not([hidden])) .topic .key img {
+      width:6.7cqw;height:6.7cqw;
+    }
+  }
   #app .path-screen :is(.list .item,.topic .key,.topic-choice,.story-scroll+.primary,.route-sheet+.key),
   #app #topics-screen.path-screen #retry-mistakes-button, #app [data-page=detail] .primary {
     box-shadow:inset 0 0 0 2px #fff9,0 6px var(--edge),0 10px 0 #36174d5c;
@@ -345,7 +370,9 @@
     #app .fordesk .skybox .peak.little {left:68cqw}
     #app .fordesk .skybox .sunny {left:73cqw}
     #app .fordesk .skybox .petal {margin-top:0}
-    #app .path-screen .route-sheet {width:48cqw}
+    #app #start-screen[data-page=map] {grid-template-columns:42% 58%}
+    #app .path-screen .route-sheet {width:56cqw}
+    #app .path-screen .chapter-art {width:25cqw;height:25cqw}
     #app [data-page=chapters] .list .item {min-height:18cqw}
     #app [data-page=chapters] .item .pic {height:10cqw;width:10cqw}
     #app #topics-screen.path-screen .tiles4.topic, #app #topics-screen.path-screen .topic-tiles {
@@ -353,5 +380,84 @@
     }
     #app #topics-screen.path-screen .topic .key,#app #topics-screen.path-screen .topic-choice {min-height:22cqw}
     #app #topics-screen.path-screen .topic .key img, #app #topics-screen.path-screen .topic-choice img {width:15cqw;height:15cqw}
+
+    /* Szeroka kartka, a pod nią odpowiedzi w zasięgu obu kciuków. */
+    #app #quiz-screen.path-screen:not([data-mechanic=writing]) {
+      grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto auto auto 1fr;
+    }
+    #app .path-screen .lead {
+      grid-column:1;grid-row:3;padding:2cqw 2cqw 5cqw;
+    }
+    #app .path-screen .lead .section {font-size:clamp(18px,3cqw,24px)}
+    #app .path-screen .lead .section .icon {font-size:1.1em}
+    #app .path-screen .lead .tasktitle {font-size:clamp(32px,5.7cqw,50px);margin-top:1.5cqw}
+    #app .path-screen :is(.leaf,.match-card,.flash,.reading-page,.word-tiles.tiles4) {
+      grid-row:4;width:88%;margin:0 auto 6cqw;
+    }
+    #app .path-screen :is(.leaf,.flash) {
+      display:grid;grid-template-columns:36% minmax(0,1fr);align-content:center;
+      gap:1.5cqw;min-height:40cqw;padding:4cqw 5cqw;
+    }
+    #app .path-screen .leaf #speak-button {width:9cqw;height:9cqw;top:2cqw;right:2cqw}
+    #app .path-screen .leaf .speaker {width:4.7cqw;height:4.7cqw}
+    #app .path-screen .leaf .question-context {
+      grid-area:1/1/2/-1;margin:0 auto 1.5cqw;font-size:clamp(18px,4cqw,28px);
+    }
+    #app .path-screen #question-illustration, #app .path-screen .flash .pic {
+      grid-area:auto/1;width:100%;height:34cqw;object-fit:contain;
+    }
+    #app .path-screen #question-illustration img {width:100%;height:100%}
+    #app .path-screen .leaf .writing-lines, #app .path-screen .flash .label {
+      grid-area:auto/2;container-type:inline-size;
+    }
+    #app .path-screen .leaf.text-only .writing-lines {grid-column:1/-1}
+    #app .path-screen .leaf .word {font-size:min(19cqw,calc(136cqw / var(--letters,8)),78px)}
+    #app .path-screen .flash .label {font-size:min(9cqw,72px)}
+    #app .path-screen #match-source {width:68%;margin-bottom:5cqw}
+    #app .path-screen .word-tiles.tiles4 {width:min(74%,59svh);gap:3.6cqw}
+    #app .path-screen .word-tiles.tiles4 .key {height:40cqw}
+    #app .path-screen .reading-page {width:83%}
+    #app .path-screen .booklet {padding-block:4cqw}
+    #app .path-screen .booklet .fragment {min-height:8.5cqw;white-space:normal}
+    #app .path-screen .read-aloud {margin-top:3cqw}
+    #app .path-screen #answer-grid, #app .path-screen .choices, #app .path-screen .word-tiles+.subtask {
+      grid-column:1;grid-row:5;margin:0 6%;gap:3cqw;
+    }
+    #app .path-screen .choices.words {flex-direction:row;gap:2cqw}
+    #app .path-screen .choices.words button.key {width:auto;flex:1;min-width:0;font-size:min(4.4cqw,32px)}
+    #app .path-screen:not([data-mechanic=writing]) .reaction,
+    #app .path-screen[data-mechanic=reading] #defer-story {
+      grid-column:1;grid-row:6;margin:4cqw auto 0;padding:0;width:72%;justify-content:center;
+    }
+    #app .path-screen:not([data-mechanic=writing]):has(#feedback:not([hidden])) .reaction {
+      grid-row:5;margin:0 auto;
+    }
+    #app .path-screen:not([data-mechanic=writing]) .reaction {grid-template-columns:100%}
+
+    /* Okładka z tytułem przewija się ze zdaniami. Przycisk pozostaje nad klawiaturą. */
+    #app .path-screen .story-scroll {width:88%;margin-inline:auto;padding:3cqw 4cqw}
+    #app .path-screen .story-front {
+      position:static;transform:none;width:68%;margin:auto auto 6cqw;flex:none;
+      display:flex;align-items:center;justify-content:center;gap:6cqw;
+    }
+    #app .path-screen .story-cover {margin:0;flex:none}
+    #app .path-screen .story-name {font-size:10cqw;margin:0}
+    #app .path-screen .story-body {margin:0 0 auto}
+    #app .path-screen .story-lines {gap:1cqw}
+    #app .path-screen .write-word {margin-top:5cqw}
+    #app .path-screen .story-entry .word-cue {width:14cqw;height:16cqw}
+    #app .path-screen[data-mechanic=writing] .story-scroll + .primary,
+    #app .path-screen[data-mechanic=writing] .reaction {width:80%;margin:2cqw auto}
+    #app .path-screen[data-mechanic=writing] .story-scroll + .primary {min-height:clamp(60px,10cqw,84px);font-size:var(--large)}
+
+    #app .path-screen .result-hero {grid-row:3;--kropka-size:33cqw}
+    #app .path-screen #result-title {font-size:clamp(26px,9cqw,42px)}
+    #app .path-screen #result-message {font-size:clamp(19px,6cqw,26px)}
+    #app .path-screen .round-result, #app #result-screen.path-screen .recap,
+    #app .path-screen .result-actions {
+      grid-column:1/-1;width:80%;padding-inline:0;margin:6cqw auto 0;gap:2.5cqw;
+    }
+    #app #result-screen.path-screen .recap {padding-inline:4cqw}
+    #app .path-screen .result-actions .key {font-size:min(5.2cqw,32px)}
   }
 }

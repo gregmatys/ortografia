@@ -281,6 +281,20 @@ button.path-point[aria-expanded="true"] .path-stamp { outline: 3px solid var(--i
 @media (prefers-reduced-motion: no-preference) {
   #kropka-result { animation: result-jump .64s ease-out both; transform-origin: center bottom; }
   .result-stars { animation: result-shine .48s .18s ease-out both; }
+  .result-stars path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: result-twinkle 3.8s .65s ease-in-out infinite;
+  }
+  .result-stars path:nth-child(2) { animation-duration: 4.1s; animation-delay: 1.65s; }
+  .result-stars path:nth-child(3) { animation-duration: 3.5s; animation-delay: 2.45s; }
+  .result-stars path:nth-child(4) { animation-duration: 4.4s; animation-delay: 3.1s; }
+}
+@keyframes result-twinkle {
+  0%, 100% { opacity: 1; transform: none; }
+  15% { opacity: 1; transform: scale(1.16) rotate(9deg); }
+  36% { opacity: .9; transform: scale(.96) rotate(-2deg); }
+  64% { opacity: .56; transform: scale(.68) rotate(-9deg); }
 }
 @keyframes result-jump {
   0% { opacity: 0; transform: scale(.8) translateY(8%); }
