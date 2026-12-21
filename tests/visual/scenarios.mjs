@@ -57,7 +57,7 @@ async function onboarding(p, take, origin) {
   await take("first", "Pierwsze zadanie po powitaniu", "#answer-grid");
   await click(p, "#quiz-back");
   await take("resume", "Wznawianie lekcji", "#start-auto");
-  await click(p, "#my-progress-button");
+  await press(p, "#my-progress-button");
   await take("empty", "Postępy przed ukończeniem lekcji", "#lesson-history", "Postępy");
   await p.goto(origin + "/lekcje");
   assert.equal(await p.locator("a[id^=lekcja-]").count(), lessons.length);
@@ -152,7 +152,7 @@ export async function topics(p, take) {
   await take("mistakes", "Poprawianie błędów z gry", quiz, "Powtórka");
   await click(p, "#quiz-back");
   await click(p, inTopics("home"));
-  await click(p, "#my-progress-button");
+  await press(p, "#my-progress-button");
   await take("records", "Wyniki gier swobodnych", "#my-progress-results", "Postępy");
   await click(p, "#my-progress-results summary");
   await take("expanded", "Historia i rekordy", "#my-progress-rounds", "Postępy");
@@ -308,7 +308,7 @@ async function review(p, branch, data, take) {
   await take("poor", "Zalecana powtórka", "#result-screen.recommend", "Wynik");
   await click(p, "#result-home");
   await take("suggest", "Propozycja pięciu słów", "#start-auto", "Powtórka");
-  await click(p, "#my-progress-button");
+  await press(p, "#my-progress-button");
   await take("practice", "Słowa do powtórzenia", "#lesson-history", "Postępy");
   await click(p, "#my-progress-screen " + action("home"));
   await start(p, 9);
@@ -337,7 +337,7 @@ export async function scenarios({ page:p, branch, origin, capture, log }) {
     reviews.push(saved);
     if (saved.active.storyId) variants.push(...otherStories(saved));
     await play(p, branch, take, {extras:true});
-    await click(p, "#my-progress-button");
+    await press(p, "#my-progress-button");
     await take("progress", "Postępy po lekcji", "#lesson-history", "Postępy");
     await click(p, "#lesson-history .mini");
     await click(p, action("node:" + i));

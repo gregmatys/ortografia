@@ -31,4 +31,6 @@ Test pobiera lekcje z katalogu i liczbę zadań z faktycznie uruchomionych ru
 
 Chromium emuluje okna 390 × 844, 768 × 1024 i 1440 × 900 pikseli CSS. Pierwsze dwa mają włączony dotyk. Test ogranicza animacje i ustala czas oraz losowanie. Nie obejmuje natywnej klawiatury, animacji w ruchu, paneli administracyjnych, wszystkich możliwych historii odpowiedzi ani wszystkich losowań.
 
+Po każdej lekcji i przed krótką powtórką test sprawdza, czy ekran „Moje postępy” mieści się w oknie razem z dolną nawigacją. Sprawdza też, czy wyniki i przykłady mieszczą się w swojej kolumnie. Wykryte problemy trafiają do filtra **Uwagi** i powodują niepowodzenie testu.
+
 Brak kroku, niedostępne zasoby, błąd skryptu, różne treści zadań między urządzeniami, brak celu dydaktycznego lub poziome przewijanie strony przerywają zaliczenie testu. Po błędzie scenariusza raport zachowuje dostępne widoki i opis awarii. Dodając nową mechanikę lub osobny ekran, uzupełnij `tests/visual/scenarios.mjs` i kontrole w `tests/visual/plan.mjs`. Nowe lekcje istniejących typów wchodzą do pętli automatycznie.

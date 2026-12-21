@@ -59,6 +59,17 @@ async function audit(selector) {
   const root = document.documentElement;
   const notes = [];
   if (root.scrollWidth > root.clientWidth + 2) notes.push("Poziome przewijanie strony o " + (root.scrollWidth-root.clientWidth) + " px");
+  if (anchor.id === "lesson-history") {
+    const column = anchor.getBoundingClientRect();
+    if (root.scrollHeight > innerHeight + 1)
+      notes.push("Postępy wymagają przewinięcia o " + (root.scrollHeight-innerHeight) + " px");
+    // Na tablecie kartka może zasłonić odznaki bez powiększenia całej strony.
+    for (const item of anchor.querySelectorAll(".recap, .summaryrow, .mini, .exrow")) {
+      const rect = item.getBoundingClientRect();
+      if (rect.left < column.left - 1 || rect.right > column.right + 1 || item.scrollWidth > item.clientWidth + 2)
+        notes.push("Treść poza kolumną postępów · " + item.className);
+    }
+  }
   const modal = document.querySelector("dialog[open]");
   const area = modal || document.querySelector("#app > section:not([hidden])") || document;
   for (const el of area.querySelectorAll("button, .word, .tasktitle, .chapter-title, .grade-question, .say, .lesson-examples, .sentence, .subhead")) {
@@ -100,6 +111,8 @@ async function runDevice(browser, device, origin) {
     assert.ok(!seen.has(meta.id), "Powtórzony widok " + meta.id);
     seen.add(meta.id);
     const info = await p.evaluate(audit, selector);
+    if (selector === "#lesson-history" && info.notes.length)
+      issue(meta.id + " · " + info.notes.join(", "));
     const buffer = await p.screenshot({fullPage:true, animations:"disabled", caret:"hide", type:"jpeg", quality:90, timeout:10000});
     assert.ok(buffer.length > 5000, "Pusty obraz " + meta.id);
     const path = id + "/" + meta.id + ".jpg";
