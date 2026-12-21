@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { lessons, targets } from "../src/public/quiz/education/catalog.js";
 import { createCourse, storageKey } from "../src/public/quiz/education/progress.js";
 import { proofWords, misspellings } from "../src/public/quiz/education/boards.js";
+import { isDictationAttempt, stories } from "../src/public/quiz/education/stories.js";
 import { plan } from "../src/public/quiz/education/planner.js";
 
 function fixture(seed = 1) {
@@ -16,13 +17,14 @@ function fixture(seed = 1) {
 const q = s => targets.get(s.targetId).question;
 const right = s => s.board ? s.targetId : q(s).answer;
 const wrong = s => s.board ? s.board.find(id => id !== s.targetId) : q(s).options.find(x => x !== right(s));
+const misspelled = s => q(s).before + wrong(s) + q(s).after;
 function finish(c, choose = right) {
   const r = c.data.active;
   c.resume();
   while (r.attempts.length < r.slots.length) {
     const s = r.slots[r.attempts.length];
     if (r.mechanic === "match") assert.ok(c.selectSource(s.id));
-    const choice = r.mechanic === "writing" ? (choose(s) === right(s) ? q(s).word : "pomyłka") : choose(s);
+    const choice = r.mechanic === "writing" ? (choose(s) === right(s) ? q(s).word : misspelled(s)) : choose(s);
     assert.ok(c.answer(s.id, choice));
   }
   assert.ok(c.finish(r.id));
@@ -266,6 +268,24 @@ test("Trzy historyjki ze znanych słów, odkładanie i powrót bez zaliczenia 
   assert.equal(seen.size, 3);
 });
 
+test("Dyktando odróżnia słowo z innej luki od pomyłki w pisowni", () => {
+  const slots = stories.flatMap(s => s.sentences.filter(line => line.targetId));
+  for (const slot of slots) {
+    const { word } = q(slot);
+    assert.ok(isDictationAttempt(word, word));
+    assert.ok(isDictationAttempt(word, misspelled(slot)), word);
+    for (const other of slots) {
+      if (other !== slot) assert.ok(!isDictationAttempt(word, q(other).word), word + " / " + q(other).word);
+    }
+  }
+  for (const [word, typed] of [["góra", "gora"], ["róża", "rurza"], ["żółw", "zolw"],
+    ["mucha", "muhca"], ["król", "kró"], ["kubek", "kubekk"], ["żaba", "żapa"]]) {
+    assert.ok(isDictationAttempt(word, typed), typed);
+  }
+  assert.ok(!isDictationAttempt("król", "pies"));
+  assert.ok(!isDictationAttempt("ul", "dom"));
+});
+
 test("Pisanie słów wznawia szkic i zachowuje tylko wynik po ocenie", () => {
   const f = fixture(5), c = f.load();
   while (c.current().id !== "write") { c.begin(); finish(c); }
@@ -275,7 +295,13 @@ test("Pisanie słów wznawia szkic i zachowuje tylko wynik po ocenie", () => {
   assert.equal(f.load().data.active.draft, "Szkic");
   assert.equal(c.answer(first.id, ""), null);
   assert.equal(c.answer(first.id, q(first).word.toUpperCase().normalize("NFD")).correct, true);
-  assert.equal(c.answer(second.id, "błądzik").correct, false);
+  c.draft(second.id, "błądzik");
+  const original = structuredClone(c.data);
+  assert.equal(c.answer(second.id, "błądzik"), null);
+  assert.equal(c.answer(second.id, "komputer"), null);
+  assert.deepEqual(c.data, original);
+  assert.deepEqual(f.load().data, original);
+  assert.equal(c.answer(second.id, misspelled(second)).correct, false);
   assert.doesNotMatch(f.store.get(storageKey), /Szkic|błądzik/);
   finish(c);
 });

@@ -69,7 +69,7 @@ W programie jest **91 celów w 87 słowach**. Brakuje ilustracji i nagrań s�
 
 Historyjki o drzemce, pikniku i koncercie mają po pięć możliwych luk. Gra ocenia 4–5 wcześniej spotkanych trudności. W lekcji 14 widać cały tekst. W dyktandzie (lekcja 18) historia rośnie zdanie po zdaniu. Gdy dźwięk jest włączony, gra czyta nowe zdanie. Głośnik pozwala je powtórzyć, a dotknięcie obrazka odtwarza brakujące słowo.
 
-Dziecko wpisuje słowo bezpośrednio w zdanie i wybiera **Sprawdź**. Gra pokazuje poprawną pisownię. Po wybraniu **Dalej** tekst przewija się do nowej luki. Wcześniejsze zdania można odszukać i ponownie odsłuchać. Po ostatnim słowie pojawia się też zakończenie, jeśli zawiera zdania bez luk.
+Dziecko wpisuje słowo bezpośrednio w zdanie i wybiera **Sprawdź**. Gdy wpis wyraźnie różni się od szukanego słowa, gra zaznacza tekst do poprawy i przy włączonym dźwięku powtarza słowo. Nie zalicza próby, nie zdradza pisowni i nie zmienia statystyk. Przy rozpoznawaniu próby uwzględnia zamiany ó/u, rz/ż, ch/h, brak polskich znaków i pojedyncze literówki. Do zaliczenia odpowiedzi nadal potrzeba poprawnej pisowni. Po ocenie gra pokazuje poprawne słowo. Po wybraniu **Dalej** tekst przewija się do nowej luki. Wcześniejsze zdania można odszukać i ponownie odsłuchać. Po ostatnim słowie pojawia się też zakończenie, jeśli zawiera zdania bez luk.
 
 W **Opcjach dyktanda** (•••) można posłuchać całości, sprawdzić, jak wpisać polskie litery, przełączyć dźwięk lub wybrać **Na później**. **Dokończ historyjkę** przywraca wcześniejsze zdania i szkic odpowiedzi. Podgląd bez zapisu nie oferuje odkładania. Statystyki rozróżniają czytanie i samodzielne wpisywanie.
 

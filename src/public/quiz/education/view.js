@@ -135,7 +135,10 @@ export function createEducation(elements, openLesson) {
   function answer(state, choice) {
     const slot = session.data.active.slots[state.currentIndex];
     const a = session.answer(state.questions[state.currentIndex].id, slot.board && state.mechanic === 'match' ? slot.board[choice] : choice);
-    if (!a) return null;
+    if (!a) {
+      if (state.mechanic === "writing" && choice) dictation?.tryAgain();
+      return null;
+    }
     if (!a.correct) state.questions = questions(session.data.active);
     return a;
   }

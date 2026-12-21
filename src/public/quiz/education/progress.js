@@ -2,7 +2,7 @@ import { nextReview, dueDay } from "../learning-history.js";
 import { skills, tailoredReview } from "./skills.js";
 import { lessons, targets, version } from "./catalog.js";
 import { boards } from "./boards.js";
-import { chooseStory, storySlots } from "./stories.js";
+import { chooseStory, isDictationAttempt, storySlots } from "./stories.js";
 import { nextLesson, plan, retry, studied as completed } from "./planner.js";
 
 export const storageKey = "ortolama-education-v1";
@@ -202,6 +202,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     } else if (writing) {
       if (typeof choice !== "string" || !/^\p{L}{1,24}$/u.test(choice.trim().normalize("NFC"))) return null;
       choice = choice.trim().normalize("NFC").toLocaleLowerCase("pl");
+      if (!isDictationAttempt(target.question.word, choice)) return null;
     } else if (slot.board ? !slot.board.includes(choice) : !target.question.options.includes(choice)) return null;
     const at = clock();
     const hintUsed = r.hintUsed || role === "guided";

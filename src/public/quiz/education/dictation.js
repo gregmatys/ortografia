@@ -101,7 +101,9 @@ export function createDictation({ task, head, part, round, choose, saveDraft, el
   scroll.innerHTML = cover(story.id);
   const lines = part("div", "", "story-lines");
   const entry = part("div", "", "write-word");
-  const heading = part("h3", "Wpisz brakujące słowo");
+  const prompt = "Wpisz brakujące słowo";
+  const heading = part("h3", prompt);
+  heading.setAttribute("aria-live", "polite");
   heading.tabIndex = -1;
   const row = part("div", "", "story-entry");
   const picture = part("button", "", "word-cue");
@@ -164,6 +166,17 @@ export function createDictation({ task, head, part, round, choose, saveDraft, el
     }
   }
 
+  function setPrompt(text) {
+    heading.textContent = text;
+    heading.setAttribute("aria-label", text + ". " + before.textContent + "luka" + punctuation.textContent);
+  }
+  function tryAgain() {
+    setPrompt("To chyba inne słowo");
+    field.focus({ preventScroll: true });
+    field.select();
+    follow(false);
+    if (el.soundEffects.checked) picture.click();
+  }
   function updateField() {
     check.disabled = !field.value;
     blank.classList.toggle("is-empty", !field.value);
@@ -199,12 +212,13 @@ export function createDictation({ task, head, part, round, choose, saveDraft, el
     listen.onclick = () => playRecording(audio, line.audio);
     field.value = round.draft ?? "";
     field.oninput = () => {
+      if (heading.textContent !== prompt) setPrompt(prompt);
       saveDraft(slot.id, field.value);
       if (field.value !== round.draft) field.value = round.draft;
       updateField();
     };
     updateField();
-    heading.setAttribute("aria-label", heading.textContent + ". " + line.before + "luka" + line.after);
+    setPrompt(prompt);
     heading.focus({ preventScroll: true });
     follow(continuing);
     if (el.soundEffects.checked) playRecording(audio, line.audio);
@@ -219,7 +233,7 @@ export function createDictation({ task, head, part, round, choose, saveDraft, el
       follow(true);
     } };
   }
-  return { step, dispose() {
+  return { step, tryAgain, dispose() {
     window.cancelAnimationFrame(pending);
     releaseViewport();
     if (menu.dialog.open) menu.dialog.close();

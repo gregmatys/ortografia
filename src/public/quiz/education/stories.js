@@ -39,6 +39,28 @@ export const stories = [
   ]),
 ];
 
+// Uproszczony zapis służy wyłącznie do rozpoznania próby. Ocenie podlega oryginalny wpis.
+function spellingKey(word) {
+  return word.replaceAll("rz", "ż").replaceAll("ch", "h").replaceAll("ó", "u")
+    .replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+export function isDictationAttempt(word, typed) {
+  const a = spellingKey(word);
+  const b = spellingKey(typed);
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+
+  // Jedna litera dopisana, pominięta, zmieniona lub zamieniona miejscami z sąsiednią.
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) {
+    return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  return a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
 export function storySlots(id, items) {
   return stories.find(s => s.id === id)?.sentences
     .filter(s => s.targetId && items[s.targetId])

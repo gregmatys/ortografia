@@ -45,7 +45,7 @@ const answer = async (p, wrong = false) => {
   const q = target.question;
   if (r.mechanic === "writing") {
     const field = p.locator(".write-word input");
-    await field.fill(wrong ? "próba" : q.word);
+    await field.fill(wrong ? q.before + q.options.find(v => v !== q.answer) + q.after : q.word);
     await field.press("Enter");
     return;
   }
@@ -450,11 +450,24 @@ test.describe("Telefon", () => {
     await page.reload();
     await expect(page.locator(".typing-speech")).toBeHidden();
     await expect(page.locator(".write-word input")).toHaveValue("Pró");
+    await field.fill("samochód");
+    const draft = await read(page);
+    await field.press("Enter");
+    await expect(page.locator(".write-word h3")).toHaveText("To chyba inne słowo");
+    await expect(field).toBeFocused();
+    expect(await field.evaluate(e => [e.value, e.selectionStart, e.selectionEnd])).toEqual(["samochód", 0, 8]);
+    await expect(page.locator("#feedback")).toBeHidden();
+    await expect(page.locator("#quiz-progress")).toHaveJSProperty("value", 0);
+    await expect(page.locator(".story-line")).toHaveCount(index);
+    await expect(page.locator(".story-scroll")).not.toContainText(sentence.text);
+    await expect.poll(() => player.evaluate(a => a.readyState)).toBeGreaterThanOrEqual(2);
+    expect(await player.getAttribute("src")).not.toContain("/story-audio/");
+    expect(await read(page)).toEqual(draft);
     await answer(page);
     await expect(page.locator(".story-line").last()).toHaveText(sentence.text);
     await expect(page.locator(".writefield")).toBeHidden();
     await expect(page.locator(".story-scroll + .primary")).toBeHidden();
-    expect((await read(page)).active.attempts[0]).toMatchObject({ correct: true, hintUsed: false });
+    expect((await read(page)).active.attempts[0]).toMatchObject({ correct: true, hintUsed: false, independent: true });
     await page.locator("#feedback-next").tap();
     await page.reload();
     await expect(page.locator(".story-line").nth(index)).toHaveText(sentence.text);
@@ -540,6 +553,7 @@ test("Polskie litery tylko w dyktandzie · wybór systemu i zamykanie bez utr
 test("Dyktando mieści się na małym ekranie, pomoc Kropki otwiera się na życzenie", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({width:320,height:568});
+  await page.addInitScript(() => localStorage.setItem("ortografia-efekty-dzwiekowe", "off"));
   await page.goto(url + "/?lekcja=18");
   await expect(page.locator(".write-word input")).toBeInViewport({ratio:1});
   await expect(page.locator("#lesson-task .primary")).toBeInViewport({ratio:1});
@@ -557,7 +571,23 @@ test("Dyktando mieści się na małym ekranie, pomoc Kropki otwiera się na życ
   await expect(page.locator(".typing-output")).toHaveText("ó");
   await expect(page.locator(".typing-output b")).toBeVisible();
   await page.locator(".typing-done").click();
-  await page.locator(".write-word input").fill("próba");
+  const field = page.locator(".write-word input");
+  const player = page.locator("#word-audio");
+  const source = await player.getAttribute("src");
+  await field.fill("próba");
+  await page.locator("#lesson-task .primary").click();
+  await expect(page.locator(".write-word h3")).toHaveText("To chyba inne słowo");
+  await expect(field).toHaveValue("próba");
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport({ ratio: 1 });
+  expect(await player.getAttribute("src")).toBe(source);
+  await expect(player).toHaveJSProperty("paused", true);
+  await expect(page.locator("#feedback")).toBeHidden();
+  const storyName = await page.locator(".story-name").textContent();
+  const first = stories.find(s => storyName.toLowerCase().endsWith(s.id)).sentences[0];
+  const q = targets.get(first.targetId).question;
+  await field.fill(q.before + q.options.find(option => option !== q.answer) + q.after);
+  await expect(page.locator(".write-word h3")).toHaveText("Wpisz brakujące słowo");
   await page.locator("#lesson-task .primary").click();
   await expect(page.locator("#feedback-title")).toHaveText(/W.słowie „.*” piszemy „.*”\./);
   await expect(page.locator(".story-line mark.fresh")).toBeVisible();
