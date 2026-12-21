@@ -360,3 +360,27 @@ test("Krótka powtórka jednego tematu z miksu wznawia się z tymi samymi pyta
   c.pause();
   assert.deepEqual(f.load().data.active, r);
 });
+
+test("Znajdź błąd · po odświeżeniu pozostaje poprawka i tylko jeden wynik za słowo", () => {
+  const { load } = fixture();
+  const c = load();
+  for (let i=0; i<4; i++) { c.begin(); finish(c); }
+  const r = c.begin();
+  c.resume();
+  const [a,b] = r.slots;
+  assert.equal(r.mechanic, "proof");
+  c.spot(a.id, wrong(a));
+  c.spot(a.id, right(a));
+  const resumed = load();
+  assert.ok(resumed.data.active.proof.found);
+  assert.equal(resumed.data.active.attempts.length,0);
+  assert.equal(resumed.answer(a.id,q(a).answer).correct,false);
+  assert.equal(resumed.answer(a.id,q(a).answer),null);
+  assert.equal(resumed.data.active.proof,undefined);
+  resumed.spot(b.id,right(b));
+  assert.equal(resumed.answer(b.id,q(b).answer).correct,true);
+  const next = resumed.data.active.slots[2];
+  resumed.spot(next.id,right(next));
+  assert.equal(resumed.answer(next.id,q(next).options.find(x=>x!==q(next).answer)).correct,false);
+  assert.equal(resumed.data.active.attempts.length,3);
+});

@@ -29,9 +29,11 @@ test('TEST · runda i wprowadzenie offline bez wysyłania wyników i bez kont 
     await page.goto(host);
     await expect(page.locator('.brand small')).toHaveText('TEST');
     await expect(page.locator('#parent-area')).toHaveCount(0);
-    await expect(page.locator('#start-auto')).toBeVisible();
+    await expect(page.locator('[name=nickname]')).toBeVisible();
     await page.locator('#sound-effects').press('Space');
-    await page.locator('.grade-question button').tap();
+    await page.locator('[data-action=skip-name]').tap();
+    await page.locator('[data-action=skip-grade]').tap();
+    await page.locator('#quiz-back').tap();
     await expect(page.locator('.grade-question')).toBeHidden();
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, {timeout: 35000});
     await context.setOffline(true);

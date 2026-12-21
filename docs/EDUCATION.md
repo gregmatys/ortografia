@@ -2,11 +2,17 @@
 
 ## Podgląd i publikacja
 
-Po `npm ci` uruchom `npm run preview:education` w Node 24. [Ekran główny](http://127.0.0.1:4192/) prowadzi do proponowanej rundy. **Wybierz temat** nadal otwiera swobodną grę. Na [test.ortolama.pl](https://test.ortolama.pl/) i lokalnie parametr `?lekcja=N` uruchamia pojedynczą lekcję bez zapisywania postępów. Po odświeżeniu taka próba zaczyna się od nowa. **×** lub **Dalej** przywraca własną ścieżkę. Do sprawdzenia zapisu użyj adresu bez parametru. Można uruchomić pusty profil na innym porcie przez `npm run preview:education -- 4193`.
+Po `npm ci` uruchom `npm run preview:education` w Node 24. [Ekran główny](http://127.0.0.1:4192/) prowadzi do proponowanej rundy. **Tematy** otwierają swobodną grę. Na [test.ortolama.pl](https://test.ortolama.pl/) i lokalnie parametr `?lekcja=N` uruchamia pojedynczą lekcję bez zapisywania postępów. Po odświeżeniu taka próba zaczyna się od nowa. **×** lub **Dalej** przywraca własną ścieżkę. Do sprawdzenia zapisu użyj adresu bez parametru. Można uruchomić pusty profil na innym porcie przez `npm run preview:education -- 4193`.
 
 Pakiet `ORTOLAMA_TARGET=test npm run build` zawiera program i zasoby offline. Kompilacja z `ORTOLAMA_EDUCATION=0` zachowuje dotychczasowy wariant testowy. Na serwerze testowym nie ma API, kont, łączenia urządzeń ani pomiarów. Pakiety WWW dla produkcji i Capacitor dla iOS zachowują dotychczasowy interfejs. Oba korzystają z nowej długości rundy i wspólnego kodu postępów.
 
 Po wysłaniu do `test` sprawdź oba przebiegi GitHub Actions. Publikacja wymaga `ORTOLAMA_TEST_DEPLOY=1` i skonfigurowanego środowiska `ovh-test`. Potwierdzeniem jest zgodność pola `source` w [deployment.json](https://test.ortolama.pl/deployment.json) z identyfikatorem wysłanego commitu oraz zgodność plików na serwerze. Pakiet z GitHuba można sprawdzić niezależnie od dostępności hostingu.
+
+## Pierwsza wizyta i mapa
+
+Kropka pyta o imię i klasę. Oba pytania można pominąć. Imię lub pseudonim jest używane tylko w powitaniu na ekranie wyboru klasy. Klasa wpływa na kolejność początkowych słów. Postępy są zapisywane lokalnie. Po wyjściu z lekcji karta na ekranie głównym otwiera mapę rozdziału. Na mapie można przejrzeć sześć rozdziałów, wyniki i odłożone historyjki.
+
+W grze „Znajdź błąd” dziecko wskazuje wyraz, a następnie poprawia jego pisownię. Oba kroki tworzą jedno zadanie. Wynik uwzględnia pierwszą próbę.
 
 ## Lekcje i skróty w wersji testowej
 
@@ -57,9 +63,9 @@ Podstawą jest [norma RJP od 1.01.2026](https://rjp.pan.pl/zasady-pisowni-i-int
 
 ## Materiały i zakres przeglądu
 
-W programie jest **91 celów w 87 słowach**. Brakuje ilustracji i nagrań słów „dworzec”, „zasuwka” i „wsuwka”. Zamiast nich gra wyświetla krótkie opisy. Pozostałe 84 słowa mają ilustrację i nagranie. Wprowadzenia korzystają z nagrań słów podstawowych. Brakuje osobnych nagrań całych objaśnień Kropki i trzech historyjek.
+W programie jest **91 celów w 87 słowach**. Brakuje ilustracji i nagrań słów „dworzec”, „zasuwka” i „wsuwka”. Zamiast nich gra wyświetla krótkie opisy. Pozostałe 84 słowa mają ilustrację i nagranie. Wprowadzenia korzystają z nagrań słów podstawowych. Siedem wprowadzeń i trzy historyjki mają nagrania offline.
 
-Historyjki o drzemce, pikniku i koncercie mają po pięć możliwych luk. Gra ocenia 4–5 wcześniej spotkanych trudności. Przycisk **Na później** zwalnia miejsce na kolejną lekcję. **Dokończ historyjkę** wraca do odłożonej próby. Na urządzeniu z lokalnym polskim głosem można odsłuchać całość, aktualne zdanie albo dotknąć dowolnego zdania. Statystyki rozróżniają czytanie i samodzielne wpisywanie. Pełne dyktando ze słuchu pozostaje poza zakresem.
+Historyjki o drzemce, pikniku i koncercie mają po pięć możliwych luk. Gra ocenia 4–5 wcześniej spotkanych trudności. Przycisk **Na później** zwalnia miejsce na kolejną lekcję. **Dokończ historyjkę** wraca do odłożonej próby. Można odsłuchać całość, aktualne zdanie albo dotknąć dowolnego zdania. Statystyki rozróżniają czytanie i samodzielne wpisywanie. Pełne dyktando ze słuchu pozostaje poza zakresem.
 
 Plik `boards.js` zawiera 22 ręcznie dobrane błędne formy. Porównano je z polskim słownikiem Hunspell `dictionary-pl` 2.0.0 i bankiem gry. Wykluczono m.in. „lud”, „może” i nazwę „Chełm”. Przed szerszym użyciem nauczyciel powinien ocenić kontrasty, czytelność objaśnień, wzorce z -ówka, zrozumiałość historyjek, moment wycofania pomocy i trudność samodzielnego pisania.
 

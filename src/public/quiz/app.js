@@ -138,7 +138,7 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const soundEffectsKey = "ortografia-efekty-dzwiekowe";
 const recentMessagesKey = "ortografia-komentarze";
 const kropkaVoice = createKropkaVoice(elements.summaryAudio);
-// Tylko jawnie włączony wariant testowy podłącza moduł lekcji w build.mjs.
+// Pakiet testowy podłącza ścieżkę podczas budowania.
 const education = null;
 
 const selectedPlayerKey = "ortolama-player-v1";
@@ -474,6 +474,7 @@ function setScreen(screenName) {
   document.body.classList.toggle("is-playing", screenName === "quiz");
   document.body.classList.remove("is-correcting");
   elements.myProgressButton.hidden = screenName === "quiz";
+  education?.screen(screenName, state);
   window.scrollTo({ top: 0 });
   queueMicrotask(() => animateEntrance(screens[screenName]));
 }
@@ -717,7 +718,8 @@ function renderQuestion(restoreHint = false) {
   elements.pairExercise.hidden = !pair;
   elements.answerGrid.hidden = pair || Boolean(task);
   if (task) {
-    elements.kropkaTip.hidden = true;
+    elements.kropkaTip.hidden = !task.hint;
+    if (task.hint) elements.kropkaText.textContent = task.hint;
     answerButtons = task.buttons;
     return;
   }
@@ -745,6 +747,7 @@ function renderQuestion(restoreHint = false) {
   elements.speakButton.hidden = question.textOnly || (!wordRecordingUrl(question.word) && !window.SpeechSynthesisUtterance);
   elements.speakButton.disabled = false;
   renderAnswerButtons(question.options);
+  if (state.education) education.layoutWord(question);
 
   if (!question.textOnly && (!state.education || elements.soundEffects.checked)) speakCurrentWord();
   if (moveFocus) elements.questionHeading.focus({ preventScroll: true });
@@ -870,8 +873,9 @@ function chooseAnswer(chosenButton) {
   elements.feedbackTitle.textContent = isCorrect ? praise?.text ?? (encouragement || "Dobrze!") : correction;
   elements.feedbackText.textContent = text;
   elements.feedbackExplanation.hidden = !text;
-  elements.feedbackNext.hidden = isCorrect;
+  elements.feedbackNext.hidden = isCorrect && !state.education;
   elements.feedback.hidden = false;
+  if (state.education) education.feedback(state, graded);
   playSoundEffect(isCorrect ? elements.correctAudio : elements.wrongAudio);
   if (!isCorrect) {
     document.body.classList.add("is-correcting");
@@ -900,6 +904,8 @@ async function advanceAfterFeedback(delay, speech) {
     if (state !== round || round.currentIndex !== index || round.completedAt !== null) return;
     delay = Math.max(250, delay - (performance.now() - start));
   }
+  // Na poprawienie błędu dziecko ma tyle czasu, ile potrzebuje.
+  if (round.education && !round.practice[index].correct) return;
   if (!suspended) advanceTimer = window.setTimeout(nextQuestion, delay);
 }
 
@@ -972,7 +978,7 @@ function renderRoundStats(round) {
     + (timed ? ` Czas ${formatRoundTime(round.durationMs)}.` : "");
 
   function draw(fraction) {
-    elements.finalScore.textContent = Math.round(percent * fraction) + "%";
+    elements.finalScore.textContent = round.education ? `${Math.round(round.score * fraction)} / ${total}` : Math.round(percent * fraction) + "%";
     elements.resultStreak.textContent = String(Math.round(best * fraction));
     if (coins) elements.roundCoinCount.textContent = "+" + Math.round(round.score * fraction);
     if (timed) elements.resultTime.textContent = formatRoundTime(round.durationMs * fraction);

@@ -31,9 +31,13 @@ const answer = async (p, wrong = false) => {
   const { active: r } = await read(p);
   const slot = r.slots[r.attempts.length];
   if (slot.board) {
-    if (r.mechanic === "match" && !r.selected) await click(p, "#match-source");
+
     const index = slot.board.findIndex(id => (id === slot.targetId) !== wrong);
     await p.locator(".word-tiles .answer").nth(index).evaluate(b => { b.click(); b.click(); });
+    if (r.mechanic === "proof") {
+      const q = targets.get(slot.targetId).question;
+      await p.locator('#lesson-task .choices [data-answer="' + q.answer + '"]').evaluate(b => b.click());
+    }
     return;
   }
   const target = targets.get(slot.targetId);
@@ -59,12 +63,17 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
   });
   await page.goto(url);
   await expect(page.locator("#lesson-picker")).toHaveCount(0);
-  await page.locator("#school-grade").selectOption("2");
+  await page.locator("[name=nickname]").fill("Róża");
+  await page.locator("[name=nickname]").press("Enter");
+  await expect(page.locator(".hero .say")).toHaveText("Miło Cię poznać, Róża!");
+  await page.locator('[data-action="grade:2"]').click();
+  await page.locator('[data-action="begin"]').click();
+  expect(await page.evaluate(() => JSON.stringify(localStorage).includes("Róża"))).toBe(false);
   await expect(page.locator(".grade-question")).toBeHidden();
   expect((await read(page)).grade).toBe(2);
   await page.locator("#sound-effects").press("Space");
   for (const [i, l] of lessons.entries()) {
-    await click(page, "#start-auto");
+    if (i) await click(page, "#start-auto");
     if (l.intro) {
       await expect(page.locator("#lesson-intro")).toBeVisible();
       await expect(page.locator("#quiz-screen")).toBeHidden();
@@ -104,7 +113,7 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
       if (s.role === "guided") await expect(page.locator("#question-context")).toBeVisible();
       if (s.role === "transfer") expect((await read(page)).items[s.targetId]).toBeUndefined();
       if (l.mechanic === "match" && !j) {
-        await expect(page.locator(".partners button").first()).toBeDisabled();
+        await expect(page.locator(".partners button").first()).toBeEnabled();
         await page.locator("#match-source").press("Space");
         await page.reload();
         await expect(page.locator(".partners button").first()).toBeEnabled();
@@ -112,8 +121,8 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
       }
       await answer(page, !i && j === 0);
       if (l.mechanic === "proof") {
-        await expect(page.locator("#lesson-task .answer")).toHaveCount(4);
-        await expect(page.locator("#lesson-task .answer").nth(s.board.indexOf(s.targetId))).toHaveText(q.word);
+        await expect(page.locator("#lesson-task .label")).toHaveText(q.word);
+        await expect(page.locator("#lesson-task .word-tiles")).toHaveCount(0);
         await expect(page.locator("#feedback-text")).toBeVisible();
       }
       if (!i && j === 0) {
@@ -130,7 +139,8 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
   }
   await click(page, "#my-progress-button");
   await expect(page.locator("#badges")).toContainText("Dziesięć rund");
-  await expect(page.locator("#lesson-history .done")).toHaveCount(lessons.length);
+  await expect(page.locator("#lesson-history")).toContainText("Nosówki");
+  expect(new Set((await read(page)).rounds.map(r => r.lessonId)).size).toBe(lessons.length);
   await expect(page.locator("#edit-player-button")).toBeHidden();
   expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("ortografia-runda-v1:")))).toEqual([]);
   expect(problems).toEqual([]);
@@ -165,7 +175,7 @@ test("Lista lekcji na telefonie · powrót z wprowadzenia, rundy i wyniku", a
   await expect(page.locator("#lekcja-17")).toBeInViewport();
   expect(await read(page)).toBeNull();
   await page.locator(".game").click();
-  await expect(page.locator("#start-auto")).toBeVisible();
+  await expect(page.locator("[name=nickname]")).toBeVisible();
 });
 
 test("Linki wersji testowej działają bez widoku wyboru lekcji i zachowują postępy", async ({ page }) => {
@@ -187,7 +197,7 @@ test("Linki wersji testowej działają bez widoku wyboru lekcji i zachowują po
     await page.goto(root + "?lekcja=" + (i + 1));
     await expect(page.locator("#lesson-picker, #lesson-list")).toHaveCount(0);
     if (lesson.intro) {
-      await expect(page.locator("#lesson-title")).toHaveText(lesson.title);
+      await expect(page.locator("#lesson-title")).toHaveText(lesson.id === "o-swap" ? "ó wymienia się na o" : lesson.title);
       await page.locator("#lesson-intro .key").press("Enter");
     }
     await expect(page.locator("#quiz-progress")).toHaveAttribute("max", ["reading", "writing"].includes(lesson.mechanic) ? /^[4-8]$/ : "10");
@@ -222,6 +232,9 @@ test("Zapis zwykłego miksu i lekcji na tym samym urządzeniu, powrót po od�
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(url);
   await page.locator("#sound-effects").press("Space");
+  await click(page, '[data-action="skip-name"]');
+  await click(page, '[data-action="skip-grade"]');
+  await click(page, "#quiz-back");
   await click(page, "#choose-topic");
   await click(page, '[data-topic="miks"]');
   await expect(page.locator("#quiz-progress")).toHaveAttribute("max", "10");
@@ -275,7 +288,8 @@ test("WebKit · nagrania, wyciszenie i wolne pobieranie", async ({ browser }) =
       await route.continue().catch(() => {});
     });
     await page.goto(url);
-    await page.locator("#start-auto").tap();
+    await page.locator('[data-action="skip-name"]').tap();
+    await page.locator('[data-action="skip-grade"]').tap();
     await expect(page.locator("#answer-grid button").first()).toBeEnabled();
     const time = selector => page.locator(selector).evaluate(el => el.currentTime);
     await expect.poll(() => time("#word-audio")).toBeGreaterThan(0);
@@ -354,4 +368,38 @@ test.describe("Telefon", () => {
     expect((await read(page)).active.attempts[0].correct).toBe(true);
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
   });
+});
+
+test("Powitanie, mapa i poprawka błędu na małym i dużym ekranie", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(url);
+  const input = page.locator("[name=nickname]");
+  await input.fill("Róża");
+  await input.press("Enter");
+  await page.locator('[data-action="back"]').click();
+  await expect(input).toHaveValue("Róża");
+  await input.fill("Łucja");
+  await page.locator('[data-action="name"]').click();
+  await expect(page.locator(".hero .say")).toHaveText("Miło Cię poznać, Łucja!");
+  await page.locator('[data-action="grade:2"]').click();
+  await page.locator('[data-action="skip-grade"]').click();
+  expect((await read(page)).grade).toBeNull();
+  await page.locator("#quiz-back").click();
+  await page.locator("#home-path .mini").click();
+  await expect(page.locator(".node")).toHaveCount(5);
+  await page.locator('[data-action="chapters"]').first().click();
+  await expect(page.locator(".item")).toHaveCount(6);
+  await page.locator('[data-action="chapter:5"]').click();
+  await expect(page.locator(".node")).toHaveCount(2);
+  await page.locator(".head [data-action=home]").click();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await expect(page.locator(".fordesk")).toHaveCSS("display","grid");
+  await expect(page.locator("#start-auto")).toBeInViewport();
+  await page.screenshot({path:testInfo.outputPath("map-home.png")});
+  await page.goto(url + "?lekcja=5");
+  await expect(page.locator(".word-tiles .answer")).toHaveCount(4);
+  await page.setViewportSize({width:320,height:568});
+  await page.locator(".word-tiles .answer").first().click();
+  await expect(page.locator("#quiz-progress")).toHaveJSProperty("value",0);
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -24,7 +24,7 @@ test("Program jest dostępny wyłącznie w wariancie testowym", t => {
     if (target === "test") {
       const offline = JSON.parse(read("ortolama-sw.js").match(/self\.gameFiles = (\[.*\]);/)[1]);
       assert.ok(offline.includes("/lekcje.html"));
-      for (const f of ["lesson-index.css", "view.js", "view.css", "lesson-preview.js", "catalog.js", "planner.js", "progress.js", "skills.js", "boards.js", "stories.js", "story-view.js"]) {
+      for (const f of ["design.js", "icons.js", "journey.js", "lesson-index.css", "view.js", "view.css", "lesson-preview.js", "catalog.js", "planner.js", "progress.js", "skills.js", "boards.js", "stories.js", "story-view.js"]) {
         assert.ok(offline.includes("/quiz/education/" + f));
       }
       for (const lesson of lessons.filter(l => l.intro)) {

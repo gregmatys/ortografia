@@ -137,9 +137,11 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     save();
     return true;
   }
-  function returnToStory() {
+  function returnToStory(lessonId) {
     if (data.active || !data.deferred?.length) return false;
-    data.active = data.deferred.shift();
+    const i = lessonId ? data.deferred.findIndex(r => r.lessonId === lessonId) : 0;
+    if (i < 0) return false;
+    [data.active] = data.deferred.splice(i, 1);
     save();
     return true;
   }
@@ -166,6 +168,18 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     save();
     return true;
   }
+  // Rozpoznanie błędu i jego poprawienie to jedno zadanie. Zachowujemy
+  // pierwszą próbę również wtedy, gdy dziecko odświeży stronę w połowie.
+  function spot(questionId, targetId) {
+    const r = data.active;
+    const s = r?.slots[r.attempts.length];
+    if (r?.mechanic !== "proof" || r.paused || s?.id !== questionId || !s.board.includes(targetId)) return;
+    r.proof ??= { first:targetId, checked:[] };
+    if (!r.proof.checked.includes(targetId)) r.proof.checked.push(targetId);
+    if (targetId === s.targetId) r.proof.found = true;
+    save();
+    return r.proof;
+  }
   function draft(questionId, text) {
     const r = data.active;
     if (r?.mechanic !== "writing" || r.slots[r.attempts.length]?.id !== questionId || r.paused) return;
@@ -182,7 +196,10 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const { targetId, role } = slot;
     const target = targets.get(targetId);
     const writing = r.mechanic === "writing";
-    if (writing) {
+    const fixing = r.mechanic === "proof" && r.proof?.found;
+    if (fixing) {
+      if (!target.question.options.includes(choice)) return null;
+    } else if (writing) {
       if (typeof choice !== "string" || !/^\p{L}{1,24}$/u.test(choice.trim().normalize("NFC"))) return null;
       choice = choice.trim().normalize("NFC").toLocaleLowerCase("pl");
     } else if (slot.board ? !slot.board.includes(choice) : !target.question.options.includes(choice)) return null;
@@ -194,8 +211,10 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     const shown = (!r.extra && current().examples.includes(targetId)) ||
       (r.mechanic === "proof" && r.slots.slice(0, i).some(s => s.board.includes(targetId)));
     const independent = firstAttempt && !hintUsed && !correction && !shown && !r.extra;
-    const correct = choice === (writing ? target.question.word : slot.board ? targetId : target.question.answer);
+    const correct = fixing ? r.proof.first === targetId && choice === target.question.answer :
+      choice === (writing ? target.question.word : slot.board ? targetId : target.question.answer);
     // Tekst dziecka nie trafia do historii, statystyk ani do synchronizacji.
+    if (fixing) choice = r.proof.first;
     if (writing) { choice = null; delete r.draft; }
     const attempt = { questionId, targetId, role, choice, correct, firstAttempt, hintUsed, correction,
       independent, at, ruleId: target.ruleId ?? null };
@@ -209,6 +228,7 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     }
     attempt.dueAt = data.items[targetId].dueAt;
     delete r.selected;
+    delete r.proof;
     r.attempts.push(attempt);
     r.hintUsed = false;
     if (!correct && !r.storyId) {
@@ -228,6 +248,6 @@ export function createCourse(storage, id, clock = Date.now, random = Math.random
     save();
     return persisted;
   }
-  return { data, setGrade, profile, suggestReview, setLegacy: rounds => { legacy = rounds; }, current, reviewLesson, begin, defer, returnToStory, resume, pause, hint, selectSource, draft, answer, finish,
+  return { data, setGrade, profile, suggestReview, setLegacy: rounds => { legacy = rounds; }, current, reviewLesson, begin, defer, returnToStory, resume, pause, hint, selectSource, spot, draft, answer, finish,
     get persisted() { return persisted; } };
 }
