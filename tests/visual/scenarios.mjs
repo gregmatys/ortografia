@@ -154,8 +154,11 @@ export async function topics(p, take) {
   await click(p, inTopics("home"));
   await press(p, "#my-progress-button");
   await take("records", "Wyniki gier swobodnych", "#my-progress-results", "Postępy");
-  await click(p, "#my-progress-results summary");
+  await press(p, "#my-progress-results summary");
   await take("expanded", "Historia i rekordy", "#my-progress-rounds", "Postępy");
+  await press(p, "#my-progress-results summary");
+  assert.ok(await p.locator("#lesson-history").isVisible() && await p.locator("#progress-path").isVisible(),
+    "Brak podsumowania po zamknięciu historii");
   await p.clock.setFixedTime(new Date(baseTime));
 }
 

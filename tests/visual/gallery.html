@@ -140,7 +140,7 @@ const label=r=>(/^l\d+$/.test(r.group)?"Lekcja "+r.n+" · ":"")+r.name;
 const task=r=>r.task?"Zadanie "+r.task+" z "+r.total+" · "+r.word:"";
 const groupNames=new Map(groups.map(g=>[g,screens.find(r=>r.group===g)]));
 const issues=r=>devices.some(d=>!r.images[d.id]||r.images[d.id].notes.length);
-const long=r=>devices.some(d=>r.images[d.id]?.height>d.height+2);
+const long=r=>devices.some(d=>r.images[d.id]?.height>d.height);
 const total=screens.reduce((n,r)=>n+Object.keys(r.images).length,0);
 const navButtons=new Map();
 const flagged=screens.filter(issues);
@@ -250,7 +250,7 @@ function shots(r,lazy=false){
     b.innerHTML='<img loading="'+(lazy?"lazy":"eager")+'" alt="'+esc(alt)+'" src="'+esc(img.path)+'" width="'+img.width+'" height="'+img.height+'">';
     b.onclick=()=>enlarge(r,d);
     figure.append(b);
-    if(img.height>d.height+2&&!lazy)figure.insertAdjacentHTML("beforeend",'<small>↕ Przewiń zrzut · '+img.height+' px</small>');
+    if(img.height>d.height&&!lazy)figure.insertAdjacentHTML("beforeend",'<small>↕ Przewiń zrzut · '+img.height+' px</small>');
     for(const text of img.notes)figure.insertAdjacentHTML("beforeend",'<span class="flag">'+esc(text)+'</span>');
     if(modified(r,d))figure.insertAdjacentHTML("beforeend",'<span class="flag diff">'+(!baseline.has(r.id)?"Nowy widok":differs(r,d)?"Zmiana":"Drobna różnica")+'</span>');
     box.append(figure);

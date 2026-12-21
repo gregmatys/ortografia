@@ -59,10 +59,16 @@ async function audit(selector) {
   const root = document.documentElement;
   const notes = [];
   if (root.scrollWidth > root.clientWidth + 2) notes.push("Poziome przewijanie strony o " + (root.scrollWidth-root.clientWidth) + " px");
+  if (root.scrollHeight > innerHeight)
+    notes.push("Pionowe przewijanie strony o " + (root.scrollHeight-innerHeight) + " px");
+  if (anchor.closest(".chapters")) {
+    for (const link of document.querySelectorAll(".chapters li a")) {
+      if (link.offsetHeight < 44 || link.getBoundingClientRect().bottom > innerHeight)
+        notes.push("Sprawdź widoczność i wysokość linku · " + link.id);
+    }
+  }
   if (anchor.id === "lesson-history") {
     const column = anchor.getBoundingClientRect();
-    if (root.scrollHeight > innerHeight + 1)
-      notes.push("Postępy wymagają przewinięcia o " + (root.scrollHeight-innerHeight) + " px");
     // Na tablecie kartka może zasłonić odznaki bez powiększenia całej strony.
     for (const item of anchor.querySelectorAll(".recap, .summaryrow, .mini, .exrow")) {
       const rect = item.getBoundingClientRect();
@@ -72,7 +78,7 @@ async function audit(selector) {
   }
   const modal = document.querySelector("dialog[open]");
   const area = modal || document.querySelector("#app > section:not([hidden])") || document;
-  for (const el of area.querySelectorAll("button, .word, .tasktitle, .chapter-title, .grade-question, .say, .lesson-examples, .sentence, .subhead")) {
+  for (const el of area.querySelectorAll("button, .chapters li a, .progress-list li, .word, .tasktitle, .chapter-title, .grade-question, .say, .lesson-examples, .sentence, .subhead")) {
     if (!el.checkVisibility() || el.clientWidth < 12) continue;
     const rect = el.getBoundingClientRect();
     const label = (el.getAttribute("aria-label") || el.innerText || el.id || el.className).trim().slice(0,44);
@@ -111,7 +117,7 @@ async function runDevice(browser, device, origin) {
     assert.ok(!seen.has(meta.id), "Powtórzony widok " + meta.id);
     seen.add(meta.id);
     const info = await p.evaluate(audit, selector);
-    if (selector === "#lesson-history" && info.notes.length)
+    if (info.height > height || (info.notes.length && ["#lesson-history","#lekcja-1"].includes(selector)))
       issue(meta.id + " · " + info.notes.join(", "));
     const buffer = await p.screenshot({fullPage:true, animations:"disabled", caret:"hide", type:"jpeg", quality:90, timeout:10000});
     assert.ok(buffer.length > 5000, "Pusty obraz " + meta.id);
