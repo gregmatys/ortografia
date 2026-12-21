@@ -2,38 +2,43 @@
 
 ## Podgląd i publikacja
 
-Po `npm ci` uruchom `npm run preview:education` w Node 24. [Ekran główny](http://127.0.0.1:4192/) prowadzi do proponowanej rundy. **Wybierz temat** nadal otwiera swobodną grę. Lokalnie parametr `?lekcja=N` uruchamia pojedynczą lekcję bez zapisywania postępów. Po odświeżeniu taka próba zaczyna się od nowa. **×** lub **Dalej** przywraca własną ścieżkę. Do sprawdzenia zapisu użyj adresu bez parametru. Można uruchomić pusty profil na innym porcie przez `npm run preview:education -- 4193`.
+Po `npm ci` uruchom `npm run preview:education` w Node 24. [Ekran główny](http://127.0.0.1:4192/) prowadzi do proponowanej rundy. **Wybierz temat** nadal otwiera swobodną grę. Na [test.ortolama.pl](https://test.ortolama.pl/) i lokalnie parametr `?lekcja=N` uruchamia pojedynczą lekcję bez zapisywania postępów. Po odświeżeniu taka próba zaczyna się od nowa. **×** lub **Dalej** przywraca własną ścieżkę. Do sprawdzenia zapisu użyj adresu bez parametru. Można uruchomić pusty profil na innym porcie przez `npm run preview:education -- 4193`.
 
-Pakiet `ORTOLAMA_TARGET=test npm run build` zawiera program i zasoby offline. Kompilacja z `ORTOLAMA_EDUCATION=0` zachowuje dotychczasowy wariant testowy. Plik skrótów do lekcji jest kopiowany tylko przy lokalnym podglądzie. Na serwerze testowym nie ma API, kont, łączenia urządzeń ani pomiarów. Pakiety WWW dla produkcji i Capacitor dla iOS zachowują dotychczasowy interfejs. Oba korzystają z nowej długości rundy i wspólnego kodu postępów.
+Pakiet `ORTOLAMA_TARGET=test npm run build` zawiera program i zasoby offline. Kompilacja z `ORTOLAMA_EDUCATION=0` zachowuje dotychczasowy wariant testowy. Na serwerze testowym nie ma API, kont, łączenia urządzeń ani pomiarów. Pakiety WWW dla produkcji i Capacitor dla iOS zachowują dotychczasowy interfejs. Oba korzystają z nowej długości rundy i wspólnego kodu postępów.
 
 Po wysłaniu do `test` sprawdź oba przebiegi GitHub Actions. Publikacja wymaga `ORTOLAMA_TEST_DEPLOY=1` i skonfigurowanego środowiska `ovh-test`. Potwierdzeniem jest zgodność pola `source` w [deployment.json](https://test.ortolama.pl/deployment.json) z identyfikatorem wysłanego commitu oraz zgodność plików na serwerze. Pakiet z GitHuba można sprawdzić niezależnie od dostępności hostingu.
 
-## Lekcje i skróty lokalne
+## Lekcje i skróty w wersji testowej
 
 Numer w tabeli oznacza miejsce w programie. Dodatkowe powtórki, odkładanie historyjek i wcześniejsza gra w pilota mogą zmienić numer rundy na mapie.
 
 | Lekcja | Zagadnienie i cel | Zadanie |
 | --- | --- | --- |
-| [1](http://127.0.0.1:4192/?lekcja=1) | Pierwsze słowa z ó i u | Uzupełnianie |
-| [2](http://127.0.0.1:4192/?lekcja=2) | Stół – stoły, wóz – wozy | Wymiana ó na o |
-| [3](http://127.0.0.1:4192/?lekcja=3) | Ó wymienne | Łączenie w pary |
-| [4](http://127.0.0.1:4192/?lekcja=4) | Ó do zapamiętania | Uzupełnianie |
-| [5](http://127.0.0.1:4192/?lekcja=5) | Utrwalenie ó/u | Znajdź błąd |
-| [6](http://127.0.0.1:4192/?lekcja=6) | Pierwsze słowa z ch i h | Uzupełnianie |
-| [7](http://127.0.0.1:4192/?lekcja=7) | Mucha – muszka, ucho – uszy | Wymiana ch na sz |
-| [8](http://127.0.0.1:4192/?lekcja=8) | Sprawdzenie ch/h | Znajdź błąd |
-| [9](http://127.0.0.1:4192/?lekcja=9) | Pierwszy miks ó/u i ch/h | Uzupełnianie |
-| [10](http://127.0.0.1:4192/?lekcja=10) | Pierwsze słowa z rz i ż | Uzupełnianie |
-| [11](http://127.0.0.1:4192/?lekcja=11) | Morze – morski, orzeł – orła | Wymiana rz na r |
-| [12](http://127.0.0.1:4192/?lekcja=12) | Rz i ż do zapamiętania | Uzupełnianie |
-| [13](http://127.0.0.1:4192/?lekcja=13) | Miks trzech zagadnień | Uzupełnianie |
-| [14](http://127.0.0.1:4192/?lekcja=14) | Historyjka z Kropką | Czytanie z lukami |
-| [15](http://127.0.0.1:4192/?lekcja=15) | Końcówka -ówka | Uzupełnianie |
-| [16](http://127.0.0.1:4192/?lekcja=16) | Zasuwka, wsuwka i skuwka na tle reguły | Uzupełnianie |
-| [17](http://127.0.0.1:4192/?lekcja=17) | Znane słowa i indywidualne trudności | Powtórka |
-| [18](http://127.0.0.1:4192/?lekcja=18) | Kolejna historyjka | Wpisywanie całych słów |
-| [19](http://127.0.0.1:4192/?lekcja=19)–[23](http://127.0.0.1:4192/?lekcja=23) | Kolejno ń/ni, ć/ci, ś/si, ź/zi, dź/dzi | Uzupełnianie, jedno zagadnienie na rundę |
-| [24](http://127.0.0.1:4192/?lekcja=24)–[25](http://127.0.0.1:4192/?lekcja=25) | Kolejno ą/om/on i ę/em/en | Uzupełnianie z trzema odpowiedziami |
+| [1](https://test.ortolama.pl/?lekcja=1) | Pierwsze słowa z ó i u | Uzupełnianie |
+| [2](https://test.ortolama.pl/?lekcja=2) | Stół – stoły, wóz – wozy | Wymiana ó na o |
+| [3](https://test.ortolama.pl/?lekcja=3) | Ó wymienne | Łączenie w pary |
+| [4](https://test.ortolama.pl/?lekcja=4) | Ó do zapamiętania | Uzupełnianie |
+| [5](https://test.ortolama.pl/?lekcja=5) | Utrwalenie ó/u | Znajdź błąd |
+| [6](https://test.ortolama.pl/?lekcja=6) | Pierwsze słowa z ch i h | Uzupełnianie |
+| [7](https://test.ortolama.pl/?lekcja=7) | Mucha – muszka, ucho – uszy | Wymiana ch na sz |
+| [8](https://test.ortolama.pl/?lekcja=8) | Sprawdzenie ch/h | Znajdź błąd |
+| [9](https://test.ortolama.pl/?lekcja=9) | Pierwszy miks ó/u i ch/h | Uzupełnianie |
+| [10](https://test.ortolama.pl/?lekcja=10) | Pierwsze słowa z rz i ż | Uzupełnianie |
+| [11](https://test.ortolama.pl/?lekcja=11) | Morze – morski, orzeł – orła | Wymiana rz na r |
+| [12](https://test.ortolama.pl/?lekcja=12) | Rz i ż do zapamiętania | Uzupełnianie |
+| [13](https://test.ortolama.pl/?lekcja=13) | Miks trzech zagadnień | Uzupełnianie |
+| [14](https://test.ortolama.pl/?lekcja=14) | Historyjka z Kropką | Czytanie z lukami |
+| [15](https://test.ortolama.pl/?lekcja=15) | Końcówka -ówka | Uzupełnianie |
+| [16](https://test.ortolama.pl/?lekcja=16) | Zasuwka, wsuwka i skuwka na tle reguły | Uzupełnianie |
+| [17](https://test.ortolama.pl/?lekcja=17) | Znane słowa i indywidualne trudności | Powtórka |
+| [18](https://test.ortolama.pl/?lekcja=18) | Kolejna historyjka | Wpisywanie całych słów |
+| [19](https://test.ortolama.pl/?lekcja=19) | Ń czy ni? | Uzupełnianie |
+| [20](https://test.ortolama.pl/?lekcja=20) | Ć czy ci? | Uzupełnianie |
+| [21](https://test.ortolama.pl/?lekcja=21) | Ś czy si? | Uzupełnianie |
+| [22](https://test.ortolama.pl/?lekcja=22) | Ź czy zi? | Uzupełnianie |
+| [23](https://test.ortolama.pl/?lekcja=23) | Dź czy dzi? | Uzupełnianie |
+| [24](https://test.ortolama.pl/?lekcja=24) | Ą, om czy on? | Uzupełnianie |
+| [25](https://test.ortolama.pl/?lekcja=25) | Ę, em czy en? | Uzupełnianie |
 
 ## Postępy i adaptacja
 

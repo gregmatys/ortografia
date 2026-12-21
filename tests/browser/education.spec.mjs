@@ -136,65 +136,54 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
   expect(problems).toEqual([]);
 });
 
-test("Lokalne linki działają bez widoku wyboru lekcji i zachowują postępy", async ({ page }) => {
-  const output = mkdtempSync(join(tmpdir(), "ortolama-links-"));
-  const local = preview(output + sep);
-  try {
-    execFileSync(process.execPath, ["build.mjs"], { env: {
-      ...process.env, OUTPUT: output, ORTOLAMA_TARGET: "test", ORTOLAMA_EDUCATION: "1", ORTOLAMA_LOCAL_PREVIEW: "1",
-    } });
-    await new Promise(resolve => local.listen(0, "127.0.0.1", resolve));
-    const root = "http://127.0.0.1:" + local.address().port + "/";
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto(root + "?lekcja=16");
-    await expect(page.locator("#lesson-title")).toHaveText(lessons[15].title);
-    await page.keyboard.press("Escape");
-    await expect(page).toHaveURL(root);
+test("Linki wersji testowej działają bez widoku wyboru lekcji i zachowują postępy", async ({ page }) => {
+  const root = url + "/";
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(root + "?lekcja=16");
+  await expect(page.locator("#lesson-title")).toHaveText(lessons[15].title);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(root);
+  await expect(page.locator("#lesson-picker, #lesson-list")).toHaveCount(0);
+  await expect(page.locator("#start-auto")).toBeVisible();
+  expect(await read(page)).toBeNull();
+  await page.locator("#sound-effects").press("Space");
+  await click(page, "#start-auto");
+  await answer(page);
+  await next(page);
+  const original = await read(page);
+  for (const [i, lesson] of lessons.entries()) {
+    await page.goto(root + "?lekcja=" + (i + 1));
     await expect(page.locator("#lesson-picker, #lesson-list")).toHaveCount(0);
-    await expect(page.locator("#start-auto")).toBeVisible();
-    expect(await read(page)).toBeNull();
-    await page.locator("#sound-effects").press("Space");
-    await click(page, "#start-auto");
-    await answer(page);
-    await next(page);
-    const original = await read(page);
-    for (const [i, lesson] of lessons.entries()) {
-      await page.goto(root + "?lekcja=" + (i + 1));
-      await expect(page.locator("#lesson-picker, #lesson-list")).toHaveCount(0);
-      if (lesson.intro) {
-        await expect(page.locator("#lesson-title")).toHaveText(lesson.title);
-        await page.locator("#lesson-intro .key").press("Enter");
-      }
-      await expect(page.locator("#quiz-progress")).toHaveAttribute("max", ["reading", "writing"].includes(lesson.mechanic) ? /^[4-8]$/ : "10");
-      await expect(page.locator("#quiz-progress")).toHaveJSProperty("value", 0);
-      if (lesson.mechanic !== "gap") {
-        await expect(page.locator("#lesson-task")).toBeVisible();
-        continue;
-      }
-      const before = await page.locator("#word-before").textContent();
-      const after = await page.locator("#word-after").textContent();
-      expect(lesson.pool.some(id => {
-        const q = targets.get(id).question;
-        return q.before === before && q.after === after;
-      })).toBe(true);
+    if (lesson.intro) {
+      await expect(page.locator("#lesson-title")).toHaveText(lesson.title);
+      await page.locator("#lesson-intro .key").press("Enter");
     }
-    await page.goto(root + "?lekcja=17");
-    for (let n = 0; n < 10; n++) {
-      await page.locator("#answer-grid button").first().evaluate(b => b.click());
-      await next(page);
+    await expect(page.locator("#quiz-progress")).toHaveAttribute("max", ["reading", "writing"].includes(lesson.mechanic) ? /^[4-8]$/ : "10");
+    await expect(page.locator("#quiz-progress")).toHaveJSProperty("value", 0);
+    if (lesson.mechanic !== "gap") {
+      await expect(page.locator("#lesson-task")).toBeVisible();
+      continue;
     }
-    await expect(page.locator("#result-title")).toContainText("17");
-    await expect(page.locator("#result-save-status")).toContainText("bez zapisu");
-    await click(page, "#result-home");
-    await expect(page).toHaveURL(root);
-    await expect(page.locator("#start-auto")).toHaveText("Wznów");
-    await expect(page.locator("#coin-count")).toHaveText("1");
-    await click(page, "#start-auto");
-    expect(await read(page)).toEqual(original);
-  } finally {
-    local.close();
-    rmSync(output, { recursive: true, force: true });
+    const before = await page.locator("#word-before").textContent();
+    const after = await page.locator("#word-after").textContent();
+    expect(lesson.pool.some(id => {
+      const q = targets.get(id).question;
+      return q.before === before && q.after === after;
+    })).toBe(true);
   }
+  await page.goto(root + "?lekcja=17");
+  for (let n = 0; n < 10; n++) {
+    await page.locator("#answer-grid button").first().evaluate(b => b.click());
+    await next(page);
+  }
+  await expect(page.locator("#result-title")).toContainText("17");
+  await expect(page.locator("#result-save-status")).toContainText("bez zapisu");
+  await click(page, "#result-home");
+  await expect(page).toHaveURL(root);
+  await expect(page.locator("#start-auto")).toHaveText("Wznów");
+  await expect(page.locator("#coin-count")).toHaveText("1");
+  await click(page, "#start-auto");
+  expect(await read(page)).toEqual(original);
 });
 
 test("Zapis zwykłego miksu i lekcji na tym samym urządzeniu, powrót po odświeżeniu", async ({ page }) => {

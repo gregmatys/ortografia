@@ -4,6 +4,19 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { lessons } from '../src/public/quiz/education/catalog.js';
+import { previewFromUrl } from '../src/public/quiz/education/lesson-preview.js';
+
+test('Skróty na test.ortolama.pl otwierają właściwe lekcje i pomijają błędne numery', () => {
+  const preview = n => previewFromUrl(new URL('https://test.ortolama.pl/?lekcja=' + n));
+  for (const [i, lesson] of lessons.entries()) {
+    assert.equal(preview(i + 1).current().id, lesson.id);
+  }
+  for (const n of ['', '0', '-1', '1.5', '1e1', 'abc', lessons.length + 1]) {
+    assert.equal(preview(n), undefined);
+  }
+  assert.equal(previewFromUrl(new URL('https://ortolama.pl/?lekcja=2')), undefined);
+});
 
 test('test.ortolama.pl ma własną wersję online i offline bez pomiarów i kont', t => {
   const dir = mkdtempSync(join(tmpdir(), 'ortolama-test-'));
@@ -19,7 +32,7 @@ test('test.ortolama.pl ma własną wersję online i offline bez pomiarów i kont
   assert.match(read('quiz/manifest.webmanifest'), /OrtoLama TEST/);
   assert.match(read('quiz/app.js'), /renderQuestion\(/);
   assert.ok(existsSync(join(dir,'quiz/education/catalog.js')));
-  assert.equal(existsSync(join(dir,'quiz/education/lesson-preview.js')), false);
+  assert.ok(existsSync(join(dir,'quiz/education/lesson-preview.js')));
   for (const name of ['api','admin','family','rodzic.html','quiz/pomiar.js']) {
     assert.equal(existsSync(join(dir,name)),false,name);
   }

@@ -8,7 +8,6 @@ const root = dirname(fileURLToPath(import.meta.url));
 const mobile = process.env.ORTOLAMA_TARGET === 'ios';
 const testSite = process.env.ORTOLAMA_TARGET === 'test';
 const education = testSite && process.env.ORTOLAMA_EDUCATION !== '0';
-const localPreview = education && process.env.ORTOLAMA_LOCAL_PREVIEW === '1';
 const production = !mobile && !testSite;
 const dir = mobile ? root+'/src' : resolve(process.env.QUIZ_ROOT || (existsSync(root+'/src/app/quiz.html') ? root+'/src' : root + '/../.sites-checkout'));
 const output = resolve(process.env.OUTPUT || root + (mobile ? '/dist-ios' : testSite ? '/dist-test' : '/dist'));
@@ -38,10 +37,8 @@ function replaceOne(content, from, to) {
 const read = file => readFileSync(file, 'utf8');
 let app = read(bank+'/app.js');
 if (education) {
-  const preview = localPreview ? ', previewFromUrl' : '';
   app = 'import { createEducation } from "./education/view.js";\n' +
-    (localPreview ? 'import { previewFromUrl } from "./education/lesson-preview.js";\n' : '') +
-    replaceOne(app, 'const education = null;', 'const education = createEducation(elements, openLesson'+preview+');');
+    replaceOne(app, 'const education = null;', 'const education = createEducation(elements, openLesson);');
 }
 const legacyRecording = app.includes('async function recordResult(round) {');
 const inject = (at, code) => { app = replaceOne(app, at, at + '\n' + code); };
@@ -93,9 +90,6 @@ if (production && existsSync(output+'/index.html') && !existsSync(output+'/api/k
 cpSync(bank,output+'/quiz',{recursive:true,filter:f=> (education || f !== bank+'/education') &&
   !(mobile && f.endsWith('/offline-worker.js')) && !['app.js','recording.js'].includes(f.split('/').pop())});
 cpSync(bank+'/fonts',output+'/quiz/typefaces',{recursive:true});
-if (localPreview) {
-  cpSync(root+'/scripts/lesson-preview.js',output+'/quiz/education/lesson-preview.js');
-}
 if (production) {
   for (const file of ['admin','api','family','rodzic.html','prywatnosc.html','.htaccess']) cpSync(root+'/'+file,output+'/'+file,{recursive:true});
   cpSync(fileURLToPath(import.meta.resolve('qrcode-generator')), output+'/family/qrcode-generator.js');

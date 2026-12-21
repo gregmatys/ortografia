@@ -2,6 +2,7 @@ import { lessons, targets, words } from "./catalog.js";
 import { renderStory } from "./story-view.js";
 import { proofWords } from "./boards.js";
 import { createCourse } from "./progress.js";
+import { previewFromUrl } from "./lesson-preview.js";
 import { appStorage } from "../storage.js";
 import { roundId } from "../platform.js";
 import { renderPath } from "../learning-path.js";
@@ -111,7 +112,7 @@ function restore(round, title) {
   };
 }
 
-export function createEducation(elements, openLesson, previewFromUrl) {
+export function createEducation(elements, openLesson) {
   const task = part("section", "");
   task.id = "lesson-task";
   task.hidden = true;
@@ -292,7 +293,7 @@ export function createEducation(elements, openLesson, previewFromUrl) {
     hint: id => session.hint(id),
     finish: id => session.finish(id),
     boot() {
-      session = previewFromUrl?.() ?? course;
+      session = previewFromUrl(new URL(location.href)) ?? course;
       if (session !== course || (data.active && !data.active.paused)) begin();
     },
     number: () => session.data.rounds.filter(r => !r.extra).length,

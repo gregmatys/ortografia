@@ -1,4 +1,3 @@
-// Kopiowany tylko przez lokalny podgląd do /quiz/education/.
 import { lessons } from "./catalog.js";
 import { createCourse } from "./progress.js";
 import { roundId } from "../platform.js";
@@ -18,8 +17,9 @@ function previewCourse(index) {
   return session;
 }
 
-export function previewFromUrl() {
-  if (!["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) return;
-  const index = Number(new URL(location.href).searchParams.get("lekcja")) - 1;
-  if (lessons[index]) return previewCourse(index);
+export function previewFromUrl(url) {
+  if (!["test.ortolama.pl", "127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) return;
+  const number = url.searchParams.get("lekcja");
+  if (!/^[1-9][0-9]*$/.test(number) || Number(number) > lessons.length) return;
+  return previewCourse(Number(number) - 1);
 }
