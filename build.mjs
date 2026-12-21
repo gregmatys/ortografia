@@ -106,6 +106,11 @@ const storage = read(bank+'/recording.js');
 writeFileSync(output+'/quiz/recording.js', legacyRecording ? storage.slice(0,storage.indexOf('function recordingCode()'))
   .replace(/^const CODE_KEY = .*$/m,'') + storage.slice(storage.indexOf('export function getPlayerName()'),storage.indexOf('export async function saveRound')) : storage);
 writeFileSync(output+'/quiz/manifest.webmanifest',read(bank+'/manifest.webmanifest').replaceAll('mistrz ortografii','OrtoLama'));
+if (education) {
+  const { lessons } = await import(pathToFileURL(bank+'/education/catalog.js'));
+  const { renderLessonIndex } = await import('./scripts/lesson-index.mjs');
+  writeFileSync(output+'/lekcje.html', renderLessonIndex(read(root+'/deploy/test/lekcje.html'), lessons));
+}
 if (testSite) {
   // Na test.ortolama.pl działa tylko statyczna gra. Brak kont, API i modułu pomiaru.
   for (const file of ['.htaccess','prywatnosc.html']) cpSync(root+'/deploy/test/'+file,output+'/'+file);
@@ -151,6 +156,7 @@ if (!mobile && existsSync(bank+'/offline-worker.js')) {
       /\.(?:js|webp|svg|mp3|css|woff2|ttf|webmanifest)$/.test(path) && !path.endsWith('/offline-worker.js'));
   const files = ['/', '/prywatnosc.html', ...(testSite ? [] : ['/admin/panel.css']),
     ...(production && !legacyRecording ? ['/family/progress-sync.js', '/family/device-client.js'] : []), ...assets];
+  if (education) files.push('/lekcje.html');
   if (childPairing) files.push('/polacz.html', '/family/child-pairing.css', '/family/child-pairing.js', '/family/pairing-actions.js');
   const version = createHash('sha256').update(worker);
   for (const path of files) version.update(path).update(readFileSync(output+(path === '/' ? '/index.html' : path)));

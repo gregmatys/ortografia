@@ -45,7 +45,8 @@ async function fromPackage(request, path) {
 self.addEventListener("fetch", event => {
   const { request } = event;
   const url = new URL(request.url);
-  const path = url.pathname === "/index.html" ? "/" : url.pathname;
+  const path = url.pathname === "/index.html" ? "/" :
+    /^\/lekcje\/?$/.test(url.pathname) && allowed.has("/lekcje.html") ? "/lekcje.html" : url.pathname;
   if (request.method === "GET" && url.origin === self.location.origin && allowed.has(path)) {
     event.respondWith(fromPackage(request, path));
   }

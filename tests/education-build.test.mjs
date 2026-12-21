@@ -14,13 +14,15 @@ test("Program jest dostępny wyłącznie w wariancie testowym", t => {
       ...process.env, OUTPUT: dir, ORTOLAMA_TARGET: target, ORTOLAMA_EDUCATION: "1",
     } });
     const read = name => readFileSync(join(dir, name), "utf8");
+    assert.equal(existsSync(join(dir, "lekcje.html")), target === "test");
     assert.equal(existsSync(join(dir, "quiz/education")), target === "test");
     assert.equal(read("quiz/app.js").includes("createEducation"), target === "test");
     assert.equal(existsSync(join(dir, "quiz/education/lesson-preview.js")), target === "test");
     assert.equal(read("quiz/app.js").includes("statystyki.runda"), target === "www");
     if (target === "test") {
       const offline = JSON.parse(read("ortolama-sw.js").match(/self\.gameFiles = (\[.*\]);/)[1]);
-      for (const f of ["view.js", "view.css", "lesson-preview.js", "catalog.js", "planner.js", "progress.js", "skills.js", "boards.js", "stories.js", "story-view.js"]) {
+      assert.ok(offline.includes("/lekcje.html"));
+      for (const f of ["lesson-index.css", "view.js", "view.css", "lesson-preview.js", "catalog.js", "planner.js", "progress.js", "skills.js", "boards.js", "stories.js", "story-view.js"]) {
         assert.ok(offline.includes("/quiz/education/" + f));
       }
       assert.doesNotMatch(offline.join(" "), /pomiar|\/family\/|\/api\/|\/admin\//);

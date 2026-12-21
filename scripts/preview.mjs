@@ -9,7 +9,7 @@ const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/htm
   ".jpg": "image/jpeg", ".ico": "image/x-icon", ".png": "image/png",
   ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".ttf": "font/ttf",
   ".webmanifest": "application/manifest+json" };
-const publicPaths = new Set(["/index.html", "/polacz.html", "/prywatnosc.html", "/admin/panel.css", "/ortolama-sw.js",
+const publicPaths = new Set(["/index.html", "/lekcje.html", "/polacz.html", "/prywatnosc.html", "/admin/panel.css", "/ortolama-sw.js",
   "/family/progress-sync.js", "/family/device-client.js", "/family/child-pairing.js", "/family/child-pairing.css", "/family/pairing-actions.js",
   "/og-image.jpg", "/favicon.ico", "/apple-touch-icon.png"]);
 
@@ -34,7 +34,8 @@ export function preview(root = productionRoot) {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
       if (req.method === "POST") { res.writeHead(204).end(); return; }
-      const path = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
+      const path = url.pathname === "/" ? "/index.html" :
+        /^\/lekcje\/?$/.test(url.pathname) ? "/lekcje.html" : decodeURIComponent(url.pathname);
       const file = resolve(root, "." + path);
       if ((!file.startsWith(root+"quiz/") && !publicPaths.has(path)) ||
         !types[extname(file)]) throw Error();

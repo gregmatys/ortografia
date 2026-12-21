@@ -136,6 +136,38 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
   expect(problems).toEqual([]);
 });
 
+test("Lista lekcji na telefonie · powrót z wprowadzenia, rundy i wyniku", async ({ page }) => {
+  const list = url + "/lekcje";
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(list);
+  const links = page.locator("li a");
+  await expect(links).toHaveCount(lessons.length);
+  expect(await links.evaluateAll(rows => rows.every(a => a.offsetHeight >= 44))).toBe(true);
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator("#lekcja-25").click();
+  await expect(page.locator("#quiz-screen")).toBeVisible();
+  await page.locator("#quiz-back").click();
+  await expect(page).toHaveURL(list);
+  await expect(page.locator("#lekcja-25")).toBeInViewport();
+
+  await page.locator("#lekcja-16").click();
+  await expect(page.locator("#lesson-title")).toHaveText(lessons[15].title);
+  await page.locator("#lesson-intro .soft-button").click();
+  await expect(page).toHaveURL(list);
+  await page.locator("#lekcja-17").click();
+  for (let n = 0; n < 10; n++) {
+    await page.locator("#answer-grid button").first().evaluate(b => b.click());
+    await next(page);
+  }
+  await expect(page.locator("#result-home")).toHaveText("Do listy lekcji");
+  await page.locator("#result-home").click();
+  await expect(page).toHaveURL(list);
+  await expect(page.locator("#lekcja-17")).toBeInViewport();
+  expect(await read(page)).toBeNull();
+  await page.locator(".game").click();
+  await expect(page.locator("#start-auto")).toBeVisible();
+});
+
 test("Linki wersji testowej działają bez widoku wyboru lekcji i zachowują postępy", async ({ page }) => {
   const root = url + "/";
   await page.setViewportSize({ width: 375, height: 812 });

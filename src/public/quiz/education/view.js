@@ -119,6 +119,7 @@ export function createEducation(elements, openLesson) {
   elements.spellingQuestion.before(task);
   const course = createCourse(appStorage, roundId);
   let session = course;
+  let fromList = false;
   const { data } = course;
   const grade = part("div", "", "grade-question");
   const label = part("label", "Do której klasy chodzisz?");
@@ -173,6 +174,15 @@ export function createEducation(elements, openLesson) {
     if (session !== course) {
       session = course;
       const url = new URL(location.href);
+      if (fromList) {
+        const previous = document.referrer && new URL(document.referrer);
+        if (history.length > 1 && previous.origin === location.origin && /^\/lekcje(?:\.html|\/)?$/.test(previous.pathname)) {
+          history.back();
+        } else {
+          location.replace("/lekcje#lekcja-" + url.searchParams.get("lekcja"));
+        }
+        return;
+      }
       url.searchParams.delete("lekcja");
       history.replaceState(history.state, "", url);
     }
@@ -209,6 +219,7 @@ export function createEducation(elements, openLesson) {
     function start() {
       session.resume();
       openLesson({ ...restore(round, round.title ?? lesson.title), preview: session !== course });
+      if (fromList) elements.quizBack.setAttribute("aria-label", "Zamknij rundę i wróć do listy lekcji");
     }
     if (round.intro) intro(lesson, start, () => { session.pause(); home(false); }, elements.wordAudio);
     else start();
@@ -294,6 +305,8 @@ export function createEducation(elements, openLesson) {
     finish: id => session.finish(id),
     boot() {
       session = previewFromUrl(new URL(location.href)) ?? course;
+      fromList = session !== course && location.hash === "#lista";
+      if (fromList) elements.resultHome.textContent = "Do listy lekcji";
       if (session !== course || (data.active && !data.active.paused)) begin();
     },
     number: () => session.data.rounds.filter(r => !r.extra).length,

@@ -20,6 +20,8 @@ def test_package():
     allowed = {'.htaccess', 'index.html', 'prywatnosc.html', 'build-info.json', 'deployment.json',
                'og-image.jpg', 'favicon.ico', 'apple-touch-icon.png', 'ortolama-sw.js', 'quiz'}
     assets = {'.js', '.css', '.mp3', '.webp', '.svg', '.ttf', '.woff2', '.webmanifest', '.txt', '.png', '.jpg'}
+    if (build / 'quiz/education/catalog.js').is_file():
+        allowed.add('lekcje.html')
     files = sorted(build.rglob('*'))
     if build.is_symlink() or any(path.is_symlink() for path in files):
         raise SystemExit('Niedozwolone dowiązania w wersji testowej.')

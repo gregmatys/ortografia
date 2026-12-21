@@ -10,6 +10,8 @@ Po wysłaniu do `test` sprawdź oba przebiegi GitHub Actions. Publikacja wymag
 
 ## Lekcje i skróty w wersji testowej
 
+[Lista wszystkich lekcji na telefonie](https://test.ortolama.pl/lekcje) otwiera podgląd bez zapisu. Przyciski **×** i **Do listy lekcji** pozwalają wrócić do spisu. Bezpośrednie linki z tabeli nadal prowadzą po zamknięciu do gry.
+
 Numer w tabeli oznacza miejsce w programie. Dodatkowe powtórki, odkładanie historyjek i wcześniejsza gra w pilota mogą zmienić numer rundy na mapie.
 
 | Lekcja | Zagadnienie i cel | Zadanie |
