@@ -219,6 +219,12 @@ export function createEducation(elements, openLesson) {
       const reading = renderStory(task, r, slot, choose, part, session.draft, elements.wordAudio, () => {
         if (session.defer()) elements.quizBack.click();
       });
+      if (reading.field) {
+        // Sam podgląd lekcji nie zakłada profilu ani nie zapisuje postępów.
+        const profile = session !== course && data.grade === undefined && !data.active && !data.rounds.length
+          ? "preview" : data.profile;
+        el.typingHelp.attach(reading.field, { after: reading.field.parentElement, profile });
+      }
       reveal = reading.reveal;
       return reading;
     }

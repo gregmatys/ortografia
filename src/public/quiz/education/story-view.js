@@ -115,13 +115,10 @@ export function renderStory(task, r, slot, choose, part, saveDraft, audio, defer
   }
   task.append(heading, paper, group, later);
   listen(story, paper, part, audio);
-  if (writing) {
-    const note = part("p", "Przytrzymaj literę o lub a, żeby wybrać ó lub ą.", "typing-help");
-    group.after(note,buttons[0]);
-  }
+  if (writing) group.after(buttons[0]);
   heading.setAttribute("aria-label", heading.textContent + ". " + current.parentNode.textContent.replace(writing ? "____" : "…", " luka "));
   heading.focus({ preventScroll: true });
-  return { buttons, reveal() {
+  return { buttons, field: group.querySelector("input"), reveal() {
     window.speechSynthesis?.cancel();
     audio.pause();
     if (writing) {

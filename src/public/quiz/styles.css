@@ -15,6 +15,12 @@
   font-display: swap;
 }
 
+/* Pasek Safari i Chrome nie powinien przesuwać elementów podczas przewijania. */
+:root { --screen-unit: 1vh; }
+@supports (height: 1svh) {
+  :root { --screen-unit: 1svh; }
+}
+
 :root {
   color-scheme: light dark;
   --display-font: "Fredoka", "Varela Round", system-ui, sans-serif;
@@ -63,7 +69,7 @@ body {
   display: flex;
   min-width: 320px;
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   flex-direction: column;
   margin: 0;
   background: var(--cover);
@@ -688,7 +694,7 @@ button { font: inherit; font-weight: 700; }
 
 .pair-exercise {
   width: min(100%, 560px);
-  margin: clamp(22px, 4vh, 37px) auto 0;
+  margin: clamp(22px, calc(4 * var(--screen-unit)), 37px) auto 0;
   padding: clamp(15px, 4vw, 25px);
   border: 1px solid var(--paper-edge);
   border-radius: 17px;
@@ -1378,7 +1384,7 @@ button { font: inherit; font-weight: 700; }
 @media (max-width: 610px) {
   .page-shell {
     min-height: 100vh;
-    min-height: 100dvh;
+    min-height: 100svh;
   }
 
   .book-footer { justify-content: center; padding-top: 8px; text-align: center; }
@@ -1426,17 +1432,17 @@ button { font: inherit; font-weight: 700; }
   .book-footer { padding-inline: clamp(32px, 4vw, 64px); }
   .book-main {
     width: min(100%, 1440px);
-    padding: clamp(20px, 4vh, 42px) clamp(36px, 5vw, 72px) 25px;
+    padding: clamp(20px, calc(4 * var(--screen-unit)), 42px) clamp(36px, 5vw, 72px) 25px;
   }
 
   #topics-screen { width: min(100%, 1152px); }
   .topic-tiles {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(22px, 3.2vh, 30px) 22px;
+    gap: clamp(22px, calc(3.2 * var(--screen-unit)), 30px) 22px;
     margin-top: 30px;
   }
   .topic-choice {
-    --topic-height: clamp(89px, 12vh, 110px);
+    --topic-height: clamp(89px, calc(12 * var(--screen-unit)), 110px);
     --face-top: 29px;
     --label-start: 12px;
   }
@@ -1467,12 +1473,12 @@ button { font: inherit; font-weight: 700; }
   .question-context { grid-area: hint; margin: 0; font-size: 1rem; }
   .question-illustration {
     grid-area: picture;
-    width: min(100%, clamp(170px, 31vh, 274px));
+    width: min(100%, clamp(170px, calc(31 * var(--screen-unit)), 274px));
     margin: 0 auto;
   }
   .writing-lines {
     grid-area: word;
-    min-height: clamp(156px, 23vh, 218px);
+    min-height: clamp(156px, calc(23 * var(--screen-unit)), 218px);
   }
   .choice-row { width: min(100%, 660px); }
 
@@ -1486,7 +1492,7 @@ button { font: inherit; font-weight: 700; }
 @media (min-width: 1024px) and (max-height: 820px) {
   .book-main { padding-block: 16px 14px; }
   .leaf { margin-top: 16px; padding-block: 10px 20px; }
-  .question-illustration { width: min(100%, clamp(150px, 27vh, 214px)); }
+  .question-illustration { width: min(100%, clamp(150px, calc(27 * var(--screen-unit)), 214px)); }
   .choice-row { margin-top: 20px; }
   .key.answer { min-height: 78px; }
   .reaction { min-height: 58px; margin-top: 13px; }

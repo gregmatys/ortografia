@@ -12,7 +12,7 @@
   --face: var(--lemon);
   --edge: var(--lemon-edge);
   width: 100%;
-  min-height: clamp(60px, 9vh, 78px);
+  min-height: clamp(60px, calc(9 * var(--screen-unit)), 78px);
   border-radius: 22px;
   font: 700 clamp(1.38rem, 5vw, 1.85rem)/1.12 var(--display-font);
   letter-spacing: .02em;
@@ -59,11 +59,11 @@
   border: 1px solid var(--paper-edge);
   display: block;
   width: min(100%, 590px);
-  margin: clamp(14px, 2.8vh, 30px) auto clamp(23px, 4vh, 40px);
+  margin: clamp(14px, calc(2.8 * var(--screen-unit)), 30px) auto clamp(23px, calc(4 * var(--screen-unit)), 40px);
   padding: 14px 5% 10px 6%;
   font: 550 1rem/1.2 var(--display-font);
   text-align: center;
-  --track: clamp(110px, 18vh, 158px);
+  --track: clamp(110px, calc(18 * var(--screen-unit)), 158px);
   --size: clamp(34px, 9.5vw, 52px);
 }
 #home-path { transform: rotate(-1deg); padding-inline: 5%; }
@@ -166,7 +166,7 @@ button.path-point[aria-expanded="true"] .path-stamp { outline: 3px solid var(--i
 
 /* Podsumowanie zakończonej rundy */
 #result-screen {
-  --result-gap: clamp(17px, 2.8vh, 30px);
+  --result-gap: clamp(17px, calc(2.8 * var(--screen-unit)), 30px);
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
@@ -184,7 +184,7 @@ button.path-point[aria-expanded="true"] .path-stamp { outline: 3px solid var(--i
   margin-block: auto;
 }
 .result-hero {
-  --kropka-size: clamp(130px, min(29vh, 59vw), 305px);
+  --kropka-size: clamp(130px, min(calc(29 * var(--screen-unit)), 59vw), 305px);
   position: relative;
   display: grid;
   place-items: center;
@@ -244,7 +244,7 @@ button.path-point[aria-expanded="true"] .path-stamp { outline: 3px solid var(--i
   color: var(--ink);
   box-shadow: 0 5px var(--edge);
   border-radius: 17px;
-  min-height: clamp(78px, 10.5vh, 104px);
+  min-height: clamp(78px, calc(10.5 * var(--screen-unit)), 104px);
   font: 550 clamp(.9rem, 3.9vw, 1.15rem)/1.1 var(--display-font);
 }
 .round-stat.best-series { --stat: var(--blue); --edge: var(--blue-edge); }
@@ -296,14 +296,14 @@ button.path-point[aria-expanded="true"] .path-stamp { outline: 3px solid var(--i
 
 @media (max-height: 740px) {
   #result-screen { --result-gap: 16px; padding-block: 0 18px; }
-  .result-hero { --kropka-size: 24vh; }
+  .result-hero { --kropka-size: calc(24 * var(--screen-unit)); }
   #result-message { font-size: 1.32rem; margin-top: 4px; }
   .round-stat { min-height: 68px; row-gap: 4px; }
   #result-corrections { padding: 10px 13px; font-size: .92rem; }
 }
 @media (max-height: 600px) {
   #result-screen { --result-gap: 12px; }
-  .result-hero { --kropka-size: 19vh; width: 61%; }
+  .result-hero { --kropka-size: calc(19 * var(--screen-unit)); width: 61%; }
   .result-stars { width: auto; height: 100%; }
   #result-title { font-size: .85rem; }
   #result-message { font-size: 1.18rem; }
@@ -320,7 +320,7 @@ button.path-point[aria-expanded="true"] .path-stamp { outline: 3px solid var(--i
     justify-items: center;
     gap: 10px 18px;
   }
-  .result-hero { grid-row: 1 / 3; --kropka-size: min(35vh, 19vw); width: 100%; }
+  .result-hero { grid-row: 1 / 3; --kropka-size: min(calc(35 * var(--screen-unit)), 19vw); width: 100%; }
   #result-corrections { grid-column: 1 / -1; padding-block: 8px; }
   #result-home { width: min(100%, 420px); }
 }

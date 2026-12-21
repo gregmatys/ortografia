@@ -30,7 +30,7 @@
 }
 
 .kropka-welcome {
-  --kropka-size: clamp(88px, 16vh, 144px);
+  --kropka-size: clamp(88px, calc(16 * var(--screen-unit)), 144px);
   --bubble-lift: calc(.28 * var(--kropka-size));
 }
 .kropka[data-pose="think"]::before { background-position: 100% 0; }
@@ -161,6 +161,6 @@
 .kropka[data-pose="cup"]::before { background-position: 100% 100%; }
 
 @media (max-width: 610px), (max-height: 700px) {
-  .kropka-welcome { --kropka-size: clamp(66px, 11vh, 86px); }
+  .kropka-welcome { --kropka-size: clamp(66px, calc(11 * var(--screen-unit)), 86px); }
   .kropka-tip { --kropka-size: 50px; }
 }

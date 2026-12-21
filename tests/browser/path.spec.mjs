@@ -22,6 +22,14 @@ test("iOS offline · tworzenie gracza, zapamiętanie wyboru i osobne przerwane 
     await expect(page.locator("#my-progress-button")).toBeHidden();
     await expect(page.locator("#cancel-profile")).toBeHidden();
     await expect(page.locator("#profile-list button")).toHaveCount(0);
+    await input.fill("Łukasz");
+    await input.evaluate(el => el.setSelectionRange(1, 3));
+    await page.locator("#new-profile .typing-trigger").tap();
+    await expect(page.locator("#typing-help")).toHaveAttribute("data-mode", "touch");
+    await page.locator(".typing-close").tap();
+    await expect(input).toBeFocused();
+    expect(await input.evaluate(el => [el.value, el.selectionStart, el.selectionEnd])).toEqual(["Łukasz", 1, 3]);
+    await input.fill("");
     await input.press("Escape");
     await expect(page.locator("#start-screen")).toBeHidden();
     await input.fill("   ");

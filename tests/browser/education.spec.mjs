@@ -317,6 +317,36 @@ test("WebKit · nagrania, wyciszenie i wolne pobieranie", async ({ browser }) =
 
 test.describe("Telefon", () => {
   test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  test("Pomoc mieści się nad klawiaturą i reaguje na jej schowanie", async ({ page }) => {
+    await page.goto(url + "/?lekcja=18");
+    const field = page.locator(".write-word input");
+    await field.fill("Łą");
+    // WebKit w automatycznych testach nie wyświetla klawiatury systemowej.
+    await page.evaluate(() => {
+      Object.defineProperties(visualViewport, {
+        height: { value: 318, configurable: true },
+        offsetTop: { value: 105, configurable: true },
+      });
+    });
+    await page.locator(".typing-trigger:visible").tap();
+    const card = page.locator(".typing-card");
+    await expect(card).toBeVisible();
+    const bounds = await card.boundingBox();
+    expect(bounds.y).toBeGreaterThanOrEqual(105);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(423);
+    await page.evaluate(() => {
+      delete visualViewport.height;
+      delete visualViewport.offsetTop;
+      visualViewport.dispatchEvent(new Event("resize"));
+    });
+    await expect(page.locator(".typing-done")).toBeInViewport({ ratio: 1 });
+    await page.locator("[data-platform=windows]").tap();
+    await page.locator(".typing-done").tap();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("Łą");
+    await expect(page.locator(".typing-tools .typing-speech")).toContainText("prawy Alt");
+  });
+
   test("Historia offline na telefonie, nagrania i wznowienie wpisywania", async ({ page, context }) => {
     test.setTimeout(90000);
     await page.goto(url);
@@ -370,11 +400,24 @@ test.describe("Telefon", () => {
     await page.reload();
     await page.locator(".word-cue").tap();
     await expect.poll(() => page.locator("#word-audio").evaluate(a => a.readyState)).toBeGreaterThanOrEqual(2);
-    await page.locator(".write-word input").fill("Pró");
+    const field = page.locator(".write-word input");
+    await expect(page.locator(".typing-tools .typing-speech")).toBeVisible();
+    await field.fill("Pró");
+    await field.evaluate(input => input.setSelectionRange(1, 2));
+    const previous = await read(page);
+    await page.locator(".typing-trigger:visible").tap();
+    await expect(page.locator("#typing-help")).toBeVisible();
+    await expect(field).not.toBeFocused();
+    await page.keyboard.press("1");
+    await page.locator(".typing-done").tap();
+    await expect(field).toBeFocused();
+    expect(await field.evaluate(e => [e.value, e.selectionStart, e.selectionEnd])).toEqual(["Pró", 1, 2]);
+    expect(await read(page)).toEqual(previous);
     await page.reload();
+    await expect(page.locator(".typing-tools .typing-speech")).toHaveCount(0);
     await expect(page.locator(".write-word input")).toHaveValue("Pró");
     await answer(page);
-    expect((await read(page)).active.attempts[0].correct).toBe(true);
+    expect((await read(page)).active.attempts[0]).toMatchObject({ correct: true, hintUsed: false });
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
   });
 });
@@ -411,4 +454,65 @@ test("Powitanie, mapa i poprawka błędu na małym i dużym ekranie", async ({ p
   await page.locator(".word-tiles .answer").first().click();
   await expect(page.locator("#quiz-progress")).toHaveJSProperty("value",0);
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("Polskie litery · imię, wybór systemu i zamykanie bez utraty kursora", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 720 });
+  await page.goto(url);
+  const name = page.locator("[name=nickname]");
+  await name.fill("Róża");
+  await name.evaluate(el => el.setSelectionRange(2, 2));
+  const help = page.locator("#typing-help");
+  const button = page.locator(".typing-trigger:visible");
+  for (const mode of ["touch", "windows", "mac"]) {
+    await button.click();
+    await help.locator('[data-platform="' + mode + '"]').click();
+    const pairs = await help.locator("li").allTextContents();
+    if (mode === "touch") {
+      expect(pairs).toEqual(["a → ą", "c → ć", "e → ę", "l → ł", "n → ń", "o → ó", "s → ś", "z → ź, ż"]);
+      await page.keyboard.press("Escape");
+    } else {
+      const key = mode === "windows" ? "AltGr" : "Option";
+      expect(pairs).toEqual(["A → ą","C → ć","E → ę","L → ł","N → ń","O → ó","S → ś","X → ź","Z → ż"]
+        .map(row => key + " + " + row));
+      if (mode === "mac") await help.locator(".typing-close").click();
+      else await page.mouse.click(10, 10);
+    }
+    await expect(help).toBeHidden();
+    await expect(name).toBeFocused();
+    expect(await name.evaluate(el => [el.value,el.selectionStart,el.selectionEnd])).toEqual(["Róża",2,2]);
+  }
+  expect(await read(page)).toBeNull();
+  for (const n of [1, 3, 5, 14]) {
+    await page.goto(url + "/?lekcja=" + n);
+    await expect(page.locator("#quiz-screen")).toBeVisible();
+    await expect(button).toHaveCount(0);
+  }
+});
+
+test("Kropka podpowiada raz na profil, bez ruchu przy ograniczeniu animacji", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(url);
+  const load = async profile => {
+    await page.evaluate(async id => {
+      const { createCourse, storageKey } = await import("/quiz/education/progress.js");
+      localStorage.removeItem(storageKey);
+      createCourse(localStorage, () => id).setGrade(null);
+    }, profile);
+    await page.goto(url + "/?lekcja=18");
+    await expect(page.locator(".write-word input")).toBeVisible();
+  };
+  await load("first");
+  const speech = page.locator(".typing-tools .typing-speech");
+  await expect(speech).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".write-word input")).toBeVisible();
+  await expect(speech).toHaveCount(0);
+  await load("second");
+  await expect(speech).toBeVisible();
+  await page.locator(".typing-trigger:visible").click();
+  await page.locator('[data-platform=touch]').click();
+  expect(await page.locator(".typing-example").evaluate(el => el.getAnimations({subtree:true}).length)).toBe(0);
+  await expect(page.locator(".typing-output")).toHaveText("ó");
+  await expect(page.locator(".typing-output b")).toBeVisible();
 });

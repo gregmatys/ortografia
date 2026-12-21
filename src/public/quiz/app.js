@@ -17,6 +17,7 @@ import { attempt, playerHistory, playerKey, ruleKey, taskKey } from "./learning-
 import { adaptiveRound, nextStep } from "./adaptive-round.js";
 import { achievements } from "./achievements.js";
 import { pathSteps, renderPath, renderBadges } from "./learning-path.js";
+import { createTypingHelp } from "./typing-help.js";
 import { setupLocalProfiles } from "./local-profiles.js";
 
 const elements = {
@@ -138,6 +139,10 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const soundEffectsKey = "ortografia-efekty-dzwiekowe";
 const recentMessagesKey = "ortografia-komentarze";
 const kropkaVoice = createKropkaVoice(elements.summaryAudio);
+const typingHelp = createTypingHelp({ pause: pauseTimer, resume: resumeTimer });
+elements.typingHelp = typingHelp;
+typingHelp.attach(document.querySelector("#new-profile-name"));
+typingHelp.attach(elements.playerName);
 // Pakiet testowy podłącza ścieżkę podczas budowania.
 const education = null;
 
@@ -699,11 +704,7 @@ function renderQuestion(restoreHint = false) {
   state.answered = false;
   state.hintUsed = restoreHint;
   saveActiveRound();
-  if (state.mode === "timed") {
-    state.questionStartedAt = performance.now();
-    updateRoundTimer();
-    timerInterval = window.setInterval(updateRoundTimer, 200);
-  }
+  resumeTimer();
 
   finishCoinFlight();
   elements.kropkaTip.hidden = state.mode === "timed";
@@ -753,6 +754,22 @@ function renderQuestion(restoreHint = false) {
   if (moveFocus) elements.questionHeading.focus({ preventScroll: true });
 }
 
+function pauseTimer() {
+  if (timerInterval === null) return;
+  window.clearInterval(timerInterval);
+  timerInterval = null;
+  state.durationMs += Math.max(0, Math.round(performance.now() - state.questionStartedAt));
+  elements.roundTimer.textContent = formatRoundTime(state.durationMs);
+}
+
+function resumeTimer() {
+  if (state?.mode !== "timed" || state.answered || timerInterval !== null ||
+      typingHelp.open || suspended || elements.quizScreen.hidden) return;
+  state.questionStartedAt = performance.now();
+  updateRoundTimer();
+  timerInterval = window.setInterval(updateRoundTimer, 200);
+}
+
 function updateRoundTimer() {
   const elapsed = state.durationMs + performance.now() - state.questionStartedAt;
   elements.roundTimer.textContent = formatRoundTime(elapsed);
@@ -794,7 +811,7 @@ function revealPair(question) {
 }
 
 function chooseAnswer(chosenButton) {
-  if (!state || state.answered || suspended || elements.quizScreen.hidden) return;
+  if (!state || state.answered || suspended || typingHelp.open || elements.quizScreen.hidden) return;
   let graded;
   if (state.education) {
     if (!answerButtons.includes(chosenButton)) return;
@@ -805,12 +822,7 @@ function chooseAnswer(chosenButton) {
   }
   state.answered = true;
   elements.kropkaTip.hidden = true;
-  if (state.mode === "timed") {
-    state.durationMs += Math.max(0, Math.round(performance.now() - state.questionStartedAt));
-    window.clearInterval(timerInterval);
-    timerInterval = null;
-    elements.roundTimer.textContent = formatRoundTime(state.durationMs);
-  }
+  pauseTimer();
 
   const question = state.questions[state.currentIndex];
   const choice = chosenButton.dataset.answer;
@@ -1467,7 +1479,7 @@ window.addEventListener("storage", event => {
 });
 
 document.addEventListener("keydown", event => {
-  if (elements.quizScreen.hidden || !state || state.answered || suspended || event.repeat || event.metaKey || event.ctrlKey) return;
+  if (typingHelp.open || elements.quizScreen.hidden || !state || state.answered || suspended || event.repeat || event.metaKey || event.ctrlKey) return;
   if (state.education && state.mechanic !== "gap") {
     if (event.target instanceof HTMLInputElement) return;
     if (/^[1-4]$/.test(event.key)) {
@@ -1508,9 +1520,7 @@ function saveActiveRound(paused = false) {
 function suspendGame() {
   if (!platform.native || suspended) return;
   suspended = !elements.quizScreen.hidden;
-  if (suspended && !state.answered && state.mode === "timed") {
-    state.durationMs += Math.max(0, Math.round(performance.now() - state.questionStartedAt));
-  }
+  if (suspended) pauseTimer();
   cancelAdvance();
   stopQuizAudio();
   saveActiveRound();
@@ -1522,10 +1532,8 @@ function resumeGame() {
   if (!state || elements.quizScreen.hidden) return;
   if (state.answered) nextQuestion();
   else {
-    if (state.mode === "timed") {
-      state.questionStartedAt = performance.now();
-      timerInterval = window.setInterval(updateRoundTimer, 200);
-    }
+    resumeTimer();
+    if (typingHelp.open) return;
     if (state.questions[state.currentIndex].pair) speakCurrentPair();
     else speakCurrentWord();
   }

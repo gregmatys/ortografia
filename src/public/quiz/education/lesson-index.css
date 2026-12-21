@@ -82,7 +82,7 @@ li a {
   color: var(--ink);
   font: 550 1.125rem/1.2 var(--display-font);
   text-decoration: none;
-  scroll-margin-block: 22vh;
+  scroll-margin-block: calc(22 * var(--screen-unit));
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
