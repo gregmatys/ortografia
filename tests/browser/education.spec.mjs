@@ -101,8 +101,14 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
   await checkMenu("#start-screen");
   await page.locator('[data-action="chapter:3"]').click();
   await page.locator('[data-action="node:17"]').click();
-  await board("#start-screen");
-  await page.locator('[data-action="map"].primary').click();
+  const backToChapter = page.locator('[data-action="map"].primary');
+  for (const size of [vertical, horizontal]) {
+    await page.setViewportSize(size);
+    await board("#start-screen");
+    await expect(backToChapter).toBeInViewport({ratio:1});
+    expect(await backToChapter.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await backToChapter.click();
   await page.locator("#choose-topic").click();
   await checkMenu("#topics-screen");
   await page.locator('#topics-screen [data-action="topic:soft"]').click();
@@ -162,6 +168,16 @@ test("Koniec lekcji · gwiazdki migoczą niezależnie i respektują ograniczenie
   await page.emulateMedia({reducedMotion:"reduce"});
   await expect(stars.first()).toHaveCSS("animation-name", "none");
   await expect(page.locator(".result-stars")).toHaveCSS("animation-name", "none");
+  await click(page, "#result-home");
+  const hero = page.locator(".hero .run");
+  const flower = page.locator(".panorama .petal").first();
+  await expect(hero).toHaveCSS("animation-name","none");
+  await expect(flower).toHaveCSS("animation-name","none");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await expect(flower).toHaveCSS("animation-iteration-count","infinite");
+  await expect(hero).toHaveCSS("animation-name",/ol-hop/);
+  const shadow = await page.locator(".hero").evaluate(el => getComputedStyle(el,"::after").animationDuration);
+  expect(shadow).toBe(await hero.evaluate(el => getComputedStyle(el).animationDuration.split(",").at(-1).trim()));
 });
 
 test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiarów", async ({ page }) => {

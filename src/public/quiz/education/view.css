@@ -420,15 +420,30 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
   #app .path-screen .routepad {margin-top:6cqw;height:105cqw}
 }
 @media (prefers-reduced-motion:no-preference) {
-  #app .path-screen .hero .lama {animation:welcome-llama .45s cubic-bezier(.15,.83,.3,1.3)}
+  #app .path-screen .hero {
+    --welcome:welcome-llama .45s cubic-bezier(.15,.83,.3,1.3);
+    --jump-cycle:2.9s .45s ease-in-out infinite;
+  }
+  #app .path-screen .hero .lama {animation:var(--welcome)}
+  #app .path-screen .hero .run {animation:var(--welcome),ol-hop var(--jump-cycle)}
+  #app .path-screen .hero:has(.run)::after {animation:ol-hop-shadow var(--jump-cycle)}
   #app .path-screen .hero .say, #app .path-screen .entry .page, #app .path-screen .recap,
   #app .path-screen .routepad, #lesson-intro .example {animation:ol-appear .3s ease-out backwards}
   #app .path-screen .panorama .cloud {animation:breeze 19s ease-in-out infinite alternate}
   #app .path-screen .panorama .tiny {animation-direction:alternate-reverse;animation-duration:26s}
+  #app .path-screen .panorama .petal {
+    transform-origin:50% 140%;
+    animation:ol-sway 3.2s ease-in-out infinite alternate;
+  }
+  #app .path-screen .petal:nth-child(even) {animation-delay:-.9s}
+  #app .path-screen .petal:nth-child(3n) {animation-delay:-2.1s;animation-duration:3.6s}
   #app .path-screen .spark {animation:twinkle 3s ease-in-out infinite alternate}
   #app .path-screen .spark:nth-child(odd) {animation-delay:-2s}
   #app .path-screen .spark:nth-child(3n) {animation-duration:3.7s;animation-delay:-4s}
   @keyframes welcome-llama {from{translate:0 3cqw;rotate:-4deg}to{translate:none;rotate:none}}
+  @keyframes ol-hop {50%{transform:translateY(-4.5%) rotate(-1.5deg)}}
+  @keyframes ol-hop-shadow {50%{transform:scale(.88,.9);opacity:.68}}
+  @keyframes ol-sway {from{transform:rotate(-11deg)}to{transform:rotate(12deg)}}
   @keyframes breeze {from{translate:-2cqw 0}to{translate:3cqw 1cqw}}
   @keyframes twinkle {from{opacity:.55;scale:.74}to{opacity:1;scale:1}}
 }
