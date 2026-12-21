@@ -2,13 +2,15 @@ import { getTarget } from "./catalog.js";
 
 const O = "o-czy-u", H = "h-czy-ch", R = "z-dot-czy-rz";
 function story(id, lines) {
-  const sentences = lines.map(([text, topic]) => {
-    if (!topic) return { text };
+  const recording = name => new URL(`./story-audio/${id}/${name}.mp3`, import.meta.url).href;
+  const sentences = lines.map(([text, topic], index) => {
+    const audio = recording(`sentence-${index + 1}`);
+    if (!topic) return { text, audio };
     const [before, word, after] = text.split(/[\[\]]/);
     const targetId = getTarget(topic, word).id;
-    return { before, after, targetId, text: before + word + after };
+    return { before, after, targetId, text: before + word + after, audio };
   });
-  return { id, sentences };
+  return { id, sentences, audio: recording("full") };
 }
 
 export const stories = [

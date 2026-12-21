@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { lessons } from "../src/public/quiz/education/catalog.js";
+import { stories } from "../src/public/quiz/education/stories.js";
 
 test("Program jest dostępny wyłącznie w wariancie testowym", t => {
   const root = mkdtempSync(join(tmpdir(), "ortolama-flags-"));
@@ -28,6 +29,12 @@ test("Program jest dostępny wyłącznie w wariancie testowym", t => {
       }
       for (const lesson of lessons.filter(l => l.intro)) {
         assert.ok(offline.includes(`/quiz/education/intro-audio/${lesson.id}.mp3`));
+      }
+      for (const story of stories) {
+        assert.ok(offline.includes(`/quiz/education/story-audio/${story.id}/full.mp3`));
+        for (const [index] of story.sentences.entries()) {
+          assert.ok(offline.includes(`/quiz/education/story-audio/${story.id}/sentence-${index + 1}.mp3`));
+        }
       }
       assert.doesNotMatch(offline.join(" "), /pomiar|\/family\/|\/api\/|\/admin\//);
     }

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { idZadania } from "../pomiar.js";
 import { mixedTopic, topics } from "../src/public/quiz/quiz-topics.js";
 import { lessons, targets, words, rules, unlocked } from "../src/public/quiz/education/catalog.js";
+import { stories } from "../src/public/quiz/education/stories.js";
 
 test("Luki, ID, dwuznaki, skróty, kontekst i media pilota", () => {
   const keys = new Set(), referenced = new Set();
@@ -82,4 +83,15 @@ test("Zależności, kontrasty, ręcznie przypisane reguły i wszystkie trzy wyj
   assert.deepEqual(introduced, new Set(Object.keys(rules)));
   assert.equal(unlocked(lessons[15], done.filter(id => id !== "suffix")), false);
   assert.deepEqual(rules.owka.exceptions, ["zasuwka", "skuwka", "wsuwka"]);
+});
+
+test("Nagrania całych historyjek i każdego zdania odpowiadają katalogowi", () => {
+  for (const story of stories) {
+    const clips = [{ text: story.sentences.map(line => line.text).join(" "), audio: story.audio }, ...story.sentences];
+    for (const { text, audio } of clips) {
+      const clip = readFileSync(new URL(audio));
+      assert.ok(clip.includes(text.replaceAll("\u00a0", " ")), audio);
+      assert.ok(clip.includes("Paweł (ElevenLabs)"), audio);
+    }
+  }
 });

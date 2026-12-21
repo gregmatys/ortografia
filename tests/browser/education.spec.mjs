@@ -294,7 +294,7 @@ test("WebKit · nagrania, wyciszenie i wolne pobieranie", async ({ browser }) =
 
 test.describe("Telefon", () => {
   test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
-  test("Historia offline na telefonie, głos urządzenia i wznowienie wpisywania", async ({ page, context }) => {
+  test("Historia offline na telefonie, nagrania i wznowienie wpisywania", async ({ page, context }) => {
     test.setTimeout(90000);
     await page.goto(url);
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 35000 });
@@ -316,12 +316,17 @@ test.describe("Telefon", () => {
     });
     await page.reload();
     await expect(page.locator(".story-text mark")).toBeVisible();
-    const voice = await page.evaluate(() => window.speechSynthesis?.getVoices().some(v => v.localService && /^pl/i.test(v.lang)));
-    if (voice) {
-      await page.locator(".read-aloud button").first().tap();
-      await page.locator(".read-aloud button").last().tap();
-      await page.locator(".story-text span").first().press("Space");
-    }
+    const player = page.locator("#word-audio");
+    const storyId = (await read(page)).active.storyId;
+    await page.getByRole("button", { name: "Posłuchaj całości" }).tap();
+    await expect(player).toHaveAttribute("src", new RegExp(`/story-audio/${storyId}/full\\.mp3$`));
+    await expect.poll(() => player.evaluate(audio => audio.readyState)).toBeGreaterThanOrEqual(2);
+    const sentenceNumber = await page.locator(".story-text > span").evaluateAll(lines => lines.findIndex(line => line.querySelector("mark")) + 1);
+    await page.getByRole("button", { name: "Powtórz zdanie" }).tap();
+    await expect(player).toHaveAttribute("src", new RegExp(`/story-audio/${storyId}/sentence-${sentenceNumber}\\.mp3$`));
+    await page.locator(".story-text span").nth(1).press("Space");
+    await expect(player).toHaveAttribute("src", new RegExp(`/story-audio/${storyId}/sentence-2\\.mp3$`));
+    await expect.poll(() => player.evaluate(audio => audio.readyState)).toBeGreaterThanOrEqual(2);
     await answer(page, true);
     await next(page);
     await page.reload();

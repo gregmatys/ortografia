@@ -1,41 +1,25 @@
 import { stories } from "./stories.js";
 import { targets, words } from "./catalog.js";
 
-// Tylko głosy zainstalowane lokalnie. Brak głosu nie blokuje czytania.
-function listen(lines, paper, part, audio, wait = true) {
-  const synth = window.speechSynthesis;
-  if (!synth || !window.SpeechSynthesisUtterance) return;
-  const voice = synth.getVoices().find(v => v.localService && /^pl(-|_|$)/i.test(v.lang));
-  if (!voice) {
-    if (wait && synth.addEventListener) {
-      const ready = () => {
-        if (paper.isConnected) listen(lines, paper, part, audio, false);
-      };
-      synth.addEventListener("voiceschanged", ready, { once: true });
-      window.setTimeout(() => synth.removeEventListener("voiceschanged", ready), 10000);
-    }
-    return;
-  }
-  const speak = text => {
+function listen(story, paper, part, audio) {
+  const play = url => {
     audio.pause();
-    synth.cancel();
-    const speech = new SpeechSynthesisUtterance(text);
-    speech.voice = voice;
-    speech.lang = voice.lang;
-    speech.rate = .82;
-    synth.speak(speech);
+    window.speechSynthesis?.cancel();
+    if (audio.src !== url || audio.error) audio.src = url;
+    else audio.currentTime = 0;
+    void audio.play().catch(() => {});
   };
   const full = part("button", "Posłuchaj całości", "key key-blue");
-  full.onclick = () => speak(lines.map(line => line.text).join(" "));
+  full.onclick = () => play(story.audio);
   const selected = part("button", "Powtórz zdanie", "key key-blue");
   const sentences = [...paper.children];
   const index = sentences.findIndex(line => line.querySelector("mark"));
-  selected.onclick = () => speak(lines[index].text);
+  selected.onclick = () => play(story.sentences[index].audio);
   for (const [i, line] of sentences.entries()) {
     line.tabIndex = 0;
     line.setAttribute("role", "button");
     line.title = "Posłuchaj zdania";
-    line.onclick = () => speak(lines[i].text);
+    line.onclick = () => play(story.sentences[i].audio);
     line.onkeydown = e => {
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); line.click(); }
     };
@@ -53,7 +37,8 @@ export function renderStory(task, r, slot, choose, part, saveDraft, audio, defer
   later.id = "defer-story";
   later.onclick = defer;
   const paper = part("p", "", "path-paper story-text");
-  const { sentences } = stories.find(s => s.id === r.storyId);
+  const story = stories.find(s => s.id === r.storyId);
+  const { sentences } = story;
   let current;
   for (const line of sentences) {
     const index = r.slots.findIndex(s => s.targetId === line.targetId);
@@ -122,13 +107,13 @@ export function renderStory(task, r, slot, choose, part, saveDraft, audio, defer
     buttons.push(check);
   }
   task.append(heading, paper, group, later);
-  listen(sentences, paper, part, audio);
+  listen(story, paper, part, audio);
   heading.setAttribute("aria-label", heading.textContent + ". " + current.parentNode.textContent.replace(writing ? "____" : "…", " luka "));
   heading.focus({ preventScroll: true });
   return { buttons, reveal() {
     window.speechSynthesis?.cancel();
+    audio.pause();
     if (writing) {
-      audio.pause();
       group.querySelector("input").value = q.word;
       group.querySelector("input").disabled = true;
       group.querySelector(".word-cue").disabled = true;
