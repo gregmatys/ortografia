@@ -28,6 +28,8 @@ test.afterAll(() => {
 const read = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
 const click = (p, selector) => p.locator(selector).evaluate(el => el.click());
 const next = p => click(p, "#feedback-next");
+const resultCues = page => page.locator(".result-actions button").evaluateAll(buttons =>
+  buttons.map(button => getComputedStyle(button, "::after").animationName));
 const answer = async (p, wrong = false) => {
   const { active: r } = await read(p);
   const slot = r.slots[r.attempts.length];
@@ -190,6 +192,11 @@ test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektuj
   }));
   expect(delays).toEqual([["ol-stat",320],["ol-stat",460],["ol-stat",600]]);
   await expect(page.locator("#result-home")).toBeEnabled();
+  const cue = () => page.locator("#result-home").evaluate(el => {
+    const style = getComputedStyle(el,"::after");
+    return [style.animationName,style.animationIterationCount,parseFloat(style.animationDelay)];
+  });
+  expect(await cue()).toEqual(["ol-guide","infinite",1.1]);
   await expect(page.locator("#result-label")).toContainText("Poprawne odpowiedzi 10 z 10");
   await expect(cards.locator("strong")).toHaveText(["10 / 10","10","+10"]);
   const stars = page.locator(".result-stars path");
@@ -206,6 +213,7 @@ test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektuj
   await page.emulateMedia({reducedMotion:"reduce"});
   for (const card of await cards.all()) await expect(card).toHaveCSS("animation-name", "none");
   await expect(page.locator("#result-title")).toHaveCSS("animation-name", "none");
+  expect((await cue())[0]).toBe("none");
   await expect(page.locator("#round-coins .coin-icon")).toHaveCSS("animation-name", "none");
   await expect(stars.first()).toHaveCSS("animation-name", "none");
   await expect(page.locator(".result-stars")).toHaveCSS("animation-name", "none");
@@ -235,6 +243,19 @@ test("Koniec lekcji · na krótkim ekranie widać poprawkę i obie akcje", async
   await expect(page.locator("#result-screen .recap")).toBeInViewport({ratio:1});
   await expect(page.locator("#result-home")).toBeInViewport({ratio:1});
   await expect(page.locator(".result-actions .tinybtn")).toBeInViewport({ratio:1});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  expect(await resultCues(page)).toEqual(["ol-guide","none"]);
+});
+
+test("Koniec lekcji · gdy Kropka zaleca powtórkę, błyska wyłącznie powtórka", async ({ page }) => {
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto(url);
+  await click(page, '[data-action="skip-name"]');
+  await click(page, '[data-action="skip-grade"]');
+  for (let i = 0; i < 10; i++) { await answer(page, i < 6); await next(page); }
+  await expect(page.locator("#final-score")).toHaveText("4 / 10");
+  await expect(page.locator(".result-actions .tinybtn")).toBeVisible();
+  expect(await resultCues(page)).toEqual(["none","ol-guide"]);
 });
 
 test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie ruchu", async ({ page }) => {
@@ -242,8 +263,13 @@ test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie 
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto(url);
   await expect(page.locator(".hero .stand")).toHaveCSS("animation-name","ol-hello");
+  await expect(page.locator(".hero .stand")).toHaveCSS("background-image",/kropka-stand\.webp/);
+  const shimmer = locator => locator.evaluate(el => getComputedStyle(el, "::after").animationName);
+  expect(await shimmer(page.locator('[data-action="name"] .primary'))).toBe("ol-guide");
   await click(page, '[data-action="skip-name"]');
+  expect(await shimmer(page.locator('[data-action="begin"] .primary'))).toBe("ol-guide");
   await click(page, '[data-action="skip-grade"]');
+  expect(await shimmer(page.locator("#answer-grid button").first())).toBe("none");
   await click(page, "#quiz-back");
   const start = page.getByRole("button", {name:"Wznów", exact:true});
   const light = start.locator(".start-light");
@@ -310,6 +336,7 @@ test("Pomyłka · kamień pęka w miejscu wyboru, kartka zostaje na miejscu", as
   expect(impact.dust).toBeGreaterThan(0);
   expect(impact.animation).toBe("ol-crumble");
   await expect(card.locator("mark")).toHaveText(q.answer);
+  expect(await page.locator("#feedback-next").evaluate(el => getComputedStyle(el,"::after").animationName)).toBe("ol-guide");
   await expect(pieces).toHaveCount(0);
   expect((await card.boundingBox()).y).toBeCloseTo(before.y,0);
   await next(page);

@@ -54,6 +54,10 @@ Pięć odznak upamiętnia pierwszą rundę, rundę bez błędu, pierwszą opanow
 - `adaptive-round.js` przyjmuje czas i generator liczb losowych, dzięki czemu testy mogą odtwarzać historie. `achievements.js` oraz `learning-path.js` odpowiadają za odznaki i rysowanie trasy.
 - `tests/learning-path.test.mjs` symuluje po 60 rund czterech typów graczy. `tests/browser/path.spec.mjs` sprawdza pakiet offline, zmianę gracza, podpowiedzi, awanse, wznowienie, wyzwanie i ponowne otwarcie.
 
+## Główny przycisk
+
+Gdy na ekranie jest jeden najważniejszy następny krok, jego aktywny przycisk wyróżniamy delikatnym, zapętlonym błyskiem po animacji wejścia. Po rundzie wyróżnienie przechodzi na krótką powtórkę, jeśli to ona jest zalecana. Równorzędne odpowiedzi i wyłączone przyciski pozostają bez błysku. Respektujemy systemowe ograniczenie ruchu.
+
 ## Materiały Kropki
 
 Gdy Kropka stoi na czterech nogach, żółty plecak spoczywa na grzbiecie. W tej pozie pomijamy widoczne szelki i dodatkową łapkę trzymającą pasek. Fioletowa chustka z białym „ó” pozostaje na szyi.
