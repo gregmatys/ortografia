@@ -141,8 +141,6 @@ const recentMessagesKey = "ortografia-komentarze";
 const kropkaVoice = createKropkaVoice(elements.summaryAudio);
 const typingHelp = createTypingHelp({ pause: pauseTimer, resume: resumeTimer });
 elements.typingHelp = typingHelp;
-typingHelp.attach(document.querySelector("#new-profile-name"));
-typingHelp.attach(elements.playerName);
 // Pakiet testowy podłącza ścieżkę podczas budowania.
 const education = null;
 

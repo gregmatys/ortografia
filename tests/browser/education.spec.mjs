@@ -456,14 +456,17 @@ test("Powitanie, mapa i poprawka błędu na małym i dużym ekranie", async ({ p
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("Polskie litery · imię, wybór systemu i zamykanie bez utraty kursora", async ({ page }) => {
+test("Polskie litery tylko w dyktandzie · wybór systemu i zamykanie bez utraty kursora", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 720 });
   await page.goto(url);
-  const name = page.locator("[name=nickname]");
-  await name.fill("Róża");
-  await name.evaluate(el => el.setSelectionRange(2, 2));
+  await page.locator("[name=nickname]").fill("Róża");
+  const button = page.locator(".typing-trigger");
+  await expect(button).toHaveCount(0);
+  await page.goto(url + "/?lekcja=18");
+  const field = page.locator(".write-word input");
+  await field.fill("róża");
+  await field.evaluate(el => el.setSelectionRange(2, 2));
   const help = page.locator("#typing-help");
-  const button = page.locator(".typing-trigger:visible");
   for (const mode of ["touch", "windows", "mac"]) {
     await button.click();
     await help.locator('[data-platform="' + mode + '"]').click();
@@ -479,8 +482,8 @@ test("Polskie litery · imię, wybór systemu i zamykanie bez utraty kursora",
       else await page.mouse.click(10, 10);
     }
     await expect(help).toBeHidden();
-    await expect(name).toBeFocused();
-    expect(await name.evaluate(el => [el.value,el.selectionStart,el.selectionEnd])).toEqual(["Róża",2,2]);
+    await expect(field).toBeFocused();
+    expect(await field.evaluate(el => [el.value,el.selectionStart,el.selectionEnd])).toEqual(["róża",2,2]);
   }
   expect(await read(page)).toBeNull();
   for (const n of [1, 3, 5, 14]) {

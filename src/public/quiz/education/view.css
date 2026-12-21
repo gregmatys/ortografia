@@ -518,8 +518,6 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen .word-cue img:last-child {width:7.3cqw;height:7.3cqw;background:var(--blue);border-radius:50%;position:absolute;bottom:-1cqw;right:-1cqw;padding:1cqw}
 #app .path-screen .writefield input {flex:1;padding-inline:2cqw}
 #app .path-screen .writefield + .typing-tools {color:#f4eaff;margin:1cqw auto 3cqw}
-#app .path-screen .entry .namecard.page {gap:2cqw;height:auto}
-#app .path-screen .namecard .typing-trigger {color:var(--violet)}
 #app .path-screen .typing-tools .typing-trigger {font-size:clamp(.94rem,4.1cqw,1.12rem);min-height:44px}
 #app .path-screen .typing-tools .typing-speech {margin:2cqw 5.3cqw 0}
 #app .path-screen .typing-speech .kropka-bubble {color:var(--ink);font-weight:520}

@@ -22,14 +22,8 @@ test("iOS offline · tworzenie gracza, zapamiętanie wyboru i osobne przerwane 
     await expect(page.locator("#my-progress-button")).toBeHidden();
     await expect(page.locator("#cancel-profile")).toBeHidden();
     await expect(page.locator("#profile-list button")).toHaveCount(0);
-    await input.fill("Łukasz");
-    await input.evaluate(el => el.setSelectionRange(1, 3));
-    await page.locator("#new-profile .typing-trigger").tap();
-    await expect(page.locator("#typing-help")).toHaveAttribute("data-mode", "touch");
-    await page.locator(".typing-close").tap();
-    await expect(input).toBeFocused();
-    expect(await input.evaluate(el => [el.value, el.selectionStart, el.selectionEnd])).toEqual(["Łukasz", 1, 3]);
-    await input.fill("");
+    await expect(input).toBeVisible();
+    await expect(page.locator("#new-profile .typing-trigger")).toHaveCount(0);
     await input.press("Escape");
     await expect(page.locator("#start-screen")).toBeHidden();
     await input.fill("   ");
@@ -266,6 +260,7 @@ test("WWW · zapis pakietu, ponowne otwarcie offline, Graj dalej i edycja pseud
     await pairDialog.getByRole("button", { name: "Zamknij" }).tap();
     await page.locator("#edit-player-button").tap();
     await page.locator("#player-name").fill("Ala");
+    await expect(page.locator("#player-form .typing-trigger")).toHaveCount(0);
     await page.locator("#save-player-button").tap();
     await page.locator("#my-progress-back").tap();
     await page.getByRole("button", {name: "Graj dalej"}).tap();

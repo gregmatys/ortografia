@@ -132,11 +132,8 @@ export function createJourney(el, course, begin) {
        </div></div><div class="seat">${primary("Zaczynajmy","begin")}${btn("skip-grade","Pomiń wybór klasy","tinybtn")}</div>`;
     paint(ask ? "name" : "grade", cover(intro,"stand",form), ask ? "Jak masz na imię?" : "Do której klasy chodzisz?");
     greeting(ask ? "Cześć! Jestem Kropka." : nickname ? (nickname.length > 8 ? "Hej, " : "Miło Cię poznać, ") + nickname + "!" : "Miło Cię poznać!");
-    if (ask) {
-      const field = root.querySelector("input[name=nickname]");
-      field.value = nickname;
-      el.typingHelp.attach(field, { after: root.querySelector("#nickname-info") });
-    } else pickGrade(selected);
+    if (ask) root.querySelector("input[name=nickname]").value = nickname;
+    else pickGrade(selected);
   }
   function pickGrade(value) {
     selected = value;
