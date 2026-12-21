@@ -161,7 +161,7 @@ async function assemble(browser) {
   console.log("Galeria · " + file("index.html"));
   const summary = [
     "## OrtoLama · " + manifest.screens.length + " widoków · " + total + " zrzutów",
-    "Kurs obejmuje " + lessons.length + " lekcji. Filtr „Uwagi” wskazuje " + flagged.length + " widoków do sprawdzenia.",
+    "Kurs obejmuje " + lessons.length + " lekcji. Liczba widoków oznaczonych w filtrze „Uwagi” wynosi " + flagged.length + ".",
     ...flagged.slice(0,20).map(r=>"- " + r.name + " · " + r.title + " · " +
       devices.filter(d=>r.images[d.id]?.notes.length).map(d=>d.label).join(", ")),
     ...(process.env.GITHUB_STEP_SUMMARY ? ["Pobierz archiwum **OrtoLama-ekrany**, rozpakuj je i otwórz **index.html**."] : []),

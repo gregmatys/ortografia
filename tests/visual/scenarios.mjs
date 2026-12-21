@@ -15,8 +15,11 @@ const click = (p, selector, index = 0) => p.locator(selector).nth(index).evaluat
 });
 async function press(p, selector) {
   const button = p.locator(selector);
-  if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await button.tap();
-  else {
+  if (await p.evaluate(() => navigator.maxTouchPoints > 0)) {
+    await button.tap();
+    // Chrome po dotknięciu może przez chwilę zatrzymać przesunięcie z :active.
+    await p.waitForFunction(() => !document.querySelector("button:active"));
+  } else {
     await button.click();
     await p.mouse.move(1,1);
   }
@@ -94,7 +97,10 @@ async function onboarding(p, take, origin) {
   await restore(p, c.data);
 }
 
-async function topics(p, take) {
+export async function topics(p, take) {
+  // Identyczny czas ukończenia rund dawał losową kolejność rekordów w localStorage.
+  const baseTime = await p.evaluate(()=>Date.now());
+  let roundNumber = 0;
   await click(p, "#choose-topic");
   await take("topics", "Wybór tematu", "#topics-screen .tiles4");
   const inTopics = name => "#topics-screen " + action(name);
@@ -106,6 +112,7 @@ async function topics(p, take) {
   for (const [mode, label] of [["learn","Nauka"],["timed","Na czas"],["game","Gra"]]) {
     await p.locator('#play-modes input[value="' + mode + '"]').evaluate(el => el.click());
     for (const t of quizModes) {
+      await p.clock.setFixedTime(new Date(baseTime + ++roundNumber * 60000));
       const direct = inTopics("topic:" + t.id);
       if (await p.locator(direct).count()) await click(p, direct);
       else {
@@ -141,6 +148,7 @@ async function topics(p, take) {
   }
   await take("retry", "Powrót do błędów", "#retry-mistakes-button", "Powtórka");
   await click(p, "#retry-mistakes-button");
+  assert.ok(await p.locator("#pair-exercise").isVisible(), "Powtórka nie dotyczy ostatniej gry w pary");
   await take("mistakes", "Poprawianie błędów z gry", quiz, "Powtórka");
   await click(p, "#quiz-back");
   await click(p, inTopics("home"));
@@ -148,6 +156,7 @@ async function topics(p, take) {
   await take("records", "Wyniki gier swobodnych", "#my-progress-results", "Postępy");
   await click(p, "#my-progress-results summary");
   await take("expanded", "Historia i rekordy", "#my-progress-rounds", "Postępy");
+  await p.clock.setFixedTime(new Date(baseTime));
 }
 
 const choice = (q, wrong) => wrong ? q.options.find(v => v !== q.answer) : q.answer;
