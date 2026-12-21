@@ -185,6 +185,10 @@ export function createEducation(elements, openLesson) {
     if (state.mechanic === "proof") {
       el.feedbackTitle.textContent = graded.correct ? "Błąd poprawiony!" : "Tak piszemy to słowo.";
     }
+    if (state.mechanic === "writing" && !graded.correct) {
+      el.feedbackTitle.textContent = `W słowie „${t.question.word}” piszemy „${t.question.answer}”.`;
+      el.feedbackExplanation.hidden = true;
+    }
     if (t.helper && (!graded.correct || state.mechanic === "match")) {
       el.feedbackText.innerHTML = `${mark(t.question)}, bo ${mark(t.helper)}.`;
       el.feedbackExplanation.hidden = false;

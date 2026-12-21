@@ -294,8 +294,8 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 @container ol (min-width:620px){
 
 :is(#app,#lesson-intro) .path-screen.fordesk{height:auto;min-height:66cqw;display:grid;grid-template-columns:48% 47%;grid-template-rows:10cqw 1fr;align-items:center;justify-content:center;overflow:hidden}
-:is(#app,#lesson-intro) .path-screen .fordesk .skybox{position:absolute;inset:0;z-index:-1;overflow:hidden}
-:is(#app,#lesson-intro) .path-screen .fordesk .skybox .panorama{top:-23cqw}
+:is(#app,#lesson-intro) .path-screen.fordesk .skybox{position:absolute;inset:0;z-index:-1;overflow:hidden}
+:is(#app,#lesson-intro) .path-screen.fordesk .skybox .panorama{top:-13cqw}
 :is(#app,#lesson-intro) .path-screen.fordesk .deskhead{display:block;position:relative;grid-column:1/3;align-self:start}
 :is(#app,#lesson-intro) .path-screen.fordesk .head{padding:0 2.4cqw;height:10cqw;gap:1.2cqw}
 :is(#app,#lesson-intro) .path-screen.fordesk .wordmark{font-size:3cqw;gap:1cqw}
@@ -303,7 +303,7 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 :is(#app,#lesson-intro) .path-screen.fordesk .tiles b:nth-child(2){transform:translateY(.28cqw)}
 :is(#app,#lesson-intro) .path-screen.fordesk .ic{width:5.2cqw;height:5.2cqw;font-size:2.5cqw}
 :is(#app,#lesson-intro) .path-screen.fordesk .wallet{font-size:2.45cqw;padding:.6cqw 1.4cqw;gap:.7cqw}
-:is(#app,#lesson-intro) .path-screen .fordesk .coin{width:3.5cqw;height:3.5cqw}
+:is(#app,#lesson-intro) .path-screen.fordesk .coin{width:3.5cqw;height:3.5cqw}
 :is(#app,#lesson-intro) .path-screen.fordesk .deskhead .foot{top:0;bottom:auto;left:30%;height:10cqw;width:44%;box-shadow:none;background:none;z-index:3;gap:2.1cqw}
 :is(#app,#lesson-intro) .path-screen.fordesk .foot button{font-size:1.87cqw;width:auto;height:7cqw;color:var(--paper);flex-direction:row;gap:.5cqw}
 :is(#app,#lesson-intro) .path-screen.fordesk .foot .icon{font-size:1.8cqw;background:none;height:auto;width:3.3cqw}
@@ -390,7 +390,7 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen .namecard input {background:none;border:none}
 #app .path-screen .namecard input:focus-visible {outline:none}
 @container ol (min-width:620px) {
-  #app .path-screen.fordesk .deskhead .foot {position:absolute;align-items:center;justify-content:center;width:45%;left:29%;gap:2.2cqw;flex-direction:row}
+  #app .path-screen.fordesk .deskhead .foot {position:absolute;align-items:center;justify-content:center;width:max-content;left:53%;transform:translateX(-50%);gap:2.2cqw;flex-direction:row}
   #app .path-screen.fordesk .foot button.on {color:var(--butter)}
   #app .path-screen.fordesk .foot .on .icon {background:none}
   #app .path-screen.fordesk .deskpane .entry {padding:2cqw 0 5cqw;gap:7cqw}
@@ -575,7 +575,7 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen[data-mechanic=writing] .lead {margin-top:clamp(0px,25svh - 44cqw,9cqw)}
 #app .path-screen .write-word {margin-top:8cqw;padding:5.5cqw 4cqw 7cqw}
 #app .path-screen .sentence-cue {flex-direction:column;gap:2.5cqw;border-radius:6cqw}
-#app .path-screen .sentence-cue img {width:36cqw;height:36cqw;object-fit:contain}
+#app .path-screen .write-word img {width:36cqw;height:36cqw;object-fit:contain}
 #app .path-screen .sentence-cue > span {
   display:flex;align-items:center;gap:1.7cqw;min-height:max(44px,11.5cqw);padding:1cqw 4cqw;
   background:#ebdfff;color:var(--violet);border-radius:8cqw;font-size:4.5cqw;font-weight:555;
@@ -598,7 +598,6 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen .word-cue {background:var(--sea);border-radius:50%;font-size:5.5cqw;width:100%;aspect-ratio:1}
 #app .path-screen .write-word + .primary {margin-top:8cqw}
 #app .path-screen .write-word + .primary:disabled {filter:grayscale(.4);opacity:.75}
-#app .path-screen .write-word:has(input:disabled) .sentence-cue > span {display:none}
 #app .path-screen .write-word .sentence mark {color:#135845;background:#b9f1d0;box-shadow:0 .08em #50bb93}
 #app .path-screen[data-mechanic=writing] .reaction {margin-top:2cqw}
 #app .path-screen .dictation-tools {
@@ -610,7 +609,7 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen .dictation-tools svg {width:5.5cqw;height:5.5cqw}
 #app .path-screen .dictation-tools button:hover {text-decoration:underline;text-underline-offset:.2em}
 @media (min-aspect-ratio:10/19) {
-  #app .path-screen .sentence-cue img {width:30cqw;height:30cqw}
+  #app .path-screen .write-word img {width:30cqw;height:30cqw}
   #app .path-screen .write-word {margin-top:6cqw;padding:4cqw 4cqw 5cqw}
   #app .path-screen .write-word .sentence {margin-block:4cqw 2.5cqw}
   #app .path-screen .write-word + .primary {margin-top:6.5cqw}
@@ -635,6 +634,13 @@ html:has(:is(.story-dialog,#about-game)[open]) {overflow:hidden}
 #app .path-screen .head .wordmark {min-height:44px;border-radius:10px;gap:.29em}
 #app .path-screen .wordmark .icon {font-size:.64em;color:#e4d7ff}
 #app .path-screen .wordmark:hover .icon {color:var(--butter)}
+@container ol (max-width:619px) {
+  #app .path-screen .head:has(.wallet) {gap:1.55cqw;padding-inline:3.85cqw}
+  #app .path-screen .head:has(.wallet) .wordmark {font-size:5.25cqw;gap:1.2cqw}
+  #app .path-screen .head:has(.wallet) .tiles b {width:4.7cqw;height:4.9cqw;font-size:3.5cqw}
+  #app .path-screen .head:has(.wallet) .wordmark .icon {font-size:.78em}
+  #app .path-screen .wallet {font-size:4.5cqw;gap:.9cqw;padding-inline:1cqw 2cqw}
+}
 @container ol (min-width:620px) {
   #app .path-screen.fordesk .head .wordmark {font-size:2.62cqw;gap:.24em}
 }

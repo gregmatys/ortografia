@@ -537,6 +537,12 @@ test("Dyktando mieści się na małym ekranie, pomoc Kropki otwiera się na życ
   expect(await page.locator(".typing-example").evaluate(el => el.getAnimations({subtree:true}).length)).toBe(0);
   await expect(page.locator(".typing-output")).toHaveText("ó");
   await expect(page.locator(".typing-output b")).toBeVisible();
+  await page.locator(".typing-done").click();
+  await page.locator(".write-word input").fill("próba");
+  await page.locator("#lesson-task .primary").click();
+  await expect(page.locator("#feedback-title")).toHaveText(/W.słowie „.*” piszemy „.*”\./);
+  await expect(page.locator(".sentence mark")).toBeVisible();
+  await expect(page.locator(".dictation-tools")).toBeHidden();
 });
 
 test("O grze zawiera dedykację i linki ze stopki, nie zmienia wpisanego imienia ani postępów", async ({ page }) => {
@@ -559,8 +565,13 @@ test("O grze zawiera dedykację i linki ze stopki, nie zmienia wpisanego imienia
   await page.locator('[data-action="skip-grade"]').click();
   await page.locator("#quiz-back").click();
   const original = await read(page);
+  const bar = page.locator("#start-screen .head");
+  await bar.locator(".wallet").evaluate(button => { button.lastChild.textContent = "1234"; });
+  const header = await bar.boundingBox();
+  const sound = await bar.locator(".audio-switch").boundingBox();
+  expect(sound.x + sound.width).toBeLessThanOrEqual(header.x + header.width);
   await page.setViewportSize({width:1366,height:900});
-  await about.click();
+  await about.locator(".icon").click();
   await dialog.getByRole("button", { name: "Zamknij" }).click();
   await expect(dialog).toBeHidden();
   expect(await read(page)).toEqual(original);

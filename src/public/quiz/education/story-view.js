@@ -111,7 +111,7 @@ function dictation({ task, part, line, slot, r, choose, saveDraft, audio, paper,
   task.append(card, check, tools, dialog);
   return { buttons: [check], field, tools, reveal() {
     field.disabled = true;
-    sentence.disabled = true;
+    sentence.replaceWith(picture);
     reply.hidden = true;
     prompt.innerHTML = line.before + mark(target.question) + line.after;
   } };
@@ -125,7 +125,8 @@ export function renderStory(task, r, slot, choose, part, saveDraft, audio, defer
   const current = paper.querySelector("mark");
   const heading = part("h2", writing ? "Wpisz brakujące słowo" : "Czytanie z lukami", "sr-only");
   heading.tabIndex = -1;
-  heading.setAttribute("aria-label", heading.textContent + ". " + current.parentNode.textContent.replace(writing ? "____" : "…", " luka "));
+  const prompt = current.parentNode.textContent.replace(writing ? "____" : "…", writing ? "luka" : " luka ");
+  heading.setAttribute("aria-label", heading.textContent + ". " + prompt);
   task.append(heading);
   const full = part("button", "Posłuchaj całości", "tagbutton");
   full.insertAdjacentHTML("afterbegin", I("headphones"));
@@ -165,6 +166,7 @@ export function renderStory(task, r, slot, choose, part, saveDraft, audio, defer
   return { ...exercise, reveal() {
     window.speechSynthesis?.cancel();
     audio.pause();
+    heading.remove();
     exercise.reveal?.();
     current.removeAttribute("aria-label");
     current.textContent = q.word;
