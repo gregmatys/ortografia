@@ -459,7 +459,7 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
   background-image:linear-gradient(to right,transparent 6cqw,#f1b6bb 6cqw,#f1b6bb 6.26cqw,transparent 6.26cqw),repeating-linear-gradient(transparent 0,transparent 9cqw,#d9dce6 9cqw,#d9dce6 9.23cqw)}
 #app .path-screen .leaf:before {content:"";position:absolute;top:-2.2cqw;left:8cqw;width:18cqw;height:5.2cqw;transform:rotate(-8deg);background:repeating-linear-gradient(50deg,#ffbfd0 0 1.6cqw,#fa9db4 1.6cqw 3.2cqw)}
 #app .path-screen .leaf-label {display:contents}
-#app .path-screen .leaf #speak-button, #app .path-screen #replay-summary {
+#app .path-screen .leaf #speak-button {
   position:absolute;top:3.5cqw;right:3.5cqw;border-radius:50%;width:12cqw;height:12cqw;min-height:44px;min-width:44px;
   background:#ebdfff;color:var(--ink);box-shadow:none;padding:0;gap:0;z-index:2;font-size:0;
 }
@@ -630,6 +630,10 @@ html.writing-story #app {height:100%}
 #app .path-screen .koncert .rose {position:absolute;right:9cqw;bottom:1.7cqw}
 #app .path-screen .koncert .notes {position:absolute;right:12cqw;top:6cqw;color:#653876;font:700 10cqw/1 sans-serif;transform:rotate(-12deg)}
 #app .path-screen .story-name {font-size:8.6cqw;margin:4cqw auto 8cqw}
+@media (max-height:640px) {
+  #app .path-screen .story-cover {margin-top:5cqw}
+  #app .path-screen .story-name {margin-bottom:5cqw}
+}
 #app .path-screen .story-lines {display:grid;gap:4.2cqw}
 #app .path-screen .story-line {
   display:flex;align-items:flex-start;justify-content:flex-start;min-height:44px;
@@ -665,7 +669,8 @@ html.writing-story #app {height:100%}
 #app .path-screen .sentence-cue:hover {background:#fff1}
 #app .path-screen .write-word .sentence {
   flex:1;min-width:0;cursor:text;font-weight:490;font-size:max(17px,5.55cqw);
-  line-height:max(44px,11cqw);text-wrap:pretty;
+  line-height:max(34px,9.5cqw);text-wrap:pretty;
+  min-height:44px;padding-top:clamp(0px,22px - 4.75cqw,5px);
 }
 #app .path-screen .writefield {position:relative;display:inline-block;white-space:nowrap;line-height:inherit}
 #app .path-screen .writefield input {

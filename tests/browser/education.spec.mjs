@@ -313,6 +313,8 @@ test("WebKit · nagrania, wyciszenie i wolne pobieranie", async ({ browser }) =
     await page.locator("#sound-effects").press("Space");
     for (let i = 1; i < 10; i++) { await answer(page); await next(page); }
     await expect.poll(() => time("#summary-audio")).toBeGreaterThan(0);
+    await expect(page.locator("#replay-summary")).toBeHidden();
+    await expect(page.locator("#result-screen .audio-switch")).toBeVisible();
     await page.locator("#result-home").tap();
     expect(await page.locator("#summary-audio").evaluate(el => el.paused)).toBe(true);
   } finally { await page.close(); }
@@ -586,7 +588,10 @@ test("Dyktando dopisuje zdania do jednej przewijanej historii, bez zdradzania za
     expect((await check.boundingBox()).y).toBeCloseTo(top, 0);
     if (j === slots.length - 1) {
       await expect.poll(() => scroll.evaluate(s => s.scrollTop)).toBeGreaterThan(0);
+      await page.setViewportSize({ width: 320, height: 480 });
+      await expect(page.locator(".sentence-bubble")).toBeInViewport({ ratio: 1 });
       await scroll.evaluate(s => { s.scrollTop = 0; });
+      await page.setViewportSize({ width: 320, height: 568 });
       await expect(lines.first()).toBeInViewport();
       await expect(check).toBeInViewport({ ratio: 1 });
     }
@@ -594,10 +599,12 @@ test("Dyktando dopisuje zdania do jednej przewijanej historii, bez zdradzania za
     await field.press("Enter");
     await expect(lines.nth(i)).toHaveText(line.text);
     await expect(nextButton).toBeInViewport({ ratio:1 });
+    await expect(nextButton).toBeFocused();
     if (j === slots.length - 1) await expect(lines).toHaveText(story.sentences.map(s => s.text));
     await nextButton.click();
   }
   await expect(page.locator("#result-screen")).toBeVisible();
+  await expect(page.locator("#replay-summary")).toBeHidden();
   await expect(page.locator("html")).not.toHaveClass(/writing-story/);
   expect(await read(page)).toBeNull();
 });

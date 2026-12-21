@@ -66,16 +66,23 @@ function fitStory(scroll, field) {
   const viewport = window.visualViewport;
   const root = document.documentElement;
   root.classList.add("writing-story");
+  // Zachowaj miejsce czytania, jeśli dziecko wróciło do wcześniejszych zdań.
+  let atEnd = true;
+  function rememberPosition() {
+    atEnd = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 2;
+  }
+  scroll.addEventListener("scroll", rememberPosition, { passive: true });
   function resize() {
     if (!viewport || viewport.scale > 1) return;
     root.style.setProperty("--story-height", viewport.height + "px");
     root.style.setProperty("--story-top", viewport.offsetTop + "px");
-    if (document.activeElement === field) scroll.scrollTop = scroll.scrollHeight;
+    if (atEnd || document.activeElement === field) scroll.scrollTop = scroll.scrollHeight;
   }
   resize();
   viewport?.addEventListener("resize", resize);
   viewport?.addEventListener("scroll", resize);
   return () => {
+    scroll.removeEventListener("scroll", rememberPosition);
     viewport?.removeEventListener("resize", resize);
     viewport?.removeEventListener("scroll", resize);
     root.classList.remove("writing-story");

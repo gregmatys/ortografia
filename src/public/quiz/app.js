@@ -887,6 +887,8 @@ function chooseAnswer(chosenButton) {
   elements.feedbackNext.hidden = isCorrect && !state.education;
   elements.feedback.hidden = false;
   if (state.education) education.feedback(state, graded);
+  const writing = state.education && state.mechanic === "writing";
+  if (writing) elements.feedbackNext.focus({ preventScroll: true });
   playSoundEffect(isCorrect ? elements.correctAudio : elements.wrongAudio);
   if (!isCorrect) {
     document.body.classList.add("is-correcting");
@@ -895,7 +897,7 @@ function chooseAnswer(chosenButton) {
       elements.feedbackNext.scrollIntoView({ block: "end" });
     }
   }
-  animateAnswer(state.education && state.mechanic === "writing" ? elements.feedbackNext : chosenButton, isCorrect);
+  animateAnswer(writing ? elements.feedbackNext : chosenButton, isCorrect);
   const correctDelay = question.pair ? 3500 : graded && text ? 2350 : 1200;
   const wrongDelay = Math.min(4500, 2100 + text.length * 26);
   void advanceAfterFeedback(isCorrect ? correctDelay : wrongDelay, speech);
@@ -961,6 +963,7 @@ function renderRoundSummary(round, previous, roundNumber) {
   elements.resultTitle.textContent = round.isMistakeRound ? title :
     `Runda ${roundNumber}` + (challengeWon ? " · Trzy z rzędu!" : "");
   elements.kropkaResult.dataset.pose = pose;
+  elements.replaySummary.hidden = !!round.education;
   elements.resultMessage.textContent = message.text;
   const example = summary.mistake ?? round.mistakes.find(q => q.rule === summary.rule);
   const words = [...new Set([example, ...round.mistakes].filter(Boolean).map(q => q.pair ? q.answer : q.word))];
@@ -1065,7 +1068,7 @@ function showResult() {
     });
   }
   if (elements.soundEffects.checked) {
-    // Nie powtarzaj od razu tej samej zasady. Głośnik odtwarza zawsze całość.
+    // Nie powtarzaj od razu tej samej zasady.
     const lastHint = round.streak === 0 && explanationFor(round.questions[round.questions.length - 1])?.hint;
     playRoundSummary({ messageOnly: lastHint === currentSummary[1]?.text });
   }
