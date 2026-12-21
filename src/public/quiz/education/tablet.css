@@ -158,6 +158,10 @@
     display:grid; grid-template-columns:52% 48%;grid-template-rows:auto 1fr auto 1fr;
     align-items:center; padding:0 2cqw 3cqw;
   }
+  /* Wyśrodkuj notes względem planszy niezależnie od wysokości odpowiedzi. */
+  #app #quiz-screen.path-screen[data-mechanic=gap] {
+    height:var(--screen-height);min-height:min-content;
+  }
   #app #quiz-screen.path-screen:not([data-mechanic=writing]) .head {
     grid-column:1/-1; padding-inline:1.25cqw;
   }
@@ -333,7 +337,8 @@
     height:auto;min-height:clamp(102px,14cqw,158px);font-size:var(--normal);border-radius:2.8cqw;
     padding:.75cqw;gap:.5cqw;
   }
-  #app #topics-screen.path-screen .topic .key img, #app #topics-screen.path-screen .topic-choice img {
+  #app #topics-screen.path-screen .topic-choice {padding:1cqw 1cqw 1.8cqw;gap:1cqw}
+  #app #topics-screen.path-screen .topic .key img {
     width:8.7cqw;height:8.7cqw;object-fit:contain;
   }
   #app #topics-screen.path-screen > .tinybtn {font-size:var(--small);gap:1cqw;margin:0 0 1.6cqw;min-height:44px}
@@ -378,11 +383,15 @@
       grid-template-columns:repeat(2,minmax(0,1fr));gap:4cqw 3.2cqw;
     }
     #app #topics-screen.path-screen .topic .key,#app #topics-screen.path-screen .topic-choice {min-height:22cqw}
-    #app #topics-screen.path-screen .topic .key img, #app #topics-screen.path-screen .topic-choice img {width:15cqw;height:15cqw}
+    #app #topics-screen.path-screen .topic .key img {width:15cqw;height:15cqw}
 
     /* Szeroka kartka, a pod nią odpowiedzi w zasięgu obu kciuków. */
     #app #quiz-screen.path-screen:not([data-mechanic=writing]) {
       grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto auto auto 1fr;
+    }
+    /* Odstęp nad kartką zależy od wymiarów tabletu. Zmienia się tylko dół. */
+    #app #quiz-screen.path-screen[data-mechanic=gap] {
+      grid-template-rows:auto clamp(0px,var(--screen-height) * .5 - 55cqw,16cqw) auto auto auto auto 1fr;
     }
     #app .path-screen .lead {
       grid-column:1;grid-row:3;padding:2cqw 2cqw 5cqw;

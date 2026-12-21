@@ -118,8 +118,27 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
   await backToChapter.click();
   await page.locator("#choose-topic").click();
   await checkMenu("#topics-screen");
-  await page.locator('#topics-screen [data-action="topic:soft"]').click();
-  await board("#topics-screen");
+  for (const group of ["nasal","soft"]) {
+    await page.locator('#topics-screen [data-action="topic:' + group + '"]').click();
+    for (const size of [horizontal, vertical, {width:375,height:812}]) {
+      await page.setViewportSize(size);
+      if (size.width > 620) await board("#topics-screen");
+      const tiles = page.locator("#topics-screen .topic-choice:visible");
+      await expect(tiles).toHaveCount(group === "nasal" ? 2 : 5);
+      const layout = await tiles.evaluateAll(nodes => nodes.map(tile => {
+        const box = tile.getBoundingClientRect();
+        const art = tile.querySelector(".topic-art").getBoundingClientRect();
+        const options = tile.querySelector(".topic-options").getBoundingClientRect();
+        return { width:art.width, inside:art.top >= box.top - 1 && art.bottom <= options.top + 1 && options.bottom <= box.bottom };
+      }));
+      for (const tile of layout) {
+        expect(tile.width).toBeGreaterThanOrEqual(size.width === 1024 && group === "nasal" ? 100 : 55);
+        expect(tile.inside).toBe(true);
+      }
+    }
+    await page.setViewportSize(horizontal);
+    if (group === "nasal") await page.locator('#topics-screen [data-action="groups"]').click();
+  }
   await page.locator('#topics-screen [data-action="progress"]').click();
   await checkMenu("#my-progress-screen");
   await page.setViewportSize(horizontal);
@@ -232,6 +251,11 @@ test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie 
   await expect(page.locator("#start-screen [data-enter]")).toHaveCount(0);
   await expect(page.locator(".hero .run")).toHaveCSS("animation-name",/ol-leap/);
   await expect(page.locator(".hero .say")).toHaveCSS("animation-name","ol-greeting");
+  await expect(start.locator(".primary")).toHaveCSS("animation-name","ol-cta");
+  await expect(page.locator(".panorama .cloud").first()).toHaveCSS("animation-name",/ol-cloud/);
+  const mountains = page.locator(".panorama :is(.peak,.mount)");
+  expect(await mountains.count()).toBeGreaterThan(0);
+  expect(await mountains.evaluateAll(nodes => nodes.every(el => getComputedStyle(el).animationName === "none"))).toBe(true);
   await expect(light).toHaveCSS("pointer-events","none");
   await expect(light.locator("svg > path")).toHaveCSS("animation-iteration-count","infinite");
   expect(await light.locator("i").evaluate(el => getComputedStyle(el, "::before").animationName)).toBe("ol-glint");
@@ -244,12 +268,64 @@ test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie 
   const position = await start.boundingBox();
   await page.emulateMedia({reducedMotion:"reduce"});
   await expect(light).toBeHidden();
+  await expect(start.locator(".primary")).toHaveCSS("animation-name","none");
+  await expect(page.locator(".panorama .cloud").first()).toHaveCSS("animation-name","none");
   await expect(start.locator(".icon")).toHaveCSS("animation-name","none");
   await expect(page.locator("#home-path")).toHaveCSS("animation-name","none");
   expect(await start.boundingBox()).toEqual(position);
   await page.emulateMedia({reducedMotion:"no-preference"});
   await start.click();
   await expect(page.locator("#quiz-screen")).toBeVisible();
+});
+
+test("Pomyłka · kamień pęka w miejscu wyboru, kartka zostaje na miejscu", async ({ page }) => {
+  await page.setViewportSize({width:1018,height:707});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto(url);
+  await click(page, '[data-action="skip-name"]');
+  await click(page, '[data-action="skip-grade"]');
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.allSettled(document.getAnimations().filter(a => a.effect.getTiming().iterations === 1).map(a => a.finished));
+  });
+  const card = page.locator("#spelling-question");
+  const pieces = page.locator("#answer-effects .stone-shard, #answer-effects .dust-puff");
+  const { active } = await read(page);
+  const q = targets.get(active.slots[0].targetId).question;
+  const wrong = page.locator('#answer-grid [data-answer="' + q.options.find(v => v !== q.answer) + '"]');
+  const before = await card.boundingBox();
+  const impact = await wrong.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    button.click();
+    const stone = document.querySelector(".stone-shard");
+    const css = getComputedStyle(stone);
+    return {
+      error:Math.max(Math.abs(rect.x - parseFloat(css.left)), Math.abs(rect.y - parseFloat(css.top)),
+        Math.abs(rect.width - parseFloat(css.width))),
+      dust:document.querySelectorAll(".dust-puff").length,
+      animation:css.animationName,
+    };
+  });
+  expect(impact.error).toBeLessThan(1);
+  expect(impact.dust).toBeGreaterThan(0);
+  expect(impact.animation).toBe("ol-crumble");
+  await expect(card.locator("mark")).toHaveText(q.answer);
+  await expect(pieces).toHaveCount(0);
+  expect((await card.boundingBox()).y).toBeCloseTo(before.y,0);
+  await next(page);
+  await answer(page,true);
+  await next(page);
+  await expect(pieces).toHaveCount(0);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  for (const size of [{width:768,height:1024},{width:375,height:812}]) {
+    await page.setViewportSize(size);
+    const first = await card.boundingBox();
+    await answer(page,true);
+    await expect(pieces).toHaveCount(0);
+    await expect(page.locator("#feedback-next")).toBeInViewport();
+    expect((await card.boundingBox()).y).toBeCloseTo(first.y,0);
+    await next(page);
+  }
 });
 
 test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiarów", async ({ page }) => {

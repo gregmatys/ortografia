@@ -828,6 +828,10 @@ function chooseAnswer(chosenButton) {
   const question = state.questions[state.currentIndex];
   const choice = chosenButton.dataset.answer;
   const isCorrect = graded?.correct ?? choice === question.answer;
+  // Po nadaniu data-state ścieżka chowa cały wiersz odpowiedzi.
+  const writing = state.education && state.mechanic === "writing";
+  const key = writing || reducedMotion.matches ? null : chosenButton.getBoundingClientRect();
+  if (!isCorrect && key?.width) animateStone(chosenButton, key);
   platform.feedback(isCorrect);
   state.answers.push({ topicId: question.topicId, word: question.word, choice: graded ? graded.choice : choice });
   state.practice.push(attempt(question, isCorrect, state.hintUsed));
@@ -889,7 +893,6 @@ function chooseAnswer(chosenButton) {
   elements.feedbackNext.hidden = isCorrect && !state.education;
   elements.feedback.hidden = false;
   if (state.education) education.feedback(state, graded);
-  const writing = state.education && state.mechanic === "writing";
   if (writing) elements.feedbackNext.focus({ preventScroll: true });
   playSoundEffect(isCorrect ? elements.correctAudio : elements.wrongAudio);
   if (!isCorrect) {
@@ -899,7 +902,7 @@ function chooseAnswer(chosenButton) {
       elements.feedbackNext.scrollIntoView({ block: "end" });
     }
   }
-  animateAnswer(writing ? elements.feedbackNext : chosenButton, isCorrect);
+  if (isCorrect) animateReward(key);
   const correctDelay = question.pair ? 3500 : graded && text ? 2350 : 1200;
   const wrongDelay = Math.min(4500, 2100 + text.length * 26);
   void advanceAfterFeedback(isCorrect ? correctDelay : wrongDelay, speech);
@@ -926,6 +929,7 @@ async function advanceAfterFeedback(delay, speech) {
 
 function nextQuestion() {
   if (!state?.answered || suspended || elements.quizScreen.hidden) return;
+  elements.answerEffects.querySelectorAll(".stone-shard, .dust-puff").forEach(piece => piece.remove());
   window.clearTimeout(advanceTimer);
   advanceTimer = null;
   kropkaVoice.stop();
@@ -1274,16 +1278,13 @@ function speakWithBrowser(word) {
   synth.speak(utterance);
 }
 
-function animateAnswer(button, isCorrect) {
+function animateReward(key) {
   if (reducedMotion.matches) {
-    if (isCorrect) renderCoinBalance();
+    renderCoinBalance();
     return;
   }
   const fragment = document.createDocumentFragment();
-  const key = button.getBoundingClientRect();
-
-  if (isCorrect) addGoldEffects(fragment, key);
-  else if (!state.education || state.mechanic === "gap") addStoneEffects(fragment, button, key);
+  addGoldEffects(fragment, key ?? elements.feedbackNext.getBoundingClientRect());
   elements.answerEffects.append(fragment);
 }
 
@@ -1397,20 +1398,26 @@ function addGoldEffects(fragment, key) {
   coin.addEventListener("animationcancel", () => finishCoinFlight(coin), { once: true });
 }
 
-function addStoneEffects(fragment, button, key) {
-  button.classList.add("is-crumbling");
+function animateStone(button, key) {
+  const fragment = document.createDocumentFragment();
+  const style = getComputedStyle(button);
   const frame = {
     "origin-x": `${key.left}px`,
     "origin-y": `${key.top}px`,
     "key-width": `${key.width}px`,
     "key-height": `${key.height}px`,
+    "key-radius": style.borderTopLeftRadius,
+    "key-font": style.fontSize,
+    "key-weight": style.fontWeight,
+    "key-color": style.backgroundColor,
   };
+  if (!state.education) button.classList.add("is-crumbling");
   for (const piece of stonePieces) {
     const shard = addEffect(fragment, "stone-shard", {
       ...frame,
       "shard-shape": piece.shape,
       "shard-center": piece.center,
-      drift: `${key.width * piece.x}px`,
+      drift: `${Math.min(220, key.width) * piece.x}px`,
       fall: `${key.height * piece.y}px`,
       angle: `${piece.turn}deg`,
     });
@@ -1422,18 +1429,22 @@ function addStoneEffects(fragment, button, key) {
     shard.append(face);
   }
 
-  for (let index = 0; index < 10; index += 1) {
-    const direction = index / 4.5 - 1;
+  // Dwie smugi spod krawędzi. Środek zostaje czytelny, nawet na małych klawiszach.
+  const size = Math.min(42, key.height * .48);
+  for (let index = 0; index < 12; index += 1) {
+    const side = index % 2 ? 1 : -1;
+    const distance = Math.floor(index / 2) / 5;
     addEffect(fragment, "dust-puff", {
-      "origin-x": `${key.left + key.width * (.5 + direction * .47)}px`,
-      "origin-y": `${key.top + key.height * (.44 + Math.random() * .60)}px`,
-      drift: `${direction * (14 + Math.random() * 37)}px`,
-      lift: `${-16 - Math.random() * 31}px`,
-      duration: `${480 + Math.random() * 210}ms`,
-      delay: `${150 + index % 4 * 19}ms`,
-      "puff-size": `${25 + Math.random() * 24}px`,
+      "origin-x": `${key.left + key.width * (.5 + side * (.46 - distance * .35))}px`,
+      "origin-y": `${key.top + key.height * (.83 + Math.random() * .2)}px`,
+      drift: `${side * size * (1.45 - distance + Math.random() * .4)}px`,
+      lift: `${-size * (.48 + Math.random() * 1.1)}px`,
+      duration: `${410 + Math.random() * 160}ms`,
+      delay: `${110 + distance * 100}ms`,
+      "puff-size": `${size * (.48 + Math.random() * .68)}px`,
     });
   }
+  elements.answerEffects.append(fragment);
 }
 
 function addEffect(fragment, className, properties) {
@@ -1442,7 +1453,9 @@ function addEffect(fragment, className, properties) {
   for (const [name, value] of Object.entries(properties)) {
     piece.style.setProperty(`--${name}`, value);
   }
-  piece.addEventListener("animationend", () => piece.remove(), { once: true });
+  piece.addEventListener("animationend", event => {
+    if (event.target === piece) piece.remove();
+  });
   fragment.append(piece);
   return piece;
 }

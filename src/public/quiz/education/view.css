@@ -115,7 +115,7 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 :is(#app,#lesson-intro) .path-screen .entry{display:flex;flex-direction:column;flex:1;justify-content:space-between;padding:1.5cqw 0 8.6cqw}
 :is(#app,#lesson-intro) .path-screen .entry .page{min-height:60cqw;justify-content:center;gap:2.5cqw;padding:5.3cqw 2.6cqw 3.3cqw}
 :is(#app,#lesson-intro) .path-screen .entry .page h2{font-size:9.55cqw}
-:is(#app,#lesson-intro) .path-screen .primary{margin-inline:6.1cqw;width:calc(100% - 12.2cqw)}
+:is(#app,#lesson-intro) .path-screen :is(.primary,.start-action){margin-inline:6.1cqw;width:calc(100% - 12.2cqw)}
 :is(#app,#lesson-intro) .path-screen .mini{width:100%;height:22cqw;display:flex;position:relative;align-items:center;justify-content:space-evenly;gap:1.3cqw;padding-inline:1cqw}
 :is(#app,#lesson-intro) .path-screen .mini .thread{position:absolute;inset:0;width:100%;height:100%}
 :is(#app,#lesson-intro) .path-screen .token{position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center;font-size:4.3cqw;width:9.6cqw;height:9.6cqw;color:#8e73a9;border-radius:50%;background:#ebdfff;border:.55cqw solid #d6bef0;box-shadow:0 .85cqw #b6a0d5}
@@ -423,6 +423,13 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
   #app .path-screen .grade-question .grade {gap:2.4cqw}
   #app .path-screen .routepad {margin-top:6cqw;height:105cqw}
 }
+/* Wjeżdża tylko widoczna część przycisku. Obszar dotyku zostaje na miejscu. */
+#app .fordesk .start-action {border-radius:5.45cqw}
+#app .fordesk .start-action > .key {
+  display:flex;align-items:center;justify-content:center;width:100%;margin:0;
+  line-height:1.04;pointer-events:none;
+}
+#app .fordesk .start-action:hover {filter:brightness(1.035)}
 #app #start-auto .start-light {display:none;pointer-events:none}
 #app [data-page=home] .hero .say:after {left:62%}
 @media (prefers-reduced-motion:no-preference) {
@@ -430,14 +437,23 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
   #app :is([data-page=home],[data-page=name]) .sunny {
     animation:ol-sunrise .82s cubic-bezier(.2,.72,.24,1) backwards;
   }
-  #app :is([data-page=home],[data-page=name]) :is(.peak,.mount) {
-    animation:ol-horizon .64s cubic-bezier(.18,.75,.22,1) backwards;
-  }
   @keyframes ol-sunrise {
     from {opacity:0;translate:0 6cqw;scale:.76}
     50% {opacity:1}
   }
-  @keyframes ol-horizon {from {translate:0 3cqw}}
+
+  /* Wjazd i późniejszy dryf korzystają z niezależnych transformacji. */
+  #app .panorama .cloud {--drift:breeze 19s ease-in-out infinite alternate;animation:var(--drift)}
+  #app .panorama .cloud.tiny {
+    --drift:breeze 26s ease-in-out infinite alternate-reverse;
+    --cloud-entry:translateX(100%) scaleX(-1);
+    --cloud-delay:.12s;
+  }
+  #app :is([data-page=home],[data-page=name]) .panorama .cloud {
+    animation:ol-cloud .95s var(--cloud-delay,0s) cubic-bezier(.18,.7,.25,1) backwards,var(--drift);
+  }
+  @keyframes ol-cloud {from {transform:var(--cloud-entry,translateX(-100%))}}
+  @keyframes breeze {from{translate:-2cqw 0}to{translate:3cqw 1cqw}}
 
   /* Ruch w poziomie trwa bez zatrzymania na szczycie skoku. Cień podąża za Kropką. */
   #app [data-page=home] .hero {
@@ -485,7 +501,18 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
     from {scale:.76}
     60% {scale:1.08}
   }
-  #app .fordesk .seat {animation:ol-ready .34s .14s ease-out backwards}
+  #app .fordesk .start-action > .key {
+    transform-origin:50% 70%;
+    animation:ol-cta .48s .28s ease-out backwards;
+  }
+  #app .fordesk .start-action:is(:active,:focus-visible) > .key {animation-delay:-.48s}
+  @keyframes ol-cta {
+    from {opacity:0;transform:translateY(38%) scale(.86)}
+    40% {opacity:1}
+    56% {transform:translateY(-7%) scale(1.026);animation-timing-function:ease-in-out}
+    81% {transform:translateY(1.5%) scale(.993)}
+  }
+  #app .fordesk .seat .tinybtn {animation:ol-ready .34s .35s ease-out backwards}
   @keyframes ol-ready {from {opacity:.46}}
 
   /* Refleks przechodzi pod napisem. Tylko on jest przycinany do kształtu klawisza. */
@@ -506,7 +533,7 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
     animation:ol-bolt var(--cue);
   }
   #app .start-light g {transform-origin:48px 15px;animation:ol-flash var(--cue)}
-  #app #start-auto:not(:disabled,:active,:focus-visible) > .icon {animation:ol-nudge var(--cue)}
+  #app #start-auto:not(:disabled,:active,:focus-visible) .primary > .icon {animation:ol-nudge var(--cue)}
   @keyframes ol-glint {
     0% {transform:translateX(-65%)}
     13%,100% {transform:translateX(78%)}
@@ -529,14 +556,11 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 
   #app .path-screen .recap,
   #app .path-screen .routepad, #lesson-intro .example {animation:ol-appear .3s ease-out backwards}
-  #app .path-screen .panorama .cloud {animation:breeze 19s ease-in-out infinite alternate}
-  #app .path-screen .panorama .tiny {animation-direction:alternate-reverse;animation-duration:26s}
   #app .path-screen .spark {animation:twinkle 3s ease-in-out infinite alternate}
   #app .path-screen .spark:nth-child(odd) {animation-delay:-2s}
   #app .path-screen .spark:nth-child(3n) {animation-duration:3.7s;animation-delay:-4s}
   @keyframes ol-hop {50%{transform:translateY(-4.5%) rotate(-1.5deg)}}
   @keyframes ol-hop-shadow {50%{transform:scale(.88,.9);opacity:.68}}
-  @keyframes breeze {from{translate:-2cqw 0}to{translate:3cqw 1cqw}}
   @keyframes twinkle {from{opacity:.55;scale:.74}to{opacity:1;scale:1}}
 }
 #lesson-intro .path-screen .head .soft-button {width:11.5cqw;text-decoration:none}
@@ -601,6 +625,51 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen #feedback p {margin-top:1.5cqw;font-size:4.52cqw}
 #app .path-screen #feedback-next {grid-column:1 / -1;font-size:5.8cqw;font-weight:625;min-height:max(46px,14cqw);background:#98ebc5;border-radius:5cqw;box-shadow:0 1.3cqw #43ab93;color:var(--ink);text-transform:none;width:100%;margin-bottom:3cqw}
 #app .path-screen #feedback.is-wrong #feedback-next {background:var(--butter);box-shadow:0 1.3cqw #d79935}
+
+/* Kawałki mają krój i rozmiar wybranego klawisza, choć są już poza planszą. */
+@media (prefers-reduced-motion:no-preference) {
+  .on-path .stone-shard {animation:ol-crumble .58s linear both}
+  .on-path .stone-shard > .answer {
+    border-radius:var(--key-radius);font-size:var(--key-font);font-weight:var(--key-weight);
+    letter-spacing:0;color:#413653;--edge:#706681;--face:#beb7cb;--visible-bevel:6px;
+  }
+  .on-path .stone-shard > .answer::after {
+    border-color:#e5dfef;
+    background:
+      radial-gradient(ellipse at 18% 68%,#70688755 0 2%,transparent 2.6%),
+      radial-gradient(ellipse at 83% 30%,#70688744 0 3%,transparent 3.6%),
+      radial-gradient(ellipse at 77% 42%,#70688755 0 1.5%,transparent 2%),
+      linear-gradient(148deg,#ddd9e8 18%,#c8c3d6 18% 46%,#b5b0c5 46% 80%,#a7a0b7 80%);
+    animation:ol-petrify .12s ease-out;
+  }
+  @keyframes ol-petrify {from {box-shadow:inset 0 0 0 var(--key-height) var(--key-color)}}
+  @keyframes ol-crumble {
+    0% {transform:translateY(0);animation-timing-function:ease-in}
+    14% {transform:translateY(5px);animation-timing-function:ease-out}
+    28% {transform:translateY(-2px);opacity:1}
+    46% {
+      transform:translate(calc(.35 * var(--drift)),-5px) rotate(calc(.35 * var(--angle))) scale(.94);
+      opacity:1;animation-timing-function:ease-in;
+    }
+    100% {transform:translate(var(--drift),var(--fall)) rotate(var(--angle)) scale(.48);opacity:0}
+  }
+  .on-path .dust-puff {
+    background:#e2dcea;
+    box-shadow:-.56em .2em 0 -.16em #d5ccdf,.42em .28em 0 -.08em #c6bbd5;
+    font-size:calc(var(--puff-size) * .5);
+    animation-name:ol-dust;
+  }
+  @keyframes ol-dust {
+    0% {opacity:0;transform:translate(-50%,-50%) scale(.12)}
+    21% {opacity:.85}
+    100% {opacity:0;transform:translate(calc(-50% + var(--drift)),calc(-50% + var(--lift))) scale(1.35)}
+  }
+  #app .path-screen:not([data-mechanic=writing]) #feedback.is-wrong {
+    animation:ol-correction .24s .39s ease-out backwards;
+  }
+  @keyframes ol-correction {from {opacity:0;translate:0 8px}}
+}
+
 #app .path-screen #match-source {display:block;width:100%;padding:0}
 #app .path-screen .chain b {padding-inline:1.3cqw}
 #app .path-screen .paircard .ic {display:grid;place-items:center}
@@ -733,8 +802,22 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app #topics-screen.path-screen .topic .key {height:33cqw;font-size:5.2cqw}
 #app #topics-screen.path-screen .topic .key img {height:20cqw}
 #app #topics-screen.path-screen .topic-tiles {padding:5.3cqw;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5cqw}
-#app #topics-screen.path-screen .topic-choice {display:grid;gap:0;min-height:30cqw;aspect-ratio:auto}
-#app #topics-screen.path-screen .topic-choice img {width:16cqw;height:16cqw}
+#app #topics-screen.path-screen .topic-choice {
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
+  gap:1.6cqw;min-height:30cqw;aspect-ratio:auto;padding:2cqw 1.6cqw 3.6cqw;
+}
+/* Własny wiersz dla rysunku. Szerokość liczymy względem wnętrza kafelka. */
+#app #topics-screen.path-screen .topic-art {
+  position:static;grid-area:1/1;transform:rotate(var(--art-turn,-7deg));
+  width:clamp(58px,34cqw,120px);height:auto;aspect-ratio:1;object-fit:contain;
+}
+#app #topics-screen.path-screen :is(.topic-options,.topic-connector) {
+  position:static;grid-area:2/1;transform:none;place-items:center;
+}
+#app #topics-screen.path-screen .topic-options {
+  width:min(100%,264px);grid-template-columns:1fr clamp(26px,18cqi,50px) 1fr;
+}
+#app #topics-screen.path-screen .topic-connector {font-size:clamp(12px,5.5cqi,18px)}
 #app #topics-screen.path-screen .head .subhead {font-size:6.7cqw}
 #app #topics-screen.path-screen > .tinybtn {min-height:44px;margin-bottom:2cqw}
 #app #topics-screen.path-screen #retry-mistakes-button {width:auto;margin:2cqw 5.3cqw 3cqw;font-size:4.75cqw;min-height:11cqw}

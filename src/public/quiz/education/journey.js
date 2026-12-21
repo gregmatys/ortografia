@@ -17,6 +17,9 @@ const startLight = `<span aria-hidden="true" class="start-light">
   </svg>
 </span>`;
 
+const startFace = (label, light = "") =>
+  `<span class="key primary">${label}${I("arrow-right")}${light}</span>`;
+
 function createCredits() {
   const footer = document.querySelector(".book-footer");
   const dialog = document.createElement("dialog");
@@ -167,12 +170,12 @@ export function createJourney(el, course, begin) {
       <label>Jak masz na imię?<span class="namebox">${I("pencil")}
         <input type="text" name="nickname" autocomplete="off" placeholder="Twoje imię" maxlength="18" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="nickname-info"></span></label>
       <span class="meta" id="nickname-info">Możesz też podać pseudonim.</span></div>
-      <div class="seat">${primary("Dalej","name")}${btn("skip-name","Pomiń","tinybtn")}</div>` :
+      <div class="seat">${btn("name",startFace("Dalej"),"start-action")}${btn("skip-name","Pomiń","tinybtn")}</div>` :
       `<div class="page taped grade-question"><h3 id="grade-heading">Do której klasy chodzisz?</h3>
        <span class="meta">Dobiorę dla Ciebie pierwsze słowa.</span>
        <div id="school-grade" class="grade" role="group" aria-labelledby="grade-heading">
          ${Array.from({length:8},(_,i) => btn("grade:"+(i+1), i+1, "key lilac", "Klasa "+(i+1))).join("")}
-       </div></div><div class="seat">${primary("Zaczynajmy","begin")}${btn("skip-grade","Pomiń wybór klasy","tinybtn")}</div>`;
+       </div></div><div class="seat">${btn("begin",startFace("Zaczynajmy"),"start-action")}${btn("skip-grade","Pomiń wybór klasy","tinybtn")}</div>`;
     paint(ask ? "name" : "grade", cover(intro,"stand",form), ask ? "Jak masz na imię?" : "Do której klasy chodzisz?");
     greeting(ask ? "Cześć! Jestem Kropka." : nickname ? (nickname.length > 8 ? "Hej, " : "Miło Cię poznać, ") + nickname + "!" : "Miło Cię poznać!");
     if (ask) root.querySelector("input[name=nickname]").value = nickname;
@@ -209,8 +212,8 @@ export function createJourney(el, course, begin) {
       ({ "o-swap":"Co łączy stół i stoły?", "o-match":"Poszukamy par?", "o-memory":"Pamiętasz wróbla?" })[current.id] ??
       (current.mechanic === "proof" ? "Złapmy błąd!" : data.rounds.length ? "Gramy dalej?" : "Zagramy razem?"));
     el.homePath = root.querySelector("#home-path");
-    el.startAuto.className = "key primary";
-    el.startAuto.innerHTML = (r ? "Wznów" : suggested ? "Powtórz 5 słów" : "Zaczynajmy") + I("arrow-right") + startLight;
+    el.startAuto.className = "start-action";
+    el.startAuto.innerHTML = startFace(r ? "Wznów" : suggested ? "Powtórz 5 słów" : "Zaczynajmy", startLight);
     root.querySelector(".start-target").replaceWith(el.startAuto);
     if (review) root.querySelector('[data-action="review"]').id = "lesson-review";
     if (late) root.querySelector(".savedstory").id = "resume-story";

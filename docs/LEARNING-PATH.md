@@ -56,6 +56,8 @@ Pięć odznak upamiętnia pierwszą rundę, rundę bez błędu, pierwszą opanow
 
 ## Materiały Kropki
 
+Gdy Kropka stoi na czterech nogach, żółty plecak spoczywa na grzbiecie. W tej pozie pomijamy widoczne szelki i dodatkową łapkę trzymającą pasek. Fioletowa chustka z białym „ó” pozostaje na szyi.
+
 Wykorzystano dotychczasowe pozy, mimikę, nagrania słów, reakcji, reguł i podsumowań. Pieczątki i trasę rysują SVG i CSS. Nie ma brakujących ilustracji. Nowe kwestie są tekstowe, podobnie jak dotychczasowe powitania. Jeśli Kropka ma je również wypowiadać, do nagrania w ElevenLabs głosem Magdaleny są następujące kwestie.
 
 1. Pamiętasz jeszcze te słówka?
