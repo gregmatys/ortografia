@@ -5,6 +5,18 @@ import { chapters, locate, btn, primary, pic, llama, spark, speaker, close, top,
 const brand = `<button type="button" class="wordmark" data-action="about" aria-label="O grze OrtoLama" aria-haspopup="dialog" title="O grze">
   <span class="tiles" aria-hidden="true"><b>ó</b><b>ś</b><b>ż</b></span>OrtoLama${document.querySelector(".brand small") ? "<small>TEST</small>" : ""}${I("info")}</button>`;
 
+const startLight = `<span aria-hidden="true" class="start-light">
+  <i></i>
+  <svg viewBox="0 0 64 54" focusable="false">
+    <path d="M2 10h18l14-7-3 8 13-2-4 8 16-4-12 14 7-1-6 17"
+      stroke="#fffde7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <g>
+      <path d="M48 4q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11Z" fill="#fffde7"/>
+      <path d="m55 8 4-4m-2 17 4 2" stroke="#ffe477" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </svg>
+</span>`;
+
 function createCredits() {
   const footer = document.querySelector(".book-footer");
   const dialog = document.createElement("dialog");
@@ -84,6 +96,8 @@ export function createJourney(el, course, begin) {
   const { data } = course;
   const credits = createCredits();
   const root = el.startScreen;
+  // Kartkę i przyciski kursu animujemy razem, bez drugiego wejścia z szablonu quizu.
+  for (const item of root.querySelectorAll("[data-enter]")) item.removeAttribute("data-enter");
   const summary = document.createElement("section");
   summary.id = "lesson-history";
   el.myProgressTitle.after(summary);
@@ -196,7 +210,7 @@ export function createJourney(el, course, begin) {
       (current.mechanic === "proof" ? "Złapmy błąd!" : data.rounds.length ? "Gramy dalej?" : "Zagramy razem?"));
     el.homePath = root.querySelector("#home-path");
     el.startAuto.className = "key primary";
-    el.startAuto.innerHTML = (r ? "Wznów" : suggested ? "Powtórz 5 słów" : "Zaczynajmy") + I("arrow-right");
+    el.startAuto.innerHTML = (r ? "Wznów" : suggested ? "Powtórz 5 słów" : "Zaczynajmy") + I("arrow-right") + startLight;
     root.querySelector(".start-target").replaceWith(el.startAuto);
     if (review) root.querySelector('[data-action="review"]').id = "lesson-review";
     if (late) root.querySelector(".savedstory").id = "resume-story";

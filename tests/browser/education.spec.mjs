@@ -178,8 +178,45 @@ test("Koniec lekcji · gwiazdki migoczą niezależnie i respektują ograniczenie
   await page.emulateMedia({reducedMotion:"no-preference"});
   await expect(spark).toHaveCSS("animation-iteration-count","infinite");
   await expect(hero).toHaveCSS("animation-name",/ol-hop/);
-  const shadow = await page.locator(".hero").evaluate(el => getComputedStyle(el,"::after").animationDuration);
-  expect(shadow).toBe(await hero.evaluate(el => getComputedStyle(el).animationDuration.split(",").at(-1).trim()));
+  const timing = await hero.evaluate(el => {
+    const pair = style => [style.animationDuration, style.animationDelay];
+    return [pair(getComputedStyle(el)), pair(getComputedStyle(el.parentElement, "::after"))];
+  });
+  expect(timing[1]).toEqual(timing[0]);
+});
+
+test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie ruchu", async ({ page }) => {
+  await page.setViewportSize({width:375,height:812});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto(url);
+  await expect(page.locator(".hero .stand")).toHaveCSS("animation-name","ol-hello");
+  await click(page, '[data-action="skip-name"]');
+  await click(page, '[data-action="skip-grade"]');
+  await click(page, "#quiz-back");
+  const start = page.getByRole("button", {name:"Wznów", exact:true});
+  const light = start.locator(".start-light");
+  await expect(start).toBeInViewport({ratio:1});
+  await expect(page.locator("#start-screen [data-enter]")).toHaveCount(0);
+  await expect(page.locator(".hero .run")).toHaveCSS("animation-name",/ol-leap/);
+  await expect(page.locator(".hero .say")).toHaveCSS("animation-name","ol-greeting");
+  await expect(light).toHaveCSS("pointer-events","none");
+  await expect(light.locator("svg > path")).toHaveCSS("animation-iteration-count","infinite");
+  expect(await light.locator("i").evaluate(el => getComputedStyle(el, "::before").animationName)).toBe("ol-glint");
+  for (const size of [{width:320,height:640},{width:1024,height:768},{width:768,height:1024}]) {
+    await page.setViewportSize(size);
+    const rect = await light.locator("svg").boundingBox();
+    const board = await page.locator("#start-screen").boundingBox();
+    expect(rect.x + rect.width).toBeLessThanOrEqual(board.x + board.width);
+  }
+  const position = await start.boundingBox();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect(light).toBeHidden();
+  await expect(start.locator(".icon")).toHaveCSS("animation-name","none");
+  await expect(page.locator("#home-path")).toHaveCSS("animation-name","none");
+  expect(await start.boundingBox()).toEqual(position);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await start.click();
+  await expect(page.locator("#quiz-screen")).toBeVisible();
 });
 
 test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiarów", async ({ page }) => {

@@ -78,7 +78,7 @@ if (education) {
   const styles = ['view.css', 'tablet.css'].map(name =>
     `<link rel="stylesheet" href="/quiz/education/${name}?v=${stamp(read(bank+'/education/'+name))}">`
   );
-  page = page.replace('</head>', styles.join('\n') + '</head>');
+  page = page.replace('</head>', '<link rel="preload" as="image" href="/quiz/kropka.webp">\n' + styles.join('\n') + '</head>');
 }
 page = page.replace(/\/quiz\/app\.js\?v=[^"]+/, '/quiz/app.js?v='+stamp(app));
 page = replaceOne(page, '<a href="/postepy">Panel autora</a>', '<a href="/prywatnosc.html">Prywatność</a>');

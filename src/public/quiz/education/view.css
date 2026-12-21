@@ -1,5 +1,10 @@
 /* Widoki kursu. Na telefonie jednostką układu jest szerokość planszy.
    Na desktopie scena i kartka mają niezależne kontenery. */
+/* Przed uruchomieniem kursu w HTML jest jeszcze ekran starego quizu. */
+@media (scripting:enabled) {
+  body:has(#start-screen.other-view) {background:#4a336f}
+  body:has(#start-screen.other-view) :is(.page-shell,.book-footer) {visibility:hidden}
+}
 body.on-path {
   --frame: min(100%, clamp(360px, 51svh, 510px));
   --screen-height: max(100svh, 165cqw);
@@ -418,22 +423,117 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
   #app .path-screen .grade-question .grade {gap:2.4cqw}
   #app .path-screen .routepad {margin-top:6cqw;height:105cqw}
 }
+#app #start-auto .start-light {display:none;pointer-events:none}
+#app [data-page=home] .hero .say:after {left:62%}
 @media (prefers-reduced-motion:no-preference) {
-  #app .path-screen .hero {
-    --welcome:welcome-llama .45s cubic-bezier(.15,.83,.3,1.3);
-    --jump-cycle:2.9s .45s ease-in-out infinite;
+  /* Nie powtarzaj wschodu słońca przy przejściu od imienia do klasy. */
+  #app :is([data-page=home],[data-page=name]) .sunny {
+    animation:ol-sunrise .82s cubic-bezier(.2,.72,.24,1) backwards;
   }
-  #app .path-screen .hero .lama {animation:var(--welcome)}
-  #app .path-screen .hero .run {animation:var(--welcome),ol-hop var(--jump-cycle)}
-  #app .path-screen .hero:has(.run)::after {animation:ol-hop-shadow var(--jump-cycle)}
-  #app .path-screen .hero .say, #app .path-screen .entry .page, #app .path-screen .recap,
+  #app :is([data-page=home],[data-page=name]) :is(.peak,.mount) {
+    animation:ol-horizon .64s cubic-bezier(.18,.75,.22,1) backwards;
+  }
+  @keyframes ol-sunrise {
+    from {opacity:0;translate:0 6cqw;scale:.76}
+    50% {opacity:1}
+  }
+  @keyframes ol-horizon {from {translate:0 3cqw}}
+
+  /* Ruch w poziomie trwa bez zatrzymania na szczycie skoku. Cień podąża za Kropką. */
+  #app [data-page=home] .hero {
+    --arrival:.64s .04s ease-out backwards;
+    --jump-cycle:2.9s .68s ease-in-out infinite;
+  }
+  #app .path-screen .hero .run {animation:ol-leap var(--arrival),ol-hop var(--jump-cycle)}
+  #app .path-screen .hero:has(.run)::after {animation:ol-land var(--arrival),ol-hop-shadow var(--jump-cycle)}
+  @keyframes ol-leap {
+    from {opacity:0;translate:-16cqw;transform:translateY(6%) rotate(-9deg) scale(.89)}
+    42% {opacity:1;transform:translateY(-9%) rotate(-4deg);animation-timing-function:ease-in}
+    75% {translate:0;transform:translateY(3%) rotate(1.5deg)}
+  }
+  @keyframes ol-land {
+    from {opacity:0;translate:-16cqw;scale:.78}
+    42% {opacity:.48;scale:.74;animation-timing-function:ease-in}
+    75% {opacity:1;translate:0;scale:1.05}
+  }
+  #app [data-page=name] .hero .stand {
+    transform-origin:50% 92%;
+    animation:ol-hello .56s ease-out backwards;
+  }
+  @keyframes ol-hello {
+    from {opacity:0;rotate:-6deg;scale:.86}
+    62% {opacity:1;rotate:1.5deg;scale:1.02}
+  }
+  #app .fordesk .hero .say {
+    transform-origin:62% 100%;
+    animation:ol-greeting .36s .33s ease-out backwards;
+  }
+  #app .onboarding .hero .say {transform-origin:54% 100%;animation-delay:.19s}
+  #app [data-page=grade] .hero .say {animation-delay:0s}
+  @keyframes ol-greeting {
+    from {opacity:0;scale:.74;rotate:2deg}
+    64% {opacity:1;scale:1.035;rotate:-.6deg}
+  }
+  /* Własny obrót kartki zostaje zachowany przez cały ruch. */
+  #app .fordesk .entry .page {animation:ol-card .45s .09s cubic-bezier(.2,.8,.25,1) backwards}
+  @keyframes ol-card {
+    from {opacity:.2;translate:0 4cqw;rotate:1.6deg;scale:.97}
+    72% {opacity:1;translate:0 -.4cqw;rotate:-.18deg;scale:1}
+  }
+  #app #home-path .token.now {animation:ol-step .35s .4s ease-out backwards}
+  @keyframes ol-step {
+    from {scale:.76}
+    60% {scale:1.08}
+  }
+  #app .fordesk .seat {animation:ol-ready .34s .14s ease-out backwards}
+  @keyframes ol-ready {from {opacity:.46}}
+
+  /* Refleks przechodzi pod napisem. Tylko on jest przycinany do kształtu klawisza. */
+  #app #start-auto {--cue:5.6s 1.1s linear infinite backwards}
+  #app #start-auto:not(:disabled,:active,:focus-visible) .start-light {
+    display:block;position:absolute;inset:0;border-radius:inherit;z-index:-1;
+  }
+  #app .start-light i {position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+  #app .start-light i::before {
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(112deg,transparent 32%,#fff9d240 40%,#fffbe491 40% 47%,
+      transparent 47% 50%,#fffde966 50% 52%,transparent 52%);
+    animation:ol-glint var(--cue);
+  }
+  #app .start-light svg {position:absolute;width:17cqw;right:-4.8cqw;top:-2.5cqw;overflow:visible}
+  #app .start-light svg > path {
+    stroke-dasharray:126;
+    animation:ol-bolt var(--cue);
+  }
+  #app .start-light g {transform-origin:48px 15px;animation:ol-flash var(--cue)}
+  #app #start-auto:not(:disabled,:active,:focus-visible) > .icon {animation:ol-nudge var(--cue)}
+  @keyframes ol-glint {
+    0% {transform:translateX(-65%)}
+    13%,100% {transform:translateX(78%)}
+  }
+  @keyframes ol-bolt {
+    0%,9% {stroke-dashoffset:126;opacity:0}
+    10% {opacity:1}
+    13% {stroke-dashoffset:0}
+    16% {opacity:1}
+    17%,100% {stroke-dashoffset:-126;opacity:0}
+  }
+  @keyframes ol-flash {
+    0%,11%,19%,100% {opacity:0;transform:scale(.3)}
+    14% {opacity:1;transform:scale(1)}
+  }
+  @keyframes ol-nudge {
+    0%,9%,18%,100% {translate:0}
+    13% {translate:1cqw;animation-timing-function:ease-out}
+  }
+
+  #app .path-screen .recap,
   #app .path-screen .routepad, #lesson-intro .example {animation:ol-appear .3s ease-out backwards}
   #app .path-screen .panorama .cloud {animation:breeze 19s ease-in-out infinite alternate}
   #app .path-screen .panorama .tiny {animation-direction:alternate-reverse;animation-duration:26s}
   #app .path-screen .spark {animation:twinkle 3s ease-in-out infinite alternate}
   #app .path-screen .spark:nth-child(odd) {animation-delay:-2s}
   #app .path-screen .spark:nth-child(3n) {animation-duration:3.7s;animation-delay:-4s}
-  @keyframes welcome-llama {from{translate:0 3cqw;rotate:-4deg}to{translate:none;rotate:none}}
   @keyframes ol-hop {50%{transform:translateY(-4.5%) rotate(-1.5deg)}}
   @keyframes ol-hop-shadow {50%{transform:scale(.88,.9);opacity:.68}}
   @keyframes breeze {from{translate:-2cqw 0}to{translate:3cqw 1cqw}}
