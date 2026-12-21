@@ -213,6 +213,7 @@ test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektuj
   await page.emulateMedia({reducedMotion:"reduce"});
   for (const card of await cards.all()) await expect(card).toHaveCSS("animation-name", "none");
   await expect(page.locator("#result-title")).toHaveCSS("animation-name", "none");
+  await expect(page.locator("#kropka-result .kropka-motion")).toBeHidden();
   expect((await cue())[0]).toBe("none");
   await expect(page.locator("#round-coins .coin-icon")).toHaveCSS("animation-name", "none");
   await expect(stars.first()).toHaveCSS("animation-name", "none");
@@ -264,6 +265,10 @@ test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie 
   await page.goto(url);
   await expect(page.locator(".hero .stand")).toHaveCSS("animation-name","ol-hello");
   await expect(page.locator(".hero .stand")).toHaveCSS("background-image",/kropka-stand\.webp/);
+  const face = page.locator(".hero .stand .kropka-motion");
+  await expect(face).toHaveCSS("animation-name", "kropka-blink", { pseudo: "before" });
+  await expect(face).toHaveCSS("animation-name", "kropka-smile", { pseudo: "after" });
+  await expect(face).toHaveCSS("background-image", /kropka-mimika\.svg/, { pseudo: "before" });
   const shimmer = locator => locator.evaluate(el => getComputedStyle(el, "::after").animationName);
   expect(await shimmer(page.locator('[data-action="name"] .primary'))).toBe("ol-guide");
   await click(page, '[data-action="skip-name"]');

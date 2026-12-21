@@ -33,7 +33,25 @@
   --kropka-size: clamp(88px, calc(16 * var(--screen-unit)), 144px);
   --bubble-lift: calc(.28 * var(--kropka-size));
 }
-.kropka[data-pose="think"]::before { background-position: 100% 0; }
+.kropka:is([data-pose=smile], [data-pose=think])::before,
+.kropka-welcome .kropka:not([data-pose])::before {
+  background: url("./kropka-stand.webp") center / contain no-repeat;
+}
+/* Zamyślona Kropka ma ten sam plecak i chustkę. Z drugiej pozy bierzemy
+   tylko buzię, przesuniętą w atlasie o 24 piksele względem sylwetki. */
+.kropka[data-pose=think]::after, .lama.think::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translateX(-46.2%);
+  background: url("./kropka.webp") 100% 0 / 200% 200% no-repeat;
+  -webkit-mask: linear-gradient(black 39%, transparent 42.2%);
+  mask: linear-gradient(black 39%, transparent 42.2%);
+}
+.kropka[data-pose=think]::after { width: var(--kropka-size); }
 .kropka[data-pose="run"] { width: calc(.8 * var(--kropka-size)); }
 .kropka[data-pose="run"]::before { background-position: 0 100%; }
 
@@ -163,4 +181,143 @@
 @media (max-width: 610px), (max-height: 700px) {
   .kropka-welcome { --kropka-size: clamp(66px, calc(11 * var(--screen-unit)), 86px); }
   .kropka-tip { --kropka-size: 50px; }
+}
+
+.kropka-motion { display: none; }
+
+/* Osobne klatki oczu i pyszczka. Kolumna zerowa odsłania oryginalną ilustrację. */
+@media (prefers-reduced-motion: no-preference) {
+  .kropka-motion {
+    display: block;
+    --pose: 0;
+    --eyes: kropka-blink;
+    --lips: kropka-smile;
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+  }
+  .kropka > .kropka-motion {
+    left: 50%;
+    width: var(--kropka-size);
+    transform: translateX(-50%);
+  }
+  :is([data-pose=think], .lama.think) > .kropka-motion {
+    --pose: 1;
+    z-index: 1;
+    translate: 3.8% 0;
+    --eyes: kropka-ponder;
+    --lips: kropka-hmm;
+  }
+  :is([data-pose=run], .lama.run) > .kropka-motion {
+    --pose: 2;
+    --eyes: kropka-peek;
+  }
+  :is([data-pose=cup], .lama.prize) > .kropka-motion {
+    --pose: 3;
+    --eyes: kropka-cheer;
+  }
+
+  .kropka-motion::before, .kropka-motion::after {
+    content: "";
+    position: absolute;
+    left: calc(20000% / 627);
+    top: calc(11000% / 627);
+    width: calc(32000% / 627);
+    height: calc(18000% / 627);
+    background: url("./kropka-mimika.svg") 0 0 / 500% 1000% no-repeat;
+    background-position-y: calc(var(--pose) * 100% / 9);
+    animation: var(--eyes) 6.4s step-end infinite;
+  }
+  .kropka-motion::after {
+    background-position-y: calc((var(--pose) + 4) * 100% / 9);
+    animation-name: var(--lips);
+  }
+  .kropka-motion[data-mouth]::after {
+    animation: none;
+    background-position-x: var(--mouth-frame);
+  }
+  @keyframes kropka-blink {
+    0%, 15%, 50%, 73%, 100% { background-position-x: 0%; }
+    11%, 14%, 46%, 49% { background-position-x: 25%; }
+    12%, 47% { background-position-x: 50%; }
+    38% { background-position-x: 100%; }
+    67% { background-position-x: 75%; }
+  }
+  @keyframes kropka-ponder {
+    0%, 28%, 77%, 100% { background-position-x: 0%; }
+    8%, 11%, 73%, 76% { background-position-x: 25%; }
+    9%, 74% { background-position-x: 50%; }
+    12% { background-position-x: 75%; }
+    60% { background-position-x: 100%; }
+  }
+  @keyframes kropka-peek {
+    0%, 21%, 63%, 100% { background-position-x: 0%; }
+    6% { background-position-x: 100%; }
+    49%, 61% { background-position-x: 25%; }
+    51% { background-position-x: 50%; }
+  }
+  @keyframes kropka-cheer {
+    0%, 23%, 62%, 100% { background-position-x: 0%; }
+    5%, 60% { background-position-x: 100%; }
+    10%, 21%, 50% { background-position-x: 25%; }
+    12%, 52% { background-position-x: 50%; }
+    56% { background-position-x: 75%; }
+  }
+  @keyframes kropka-smile {
+    0%, 44%, 66% { background-position-x: 25%; }
+    4%, 41%, 49%, 69% { background-position-x: 50%; }
+    7%, 14%, 51%, 73%, 100% { background-position-x: 0%; }
+    9%, 71% { background-position-x: 100%; }
+  }
+  @keyframes kropka-hmm {
+    0%, 24%, 69%, 100% { background-position-x: 0%; }
+    13%, 64% { background-position-x: 25%; }
+    61% { background-position-x: 75%; }
+  }
+
+  /* W małych portretach każdy rysunek ma inny środek oka i noska. */
+  .kropka-face .kropka-motion {
+    --eye-x: 99;
+    --eye-y: 108;
+    --nose-x: 143;
+    --nose-y: 112;
+    --eyes: kropka-tip-blink;
+    --lips: none;
+  }
+  .kropka-face .kropka-motion::before, .kropka-face .kropka-motion::after {
+    width: calc(16000% / 192);
+    height: calc(9000% / 192);
+    left: calc((var(--eye-x) - 80) * 100% / 192);
+    top: calc((var(--eye-y) - 45) * 100% / 192);
+    background-position-y: calc(800% / 9);
+  }
+  .kropka-face .kropka-motion::after {
+    left: calc((var(--nose-x) - 80) * 100% / 192);
+    top: calc((var(--nose-y) - 45) * 100% / 192);
+    background-position-y: 100%;
+  }
+  .kropka-tip[aria-expanded=true] .kropka-motion,
+  [data-face=think] .kropka-motion { --eye-x: 89; --eye-y: 108; --nose-x: 131; --nose-y: 115; }
+  [data-face=surprise] .kropka-motion { --eye-x: 97; --eye-y: 106; --nose-x: 140; --nose-y: 116; }
+  [data-face=wink] .kropka-motion {
+    --eye-x: 86; --eye-y: 107; --nose-x: 130; --eyes: kropka-wink;
+  }
+  [data-face=laugh] .kropka-motion { --nose-x: 124; --eyes: none; --lips: kropka-giggle; }
+  [data-face=sweat] .kropka-motion { --nose-x: 128; --eyes: none; --lips: kropka-giggle; }
+  [data-face=kind] .kropka-motion { --nose-x: 121; --nose-y: 121; --eyes: none; }
+  @keyframes kropka-tip-blink {
+    0%, 18%, 81%, 100% { background-position-x: 0%; }
+    14%, 17%, 77%, 80% { background-position-x: 75%; }
+    15%, 78% { background-position-x: 100%; }
+  }
+  @keyframes kropka-wink {
+    0%, 9% { background-position-x: 25%; }
+    2%, 8%, 12% { background-position-x: 50%; }
+    3%, 13%, 100% { background-position-x: 0%; }
+  }
+  @keyframes kropka-giggle {
+    0%, 7% { background-position-x: 50%; }
+    2%, 9%, 100% { background-position-x: 0%; }
+    5% { background-position-x: 100%; }
+  }
 }

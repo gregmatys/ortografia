@@ -116,6 +116,14 @@ async function finish(page, questions, mistakes = []) {
     await page.locator("#feedback-next").evaluate(button => button.click());
   }
   await expect(page.locator("#result-screen")).toBeVisible();
+  const next = page.locator("#result-home");
+  await expect(next).toBeEnabled();
+  if (await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    await expect(next).toHaveCSS("animation-name", "none", { pseudo: "after" });
+    return;
+  }
+  await expect(next).toHaveCSS("animation-name", "ol-guide", { pseudo: "after" });
+  await expect(next).toHaveCSS("animation-iteration-count", "infinite", { pseudo: "after" });
 }
 
 test("iOS offline · awanse, wznowienie po odpowiedzi, powtórka i zmiana profilu", async ({ browser }, testInfo) => {
@@ -229,7 +237,9 @@ test("WWW · zapis pakietu, ponowne otwarcie offline, Graj dalej i edycja pseud
     await page.screenshot({path:testInfo.outputPath("www-start.png"), fullPage:true});
     await context.setOffline(true);
     await page.reload();
+    await expect(page.locator("#start-auto")).toHaveCSS("animation-name", "ol-guide", { pseudo: "after" });
     await page.getByRole("button", { name: "Zaczynajmy" }).tap();
+    await expect(page.locator("#answer-grid button").first()).toHaveCSS("animation-name", "none", { pseudo: "after" });
     const current = () => page.evaluate(k => JSON.parse(localStorage[k]).round, active);
     const round = await current();
     expect(round.step).toBe("start");
@@ -240,6 +250,8 @@ test("WWW · zapis pakietu, ponowne otwarcie offline, Graj dalej i edycja pseud
     await page.locator("#kropka-tip").tap();
     await page.locator("#quiz-back").tap();
     await expect(page.locator("#resume-round")).toBeVisible();
+    await expect(page.locator("#resume-round")).toHaveCSS("animation-name", "ol-guide", { pseudo: "after" });
+    await expect(page.locator("#start-auto")).toHaveCSS("animation-name", "none", { pseudo: "after" });
     await page.reload();
     await page.locator("#resume-round").tap();
     expect((await current()).id).toBe(round.id);

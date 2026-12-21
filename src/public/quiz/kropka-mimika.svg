@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1800" preserveAspectRatio="none">
+  <!-- Komórka 320 × 180 odpowiada wycinkowi (200,110) planszy 627 × 627.
+       Kolumna 0 odsłania ilustrację. Najpierw oczy, potem usta w tej samej kolejności póz. -->
+  <defs>
+    <linearGradient id="fur" x2="0" y2="1">
+      <stop stop-color="#fbe9cf"/><stop offset="1" stop-color="#fcead2"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fcca85"/><stop offset="1" stop-color="#fdca86"/>
+    </linearGradient>
+    <radialGradient id="blush">
+      <stop stop-color="#fd957c" stop-opacity=".72"/><stop offset="1" stop-color="#fd957c" stop-opacity="0"/>
+    </radialGradient>
+    <g id="eye">
+      <path fill="#48282a" d="M-28 1C-28-39 23-45 27-4 30 36-25 43-28 1"/>
+      <ellipse cx="1" cy="3" rx="26" ry="27" fill="#fffcf8"/>
+      <ellipse cx="5" cy="3" rx="21" ry="24" fill="#422425"/>
+      <circle cx="12" cy="-9" r="6" fill="#fff"/><circle cx="-4" cy="14" r="2.8" fill="#ae7461"/>
+    </g>
+    <g id="half">
+      <path fill="#fffdfa" d="M-27 4Q-4-18 27-4C26 27-20 34-27 4"/>
+      <path fill="#452628" d="M-19 1Q1-12 22-4C23 27-19 30-19 1"/>
+      <circle cx="10" cy="0" r="4.7" fill="#fff"/>
+      <path fill="#46272a" d="M-29 5C-21-15 13-21 29-5Q31 3 23 0Q-1-8-22 8Q-30 12-29 5"/>
+    </g>
+    <path id="happy" fill="#442528" d="M-29 10C-26-18 9-27 27-6Q33 4 24 4C8-7-8-4-20 14Q-30 19-29 10"/>
+    <path id="shut" fill="#47292b" d="M-28-1Q-28-8-21-4Q1 8 21-10Q28-14 28-6C21 9-11 20-26 4Z"/>
+    <g id="far">
+      <path d="M-16 9C-24-27 8-25 16-1Q20 9 14 17Q5 11-16 9" fill="#462629"/>
+      <circle cx="2" cy="-7" r="4.8" fill="#fff"/>
+    </g>
+    <!-- Powitanie. Dolna krawędź dalszego oka biegnie wzdłuż noska. -->
+    <path id="left" fill="url(#fur)" d="M296 202C297 160 350 158 358 195Q361 210 354 225C341 247 294 245 296 202"/>
+    <path id="right" fill="url(#fur)" d="M400 177Q398 154 412 151C434 145 448 176 439 199L433 198Q420 177 400 177"/>
+    <g id="both"><use href="#left"/><use href="#right"/></g>
+    <ellipse id="cheek" rx="25" ry="14" fill="url(#blush)"/>
+    <g id="welcome-half">
+      <use href="#both"/><use href="#half" x="328" y="205"/>
+      <path fill="#462729" d="M402 167Q422 150 437 177Q439 185 432 181Q417 171 405 174Q399 173 402 167"/>
+    </g>
+    <g id="welcome-blink">
+      <use href="#both"/><use href="#shut" x="328" y="207"/>
+      <path fill="#47292b" d="M404 165Q423 176 433 165Q440 166 435 174Q424 184 404 172Q399 168 404 165"/>
+    </g>
+    <g id="welcome-wink">
+      <use href="#left"/><use href="#happy" x="328" y="206"/><use href="#cheek" x="320" y="229"/>
+    </g>
+    <g id="welcome-look">
+      <use href="#left"/><use href="#eye" x="328" y="205"/>
+    </g>
+    <!-- Zamyślenie. -->
+    <g id="thought">
+      <path fill="url(#fur)" d="M272 205C274 165 335 159 342 205Q337 217 336 232C311 258 270 239 272 205"/>
+      <path fill="url(#fur)" d="M380 187C353 137 411 133 412 180Q412 191 403 197Q392 187 380 187"/>
+    </g>
+    <g id="thought-half">
+      <use href="#thought"/><use href="#half" x="307" y="210"/>
+      <path fill="#47292b" d="M374 168Q397 154 407 176Q408 187 400 185L381 180Q374 176 374 168"/>
+    </g>
+    <g id="thought-blink">
+      <use href="#thought"/><use href="#shut" x="308" y="211"/>
+      <path fill="#47292b" d="M375 168Q391 177 404 166Q411 166 407 174Q392 188 375 175Q371 170 375 168"/>
+    </g>
+    <g id="thought-look">
+      <use href="#thought"/><use href="#eye" x="306" y="210"/><use href="#far" x="390" y="175"/>
+    </g>
+    <g id="thought-down">
+      <use href="#thought"/><use href="#eye" transform="translate(307 212) rotate(24)"/>
+      <use href="#far" transform="translate(390 177) rotate(10)"/>
+    </g>
+    <!-- W biegu widać tylko bliższe oko. -->
+    <path id="runner" fill="url(#fur)" d="M363 208Q378 158 420 180Q429 187 428 199Q427 209 405 208L380 225Q357 226 363 208"/>
+    <g id="running-half"><use href="#runner"/><use href="#half" transform="translate(397 198) rotate(-8)"/></g>
+    <g id="running-wide"><use href="#runner"/><use href="#eye" transform="translate(396 198) rotate(-12)"/></g>
+    <g id="running-blink"><use href="#runner"/><use href="#shut" transform="translate(397 199) rotate(-8)"/></g>
+    <g id="running-joy">
+      <use href="#runner"/><use href="#happy" transform="translate(396 193) rotate(-11)"/>
+      <use href="#cheek" x="388" y="222"/>
+    </g>
+    <!-- Z pucharem. -->
+    <g id="prize">
+      <path fill="url(#fur)" d="M205 203C213 166 249 156 266 184L260 211Q202 232 205 203"/>
+      <path fill="url(#fur)" d="M305 165C307 140 344 138 349 168Q350 177 340 174Q327 165 305 165"/>
+    </g>
+    <g id="prize-half">
+      <use href="#prize"/><use href="#half" transform="translate(236 191) rotate(-8)"/>
+      <path fill="#462829" d="M310 157Q327 142 343 160Q345 169 339 166Q327 161 314 164Q306 164 310 157"/>
+    </g>
+    <g id="prize-wide">
+      <use href="#prize"/><use href="#eye" transform="translate(235 191) rotate(-9)"/>
+      <use href="#far" transform="translate(325 154) rotate(7)"/>
+    </g>
+    <g id="prize-wink">
+      <use href="#prize"/><use href="#happy" transform="translate(236 191) rotate(-8)"/>
+      <use href="#far" transform="translate(325 154) rotate(7)"/>
+      <use href="#cheek" x="233" y="217"/>
+    </g>
+    <g id="prize-joy">
+      <use href="#prize"/><use href="#happy" transform="translate(235 186) rotate(-12)"/>
+      <path fill="#462829" d="M308 157Q325 129 345 155Q350 163 340 162Q323 150 315 162Q304 167 308 157"/>
+      <use href="#cheek" x="232" y="211"/>
+    </g>
+    <!-- Cztery rysunki warg: spoczynek, półuśmiech, zaokrąglenie i szeroki uśmiech.
+         Wspólny punkt zaczepienia pod nosem. -->
+    <path id="cover" fill="url(#gold)" d="M-38 7Q-5-3 30 5C37 32 28 57-3 57Q-42 57-38 7"/>
+    <path id="stem" stroke="#542a21" stroke-width="4.8" stroke-linecap="round" fill="none" d="M8 1L9 16"/>
+    <g id="rest">
+      <use href="#cover"/><use href="#stem"/>
+      <path d="M-30 16Q-15 30 8 18Q19 22 24 13" fill="none" stroke="#502821" stroke-width="6.5" stroke-linecap="round"/>
+    </g>
+    <g id="soft">
+      <use href="#cover"/><use href="#stem"/>
+      <path fill="#572923" d="M-31 16Q-12 22 8 14Q19 17 24 12C30 10 25 36 4 36Q-25 40-31 16"/>
+      <path fill="#ef7863" d="M-18 32Q-8 21 9 34Q-3 39-18 32"/>
+    </g>
+    <g id="round">
+      <use href="#cover"/><use href="#stem"/>
+      <path fill="#512723" d="M-12 30C-13 12 16 7 17 28C18 51-11 53-12 30"/>
+      <path fill="#e97360" d="M-8 41Q1 32 12 40Q3 51-8 41"/>
+    </g>
+    <g id="laugh">
+      <use href="#cover"/><use href="#stem"/>
+      <path fill="#552621" d="M-32 11Q-17 19 9 13Q21 15 26 9C33 10 27 47 2 48C-23 51-39 13-32 11"/>
+      <path fill="#fff8e9" d="M-26 16Q-9 22 21 14Q17 22 0 24Q-20 25-26 16"/>
+      <path fill="#f27866" d="M-20 39Q-6 22 15 44Q0 55-20 39"/>
+    </g>
+    <g id="pondering">
+      <path fill="url(#gold)" d="M-25 7Q0 1 24 6L20 32Q-2 49-27 30Z"/>
+    </g>
+    <g id="purse"><use href="#pondering"/><path d="M-16 17Q-5 24 12 13" stroke="#542922" stroke-linecap="round" stroke-width="6" fill="none"/></g>
+    <g id="murmur"><use href="#pondering"/><path fill="#522725" d="M-17 16Q-6 19 14 12C19 27-15 36-17 16"/></g>
+    <g id="oh"><use href="#pondering"/><ellipse cx="1" cy="22" rx="10" ry="13" fill="#552521"/></g>
+    <g id="ah"><use href="#pondering"/><path fill="#542521" d="M-21 15Q-5 16 14 10C20 37-14 46-21 15"/><path fill="#ef7964" d="M-12 30Q-3 21 8 30Q-1 39-12 30"/></g>
+    <!-- Portrety 192 × 192. Punkt rejestracji oka i ust leży w środku komórki. -->
+    <path id="lid" fill="url(#fur)" d="M-39 1C-37-49 32-48 38-4Q42 35 4 38Q-38 39-39 1"/>
+    <path id="other-lid" fill="url(#fur)" d="M79-22C62-76 120-75 128-30L123-6Q109-21 79-22"/>
+    <path id="lip" fill="url(#gold)" d="M-38 4Q-4-1 35 4C40 36 28 60-2 61Q-45 61-38 4"/>
+  </defs>
+
+  <g transform="translate(-200 -110)">
+    <use href="#welcome-half" x="320"/><use href="#welcome-blink" x="640"/>
+    <use href="#welcome-wink" x="960"/><use href="#welcome-look" x="1280"/>
+  </g>
+  <g transform="translate(-200 70)">
+    <use href="#thought-half" x="320"/><use href="#thought-blink" x="640"/>
+    <use href="#thought-look" x="960"/><use href="#thought-down" x="1280"/>
+  </g>
+  <g transform="translate(-200 250)">
+    <use href="#running-half" x="320"/><use href="#running-wide" x="640"/>
+    <use href="#running-blink" x="960"/><use href="#running-joy" x="1280"/>
+  </g>
+  <g transform="translate(-200 430)">
+    <use href="#prize-half" x="320"/><use href="#prize-wide" x="640"/>
+    <use href="#prize-wink" x="960"/><use href="#prize-joy" x="1280"/>
+  </g>
+  <g transform="translate(204 815)">
+    <use href="#rest" x="320"/><use href="#soft" x="640"/>
+    <use href="#round" x="960"/><use href="#laugh" x="1280"/>
+  </g>
+  <g transform="translate(189 1008)">
+    <use href="#purse" x="320"/><use href="#murmur" x="640"/>
+    <use href="#oh" x="960"/><use href="#ah" x="1280"/>
+  </g>
+  <g transform="translate(-200 970)">
+    <use href="#rest" transform="translate(795 196) rotate(-5) scale(.93)"/>
+    <use href="#soft" transform="translate(1115 196) rotate(-5) scale(.93)"/>
+    <use href="#round" transform="translate(1435 196) rotate(-5) scale(.93)"/>
+    <use href="#laugh" transform="translate(1755 196) rotate(-5) scale(.93)"/>
+  </g>
+  <g transform="translate(-200 1150)">
+    <use href="#rest" transform="translate(624 186) rotate(-8) scale(.92)"/>
+    <use href="#soft" transform="translate(944 186) rotate(-8) scale(.92)"/>
+    <use href="#round" transform="translate(1264 186) rotate(-8) scale(.92)"/>
+    <use href="#laugh" transform="translate(1584 186) rotate(-8) scale(.92)"/>
+  </g>
+  <g transform="translate(0 1530)">
+    <g transform="translate(480 0)"><use href="#lid"/><use href="#eye"/></g>
+    <g transform="translate(800 0)"><use href="#lid"/><use href="#half"/></g>
+    <g transform="translate(1120 0)">
+      <use href="#lid"/><use href="#other-lid"/><use href="#half"/>
+      <path d="M85-37Q101-58 119-35Q121-29 113-30Q103-35 88-29Q81-29 85-37" fill="#452628"/>
+    </g>
+    <g transform="translate(1440 0)">
+      <use href="#lid"/><use href="#other-lid"/><use href="#shut"/>
+      <path d="M84-44Q99-33 115-44Q126-46 121-37Q102-19 84-37Q81-40 84-44" fill="#452628"/>
+    </g>
+  </g>
+  <g transform="translate(0 1710)">
+    <g transform="translate(480 0)"><use href="#lip"/><use href="#rest"/></g>
+    <g transform="translate(800 0)"><use href="#lip"/><use href="#soft"/></g>
+    <g transform="translate(1120 0)"><use href="#lip"/><use href="#round"/></g>
+    <g transform="translate(1440 0)"><use href="#lip"/><use href="#laugh"/></g>
+  </g>
+</svg>

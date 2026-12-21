@@ -98,8 +98,18 @@ test('Kropka sama komentuje wynik po ostatniej odpowiedzi i milknie po wyjśc
     const voice = page.locator('#summary-audio');
     await expect(voice).toHaveAttribute('src', /summary-audio\/perfect-\d+\.mp3$/);
     await expect.poll(() => voice.evaluate(a => !a.paused && !a.muted && a.currentTime > 0)).toBe(true);
+    const face = page.locator('#kropka-result .kropka-motion');
+    await expect(face).toHaveAttribute('data-mouth', /^[1-4]$/);
+    await expect(face).toHaveCSS('animation-name', 'kropka-cheer', {pseudo:'before'});
+    await expect(face).toHaveCSS('animation-name', 'none', {pseudo:'after'});
+    const first = await face.getAttribute('data-mouth');
+    await expect.poll(async () => {
+      const current = await face.getAttribute('data-mouth');
+      return current !== null && current !== first;
+    }, { intervals: [40, 80] }).toBe(true);
     await page.locator('#result-home').tap();
     await expect(voice).toHaveJSProperty('paused', true);
+    await expect(face).not.toHaveAttribute('data-mouth');
     expect(h.errors).toEqual([]);
     expect(h.missing).toEqual([]);
   } finally { await h.context.close(); }
@@ -174,7 +184,8 @@ for (const [name, width, height] of [['iphone-se',320,568],['iphone-island',393,
     await expect(page.locator('#new-profile button[type=submit]')).toBeInViewport();
     await expect(page.locator('.first-player .page-shell')).toHaveCSS('background-image', /valley\.jpg/);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.locator('#players-screen').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
+    await page.locator('#players-screen').evaluate(el => Promise.all(el.getAnimations({ subtree: true })
+      .filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
     await page.screenshot({path:testInfo.outputPath(name+'-welcome.png'),fullPage:true});
     await namePlayer(page);
     await expect(page.locator('.kropka').first()).toBeVisible();
@@ -202,7 +213,8 @@ for (const [name, width, height] of [['iphone-se',320,568],['iphone-island',393,
     await page.locator('#speak-button').tap();
     await expect.poll(()=>page.locator('#word-audio').evaluate(a=>a.readyState)).toBeGreaterThanOrEqual(2);
     await expect.poll(()=>page.locator('#word-audio').evaluate(a=>a.currentTime)).toBeGreaterThan(0);
-    await page.locator('#quiz-screen').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
+    await page.locator('#quiz-screen').evaluate(el => Promise.all(el.getAnimations({ subtree: true })
+      .filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath(name+'-quiz.png'),fullPage:true});
     if (name.startsWith('ipad')) await expectCenteredRound(page);

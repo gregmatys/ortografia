@@ -27,7 +27,7 @@
     <link rel="icon" href="/quiz/favicon.svg?v=3" type="image/svg+xml" sizes="any" />
     <link rel="preload" href="/quiz/typefaces/Fredoka-Polski.woff2?v=ogonek-a" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/quiz/styles.css?v=sciezka" />
-    <link rel="stylesheet" href="/quiz/kropka.css?v=dalej-prawo-sciezka" />
+    <link rel="stylesheet" href="/quiz/kropka.css?v=mimika" />
     <link rel="stylesheet" href="/quiz/learning-path.css" />
     <link rel="stylesheet" href="/quiz/typing-help.css" />
     <!-- family-only -->
@@ -71,7 +71,7 @@
       <main id="app" class="book-main" tabindex="-1">
         <section id="start-screen" class="other-view" aria-labelledby="start-title">
           <h1 id="start-title" class="view-title kropka-welcome" tabindex="-1" data-enter>
-            <span class="kropka" aria-hidden="true"></span>
+            <span class="kropka" aria-hidden="true"><span class="kropka-motion"></span></span>
             <span class="kropka-bubble">W co dziś gramy?</span>
           </h1>
           <div class="path-paper" id="home-path" data-enter></div>
@@ -89,7 +89,7 @@
         <section id="players-screen" class="other-view" aria-labelledby="players-title" hidden>
           <h2 class="view-title" id="players-title" tabindex="-1" data-enter>
             <span id="profile-intro" class="kropka-welcome" hidden>
-              <span class="kropka" aria-hidden="true"></span>
+              <span class="kropka" aria-hidden="true"><span class="kropka-motion"></span></span>
               <span class="kropka-bubble">Cześć, tu Kropka!<br>Jak masz na imię?</span>
             </span>
             <span id="profile-heading">Wybierz gracza</span>
@@ -204,7 +204,7 @@
           <div id="answer-grid" class="choice-row" role="group" aria-label="Wybierz brakującą pisownię"></div>
           <div class="reaction">
             <button type="button" class="kropka-tip" id="kropka-tip" aria-expanded="false" aria-controls="kropka-text" hidden>
-              <span class="kropka kropka-face" aria-hidden="true"></span>
+              <span class="kropka kropka-face" aria-hidden="true"><span class="kropka-motion"></span></span>
               <span class="kropka-bubble">
                 <span class="kropka-label">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -217,7 +217,7 @@
               </span>
             </button>
             <div id="feedback" class="reaction-note" hidden>
-              <span id="feedback-face" class="kropka kropka-face" aria-hidden="true"></span>
+              <span id="feedback-face" class="kropka kropka-face" aria-hidden="true"><span class="kropka-motion"></span></span>
               <div role="status" aria-atomic="true">
                 <strong id="feedback-title"></strong>
                 <p id="feedback-explanation" hidden><span id="feedback-text"></span></p>
@@ -230,7 +230,7 @@
         <section id="result-screen" class="other-view" aria-labelledby="result-title" hidden>
           <div class="result-content">
             <div class="result-hero">
-              <span id="kropka-result" class="kropka" aria-hidden="true"></span>
+              <span id="kropka-result" class="kropka" aria-hidden="true"><span class="kropka-motion"></span></span>
               <svg class="result-stars" viewBox="0 0 240 180" aria-hidden="true">
                 <path d="M37 33Q39 46 50 48Q39 50 37 63Q35 50 24 48Q35 46 37 33"/>
                 <path d="M195 18Q196 28 204 29Q196 30 195 40Q194 30 186 29Q194 28 195 18"/>

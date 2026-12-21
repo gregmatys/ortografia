@@ -11,6 +11,7 @@ import { MAX_LEVEL, topicLevel } from "./difficulty.js?v=nowe-slowa";
 import { roundQuestions, shuffle } from "./round-questions.js?v=nowe-slowa";
 import { kropkaHint, kropkaReaction, praisePlan } from "./kropka.js?v=reakcje";
 import { kropkaGreeting, rememberGreeting } from "./kropka-greetings.js?v=sciezka";
+import { followSpeech } from "./kropka-motion.js";
 import { createKropkaVoice } from "./kropka-voice.js?v=komentarz";
 
 import { attempt, playerHistory, playerKey, ruleKey, taskKey } from "./learning-history.js";
@@ -139,6 +140,8 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const soundEffectsKey = "ortografia-efekty-dzwiekowe";
 const recentMessagesKey = "ortografia-komentarze";
 const kropkaVoice = createKropkaVoice(elements.summaryAudio);
+followSpeech(elements.summaryAudio, () => elements.resultScreen.hidden ? elements.feedbackFace : elements.kropkaResult, reducedMotion);
+followSpeech(elements.wordAudio, () => document.querySelector("#lesson-intro .lama"), reducedMotion);
 const typingHelp = createTypingHelp({ pause: pauseTimer, resume: resumeTimer });
 elements.typingHelp = typingHelp;
 // Pakiet testowy podłącza ścieżkę podczas budowania.
