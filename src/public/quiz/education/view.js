@@ -228,7 +228,7 @@ export function createEducation(elements, openLesson) {
     const grid = part("div", "", "word-tiles");
     const buttons = [];
     if (r.mechanic === "match") {
-      title("link-2", label, "Które słowo pasuje?");
+      title("pair-cards", label, "Które słowo pasuje?");
       grid.classList.add("partners","choices","triple","words");
       const anchor = part("button", "", "match-card");
       anchor.id = "match-source";

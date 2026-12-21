@@ -4,7 +4,7 @@ import { lessons, targets, words } from "./catalog.js";
 // Kolejność należy do katalogu. Układ rozdziałów służy wyłącznie nawigacji.
 export const chapters = [
   { name: "Ó czy u?", first: 1, picture: "roza",
-    labels: ["Pierwsze słowa","Ó wymienne","Słowa do pary","Zapamiętaj ó","Znajdź błąd"], icons: ["pencil","book-open","link-2","star","search"] },
+    labels: ["Pierwsze słowa","Ó wymienne","Słowa do pary","Zapamiętaj ó","Znajdź błąd"], icons: ["pencil","book-open","pair-cards","star","search"] },
   { name: "Ch czy h?", first: 6, picture: "chomik",
     labels: ["Pierwsze słowa","Ch wymienne","Znajdź błąd","Miks z ó i u"], icons: ["pencil","book-open","search","shuffle"] },
   { name: "Rz czy ż?", first: 10, picture: "zaba",
