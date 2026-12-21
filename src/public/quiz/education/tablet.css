@@ -177,7 +177,7 @@
     gap:1.4cqw;border-radius:3cqw;
     box-shadow:0 4px #f0dfc5,0 8px #c8aaa0,0 20px 24px #24113f38;
   }
-  #app .path-screen :is(.leaf,.flash)::before {top:-1.2cqw;left:4cqw;width:10cqw;height:3cqw}
+  #app .path-screen :is(.leaf,.flash)::before {top:-2.4cqw;left:9cqw;width:20cqw;height:6cqw}
   #app .path-screen :is(.leaf,.flash) {
     background-size:100% 100%;background-position:0 0;background-repeat:repeat;
     background-image:linear-gradient(to right,transparent 3cqw,#f1b6bb 3cqw,#f1b6bb calc(3cqw + 1px),transparent calc(3cqw + 1px)),repeating-linear-gradient(transparent 0,transparent 4.4cqw,#d9dce6 4.4cqw,#d9dce6 calc(4.4cqw + 1px));
