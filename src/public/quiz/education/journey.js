@@ -66,10 +66,11 @@ function route(chapter, data, now) {
   const here = lessons[now.n - 1];
   return `<div class="head">${close()}${btn("chapters", `Rozdział ${chapters.indexOf(chapter)+1} z ${chapters.length}` + I("chevron-down"), "subhead", "Wszystkie rozdziały")}
     ${btn("chapters", I("map"), "ic disc", "Cała ścieżka")}</div>
-    <h2 class="chapter-title">${name}</h2><div class="page rings routepad">
+    <div class="chapter-cover">${pic(chapter.picture,38,"chapter-art")}<h2 class="chapter-title">${name}</h2></div>
+    <div class="route-sheet"><div class="page rings routepad">
     <svg class="pathline" viewBox="0 0 340 446" preserveAspectRatio="none" aria-hidden="true"><path d="${path}" stroke="#bea3d8" fill="none" stroke-dasharray="5 9" stroke-width="4" stroke-linecap="round"/></svg>
     <div class="trail">${nodes}</div>${active && now.position === 1 && labels.length === 5 ? llama("stand",24) : ""}
-    ${spark(75,9,4,"#e6a438") + spark(70,98,3,"#cf9bcb")}</div>` +
+    ${spark(75,9,4,"#e6a438") + spark(70,98,3,"#cf9bcb")}</div></div>` +
     primary(active ? data.active ? "Wznów" : here.intro ? "Poznaj zasadę" : "Zaczynajmy" : "Wróć do swojej lekcji", active ? "start" : "home") + nav("home");
 }
 function chapterList(current) {
@@ -86,6 +87,10 @@ export function createJourney(el, course, begin) {
   const summary = document.createElement("section");
   summary.id = "lesson-history";
   el.myProgressTitle.after(summary);
+  const records = document.createElement("div");
+  records.className = "progress-records";
+  summary.after(records);
+  while (records.nextElementSibling) records.append(records.nextElementSibling);
   const oldSound = el.soundEffects.parentElement;
   const oldProgress = el.myProgressButton.parentElement;
   const oldButton = el.myProgressButton.innerHTML;
@@ -120,6 +125,7 @@ export function createJourney(el, course, begin) {
   }
   function paint(id, html, title) {
     page = id;
+    root.dataset.page = id;
     const wide = ["name","grade","home"].includes(id);
     restoreNav();
     root.className = "path-screen" + (wide ? " fordesk" : "") + (wide && id !== "home" ? " onboarding" : "");

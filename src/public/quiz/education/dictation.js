@@ -98,7 +98,9 @@ export function createDictation({ task, head, part, round, choose, saveDraft, el
   scroll.setAttribute("role", "region");
   scroll.setAttribute("aria-labelledby", "story-title");
   scroll.tabIndex = 0;
-  scroll.innerHTML = cover(story.id);
+  const front = part("div", "", "story-front");
+  front.innerHTML = cover(story.id);
+  const text = part("div", "", "story-body");
   const lines = part("div", "", "story-lines");
   const entry = part("div", "", "write-word");
   const prompt = "Wpisz brakujące słowo";
@@ -137,7 +139,8 @@ export function createDictation({ task, head, part, round, choose, saveDraft, el
   bubble.append(listen, label);
   row.append(picture, bubble);
   entry.append(heading, row);
-  scroll.append(lines, entry);
+  text.append(lines, entry);
+  scroll.append(front, text);
 
   const check = part("button", "Sprawdź", "key primary");
   const menu = options({ head, part, audio, field, story, typingHelp: el.typingHelp, defer });

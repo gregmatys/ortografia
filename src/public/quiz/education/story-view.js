@@ -64,7 +64,9 @@ export function renderStory(task, r, slot, choose, part, audio, defer) {
     return button;
   });
   const later = deferButton(part, defer);
-  task.append(heading, paper, controls, group);
+  const excerpt = part("div", "", "reading-page");
+  excerpt.append(paper, controls);
+  task.append(heading, excerpt, group);
   if (later) task.append(later);
   heading.focus({ preventScroll: true });
   return { buttons, reveal() {

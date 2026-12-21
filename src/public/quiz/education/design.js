@@ -70,9 +70,9 @@ export function intro(lesson, start, cancel, elements) {
        <h2 id="lesson-title">${heading}</h2><div class="talker">${llama("think",35)}
          ${btn("intro", lesson.intro, "say lesson-intro-replay", "Posłuchaj wprowadzenia. " + lesson.intro)}
        </div></div>
-       <div class="page example rings lesson-examples">${compact ? '<div class="memoryWords">' : ""}
+       <div class="practice-examples"><div class="page example rings lesson-examples">${compact ? '<div class="memoryWords">' : ""}
          ${lesson.examples.map(id => exampleRow(targets.get(id), compact)).join("")}${compact ? "</div>" : ""}
-       </div><div class="seat">${primary("Ćwiczymy","start")}</div>
+       </div><div class="seat">${primary("Ćwiczymy","start")}</div></div>
      </div></div>`;
    const { wordAudio: audio, soundEffects: sound } = elements;
    const mute = dialog.querySelector('[data-action="mute"]');

@@ -54,6 +54,81 @@ const answer = async (p, wrong = false) => {
   await p.locator(root + ' [data-answer="' + choice + '"]').evaluate(b => { b.click(); b.click(); });
 };
 
+test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", async ({page}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const horizontal = {width:1024,height:768};
+  const vertical = {width:768,height:1024};
+  await page.setViewportSize(horizontal);
+  await page.goto(url);
+
+  async function board(target) {
+    const node = page.locator(target);
+    await expect(node).toBeVisible();
+    const box = await node.boundingBox();
+    expect(box.width, target).toBeCloseTo(page.viewportSize().width - 32, 0);
+    expect(await node.evaluate(el => el.scrollWidth - el.clientWidth), target).toBeLessThanOrEqual(1);
+  }
+  async function ground() {
+    await board("#start-screen");
+    const onGrass = await page.locator(".hero").evaluate(el => {
+      const field = document.querySelector(".skybox .grass").getBoundingClientRect();
+      const shadow = getComputedStyle(el, "::after");
+      const top = el.getBoundingClientRect().bottom - parseFloat(shadow.bottom) - parseFloat(shadow.height);
+      return top > field.top && top < field.bottom;
+    });
+    expect(onGrass).toBe(true);
+  }
+  await ground();
+  await page.locator('[data-action="skip-name"]').click();
+  await ground();
+  await page.locator('[data-action="skip-grade"]').click();
+  await board("#quiz-screen");
+  await page.locator("#quiz-back").click();
+  await ground();
+  await page.setViewportSize(vertical);
+  await ground();
+  await page.locator("#home-path .mini").click();
+  await board("#start-screen");
+  await expect(page.locator(".routepad")).toBeInViewport();
+  await page.locator('[data-action="chapters"]').first().click();
+  await board("#start-screen");
+  await page.locator('[data-action="chapter:3"]').click();
+  await page.locator('[data-action="node:17"]').click();
+  await board("#start-screen");
+  await page.locator('[data-action="map"].primary').click();
+  await page.locator("#choose-topic").click();
+  await board("#topics-screen");
+  await page.locator('#topics-screen [data-action="topic:soft"]').click();
+  await board("#topics-screen");
+  await page.locator('#topics-screen [data-action="progress"]').click();
+  await board("#my-progress-screen");
+  await page.setViewportSize(horizontal);
+  await board("#my-progress-screen");
+
+  for (const [lesson,left,right] of [
+    [1,".leaf","#answer-grid"],[2,".rulebox",".lesson-examples"],[3,"#match-source",".partners"],
+    [5,".word-tiles",".lead"],[14,".booklet",".choices"],[18,".story-cover",".write-word"],
+  ]) {
+    await page.goto(url + "/?lekcja=" + lesson);
+    await board(lesson === 2 ? "#lesson-intro" : "#quiz-screen");
+    const a = page.locator(left), b = page.locator(right);
+    await expect(a).toBeInViewport();
+    await expect(b).toBeInViewport();
+    const rect = await a.boundingBox();
+    expect(rect.x + rect.width, left).toBeLessThanOrEqual((await b.boundingBox()).x + 1);
+  }
+  const field = page.locator(".write-word input");
+  await field.fill("pró");
+  await page.setViewportSize(vertical);
+  await board("#quiz-screen");
+  await expect(field).toHaveValue("pró");
+  await expect(field).toBeInViewport({ratio:1});
+  await expect(page.locator("#lesson-task .primary")).toBeInViewport({ratio:1});
+  await page.setViewportSize({width:390,height:844});
+  await expect(field).toHaveValue("pró");
+  await expect(page.locator(".story-front")).toHaveCSS("display","contents");
+});
+
 test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiarów", async ({ page }) => {
   test.setTimeout(150000);
   const problems = [];

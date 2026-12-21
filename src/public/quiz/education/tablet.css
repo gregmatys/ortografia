@@ -1,0 +1,357 @@
+/* Elementy, które na szerszym ekranie tworzą kolumny. */
+#app .path-screen :is(.chapter-cover,.route-sheet,.progress-records,.reading-page,.story-front,.story-body),
+#lesson-intro .path-screen .practice-examples { display:contents }
+#app .path-screen .chapter-art { display:none }
+
+/* 620 px na planszę i 16 px marginesu po obu stronach. */
+@media (min-width:652px) {
+  body.on-path, #lesson-intro {
+    --frame:min(calc(100% - 32px),1140px,max(620px,136svh));
+    --screen-height:min(100svh - 32px,1040px);
+  }
+  #lesson-intro { width:var(--frame); max-height:calc(100svh - 32px); max-width:none }
+}
+
+@container ol (min-width:620px) {
+  :is(#app,#lesson-intro) .path-screen {
+    --bar:clamp(68px,9cqw,96px);
+    --small:clamp(16px,2.1cqw,22px);
+    --normal:clamp(19px,2.55cqw,28px);
+    --large:clamp(28px,3.8cqw,42px);
+    font-size:var(--normal);
+  }
+  :is(#app,#lesson-intro) .path-screen:not(.fordesk) .head {
+    flex:none; height:var(--bar); padding:0 3.25cqw; gap:2.4cqw;
+  }
+  :is(#app,#lesson-intro) .path-screen .head .ic,
+  #lesson-intro .path-screen .head .soft-button,
+  #app .path-screen.fordesk .head .ic {
+    width:clamp(44px,5.3cqw,58px); height:clamp(44px,5.3cqw,58px);
+    font-size:clamp(20px,2.4cqw,26px);
+  }
+  :is(#app,#lesson-intro) .path-screen .head .disc {box-shadow:inset 0 0 0 2px #fff4}
+  :is(#app,#lesson-intro) .path-screen .head .subhead, #app #topics-screen.path-screen .head .subhead {
+    font-size:clamp(22px,3.45cqw,34px); min-height:44px; gap:1cqw;
+  }
+  #app .path-screen .head .count {font-size:var(--small)}
+  #app .path-screen .head .meter {gap:.6cqw}
+  #app .path-screen .head .meter i {height:clamp(10px,1.3cqw,14px)}
+  #app .path-screen #quiz-back svg {width:clamp(23px,3cqw,30px);height:auto}
+  #app .path-screen .caption {font-size:var(--small)}
+  #app .path-screen > .foot {
+    grid-column:1/-1; margin-top:auto; height:clamp(72px,9cqw,94px);
+    border-radius:3cqw 3cqw 0 0; justify-content:center; gap:3cqw; box-shadow:0 -4px #40245b44;
+  }
+  #app .path-screen > .foot button {
+    flex-direction:row; width:auto; padding-inline:2cqw; height:100%; gap:.8cqw; font-size:var(--small);
+  }
+  #app .path-screen > .foot .icon { width:6.3cqw; height:4.7cqw; font-size:2.6cqw }
+  #app .path-screen > .foot .on .icon { border-radius:2cqw }
+
+  /* Środek sceny i podłoże przesuwają się razem z Kropką, także przy długiej karcie. */
+  #app #start-screen.fordesk {min-height:var(--screen-height)}
+  #app .fordesk .skybox {background:var(--shade)}
+  #app .fordesk .skybox .panorama {
+    top:calc(50% - 58cqw);
+    background:linear-gradient(#533783 19%,#916db9 33%,#f2abc1 53%,#ffd592 65%,var(--cover) 74%,var(--shade));
+  }
+  #app .fordesk .skybox .peak {left:-9cqw;top:48cqw}
+  #app .fordesk .skybox .peak.little {left:42cqw;top:52cqw}
+  #app .fordesk .skybox .sunny {left:36cqw;top:47cqw;width:11cqw;height:11cqw}
+  #app .fordesk .skybox .hill.grass {
+    top:75cqw;transform:rotate(2deg);
+    background:linear-gradient(#a37fc1,#7759a5 18%,var(--cover) 40%,var(--shade) 64%);
+  }
+  #app .fordesk .skybox .pine {margin-top:-3cqw}
+  #app .fordesk .skybox .petal {margin-top:3.5cqw}
+  #app .fordesk .deskpane .hero .stand {top:27cqw}
+  #app .fordesk .deskpane .hero:after {background:#3a20554a;filter:blur(.35cqw)}
+  #app .path-screen.fordesk .deskhead .foot button {font-size:clamp(14px,1.87cqw,21px)}
+  #app .path-screen.fordesk .deskhead .foot {gap:1.55cqw}
+  #app .path-screen.fordesk .deskhead .foot .icon {font-size:clamp(15px,1.8cqw,20px)}
+  #app .path-screen.fordesk .head .wordmark {font-size:clamp(18px,2.62cqw,30px)}
+
+  /* Mapa rozdziału. Kartka zachowuje proporcje ścieżki, obok jest tytuł i akcja. */
+  #app #start-screen[data-page=map] {
+    display:grid;grid-template-columns:51% 49%;grid-template-rows:auto 1fr auto 1fr auto;
+    align-items:center;
+  }
+  #app [data-page=map] .head {grid-column:1/-1}
+  #app .path-screen .chapter-cover {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    grid-column:1;grid-row:2;align-self:end;gap:2.5cqw;padding-inline:3cqw;
+  }
+  #app .path-screen .chapter-title {font-size:var(--large);margin:0;text-wrap:balance}
+  #app .path-screen .chapter-art {
+    display:block;object-fit:contain; width:20cqw;height:20cqw;filter:drop-shadow(0 1cqw 1cqw #31184a47);
+  }
+  #app .path-screen .route-sheet {
+    display:block;grid-column:2;grid-row:2/5;container-type:inline-size;
+    width:min(95%,39cqw);justify-self:center;padding-block:2.2cqw 3.1cqw;
+  }
+  #app .path-screen .route-sheet .routepad {margin-block:0}
+  #app .path-screen .route-sheet+.key {
+    grid-column:1;grid-row:3;justify-self:center;margin:4cqw 0 0;
+    width:80%;font-size:var(--normal);min-height:max(54px,7cqw);border-radius:2.7cqw;
+  }
+  #app .path-screen .route-sheet+.key .icon {font-size:2.4cqw;right:2cqw}
+  #app #start-screen[data-page=map] .foot {grid-row:5}
+  #app [data-page=chapters] .list {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.9cqw;
+    margin-block:auto; padding:4cqw 6cqw 5cqw;
+  }
+  #app [data-page=chapters] .list .item {
+    height:auto;min-height:clamp(90px,12.5cqw,142px);padding:1cqw 1.8cqw;
+    border-radius:2.4cqw;gap:1.4cqw;font-size:clamp(17px,2.4cqw,26px);line-height:1.13;
+  }
+  #app [data-page=chapters] .item .pic {height:8.4cqw;width:8.4cqw;object-fit:contain}
+  #app [data-page=chapters] .item small {font-size:clamp(14px,1.85cqw,20px)}
+  #app [data-page=chapters] .item .icon {font-size:2.25cqw;flex-shrink:0}
+
+  /* Wprowadzenie do lekcji i opis etapu. */
+  #lesson-intro .path-screen .lesson, #app [data-page=detail] .lesson {
+    display:grid;grid-template-columns:50% 50%;align-items:center;
+    padding:3cqw 2.4cqw 7cqw;
+  }
+  #lesson-intro .path-screen .rulebox {container-type:inline-size;margin:0}
+  #lesson-intro .path-screen .practice-examples {display:block;container-type:inline-size}
+  #lesson-intro .path-screen .rulebox h2 {text-wrap:balance}
+  #lesson-intro .path-screen .rulebox .talker {margin:9cqw 3cqw 0 0}
+  #lesson-intro .path-screen .rulebox .talker .say {font-size:clamp(17px,5.2cqw,26px)}
+  #lesson-intro .path-screen .seat {padding-top:8cqw}
+  #lesson-intro .path-screen .practice-examples .key {min-height:max(50px,14cqw)}
+  #app [data-page=detail] .lesson {grid-template-rows:1fr auto 1fr}
+  #app [data-page=detail] .mid {display:contents}
+  #app [data-page=detail] .celebrate {
+    grid-column:1;grid-row:1/4;display:grid;place-items:center;container-type:inline-size;
+    height:auto;margin:0;
+  }
+  #app [data-page=detail] .celebrate .lama {width:68cqw;height:68cqw}
+  #app [data-page=detail] .recap {
+    grid-column:2;grid-row:1;align-self:end;gap:1.8cqw;padding:4cqw 2.5cqw;
+    margin:0 2.5cqw;font-size:var(--small);line-height:1.35;
+  }
+  #app [data-page=detail] .recap h3 {font-size:var(--large)}
+  #app [data-page=detail] .recap .eyebrow {font-size:var(--small)}
+  #app [data-page=detail] .primary {
+    grid-column:2;grid-row:2;margin:3.5cqw 2.5cqw 0;width:auto;
+    font-size:var(--normal);min-height:max(54px,7cqw);border-radius:2.7cqw
+  }
+  #app [data-page=detail] .primary .icon {font-size:2.4cqw;right:2cqw}
+
+  /* Po lewej zostaje materiał do zadania. Po prawej odpowiedzi zamieniają się
+     w informację zwrotną. Wymiary rysunków liczymy względem ich kolumny. */
+  #app #quiz-screen.path-screen:not([data-mechanic=writing]) {
+    display:grid; grid-template-columns:52% 48%;grid-template-rows:auto 1fr auto 1fr;
+    align-items:center; padding:0 2cqw 3cqw;
+  }
+  #app #quiz-screen.path-screen:not([data-mechanic=writing]) .head {
+    grid-column:1/-1; padding-inline:1.25cqw;
+  }
+  #app .path-screen #lesson-task {display:contents}
+  #app .path-screen .lead {
+    grid-column:2;grid-row:2;align-self:end;container-type:inline-size;
+    margin:0;padding:2cqw 1cqw 3cqw;gap:0;
+  }
+  #app .path-screen .lead .tasktitle {font-size:clamp(26px,8cqw,42px);text-wrap:balance}
+  #app .path-screen .lead .section {font-size:clamp(15px,4cqw,21px);text-wrap:balance}
+  #app .path-screen .lead .subtask {font-size:var(--small);text-wrap:balance;line-height:1.4}
+  #app .path-screen :is(.leaf,.match-card,.flash,.reading-page,.word-tiles.tiles4) {
+    grid-column:1;grid-row:2/5;container-type:inline-size;
+  }
+  #app .path-screen :is(.leaf,.flash) {
+    height:auto;min-height:36cqw;margin:3cqw 2.8cqw;padding:3.3cqw 2cqw 2.5cqw;
+    gap:1.4cqw;border-radius:3cqw;
+    box-shadow:0 4px #f0dfc5,0 8px #c8aaa0,0 20px 24px #24113f38;
+  }
+  #app .path-screen :is(.leaf,.flash)::before {top:-1.2cqw;left:4cqw;width:10cqw;height:3cqw}
+  #app .path-screen .leaf {background-image:linear-gradient(to right,transparent 3cqw,#f1b6bb 3cqw,#f1b6bb calc(3cqw + 1px),transparent calc(3cqw + 1px)),repeating-linear-gradient(transparent 0,transparent 4.4cqw,#d9dce6 4.4cqw,#d9dce6 calc(4.4cqw + 1px))}
+  #app .path-screen .leaf #speak-button {width:13cqw;height:13cqw;top:4cqw;right:4cqw}
+  #app .path-screen .question-context {font-size:clamp(17px,5.4cqw,25px);max-width:76%;margin-inline:auto}
+  #app .path-screen .question-illustration, #app .path-screen .question-illustration img {width:49cqw;height:49cqw}
+  #app .path-screen .leaf .writing-lines {min-height:0;display:grid;place-items:center}
+  #app .path-screen .leaf .word {font-size:min(17cqw,calc(136cqw / var(--letters,8)))}
+  #app .path-screen .flash .label {font-size:14cqw}
+  #app .path-screen #answer-grid, #app .path-screen .choices {
+    grid-column:2;grid-row:3;container-type:inline-size;gap:1.7cqw;margin:0 2.4cqw;
+  }
+  #app .path-screen #answer-grid .key, #app .path-screen .choices .key {
+    height:clamp(62px,21cqw,100px);min-height:0;font-size:clamp(30px,10cqw,52px);
+    padding:1cqw;line-height:1.1;
+  }
+  #app .path-screen #answer-grid.three .key {font-size:clamp(26px,8cqw,42px)}
+  #app .path-screen .match-card .paircard {margin-top:0;height:52cqw}
+  #app .path-screen .choices.words {flex-direction:column;gap:1.5cqw}
+  #app .path-screen .choices.words button.key {
+    width:100%;height:auto;min-height:clamp(48px,13.4cqw,68px);
+    font-size:clamp(19px,5.8cqw,28px);flex:none;
+  }
+  #app .path-screen .word-tiles.tiles4 {margin:3cqw 2.4cqw;gap:2.5cqw 1.9cqw}
+  #app .path-screen .word-tiles.tiles4 .key {height:43cqw;font-size:clamp(18px,5.8cqw,30px)}
+  #app .path-screen .word-tiles.tiles4 .pic {object-fit:contain;max-height:27cqw}
+  #app .path-screen .word-tiles+.subtask {grid-column:2;grid-row:3;margin:0 3cqw;font-size:var(--normal);line-height:1.3}
+  #app .path-screen .reading-page {display:block}
+  #app .path-screen .booklet {margin-top:0;padding-block:6cqw}
+  #app .path-screen .booklet .fragment {font-size:clamp(17px,5.15cqw,25px);line-height:1.35;min-height:10cqw}
+  #app .path-screen .read-aloud {flex-wrap:wrap}
+  #app .path-screen .read-aloud .tagbutton {font-size:clamp(14px,4cqw,19px)}
+  #app .path-screen[data-mechanic=reading] #defer-story {
+    grid-column:2;grid-row:4;align-self:start;margin:3cqw auto 0;font-size:var(--small);min-height:44px;
+  }
+  #app .path-screen:not([data-mechanic=writing]) .reaction {
+    grid-column:2;grid-row:4;align-self:start;min-height:0;gap:0;
+    margin:0 2cqw;padding:3cqw 0 1.5cqw;container-type:inline-size;
+  }
+  #app .path-screen:not([data-mechanic=writing]):has(#feedback:not([hidden])) .reaction {
+    grid-row:3;padding:0 0 1.5cqw;
+  }
+  #app .path-screen:not([data-mechanic=writing]) #feedback {
+    --kropka-size:17cqw;grid-template-columns:18cqw 1fr;gap:5cqw 3.8cqw;
+  }
+  #app .path-screen #feedback-next {min-height:max(48px,14cqw)}
+  #app .path-screen #kropka-tip .kropka-bubble {font-size:max(16px,4.55cqw)}
+  #app .path-screen #feedback p {font-size:max(16px,4.5cqw)}
+  #app .path-screen #feedback strong {font-size:max(17px,5.2cqw)}
+
+  /* Okładka ma stałe miejsce poza przewijanym tekstem dyktanda. */
+  #app #quiz-screen.path-screen[data-mechanic=writing] {padding-bottom:max(18px,3cqw,env(safe-area-inset-bottom))}
+  #app #quiz-screen.path-screen[data-mechanic=writing] .head {height:min(14cqw,clamp(54px,10svh,86px))}
+  #app .path-screen .story-scroll {
+    width:57%;margin-left:auto;display:flex;flex-direction:column;overflow-x:hidden;
+    padding:2cqw 3.9cqw 2cqw 2cqw;scroll-padding:2cqw;
+  }
+  #app .path-screen .story-front {
+    display:block;position:absolute;left:21%;top:52%;transform:translate(-50%,-50%);
+    container-type:inline-size;width:min(56%,var(--story-height,100dvh) * 1.1);
+    pointer-events:none;
+  }
+  #app .path-screen .story-cover {margin-top:0}
+  #app .path-screen .story-name {margin-bottom:0}
+  #app .path-screen .story-body {
+    display:block;container-type:inline-size;flex:none;margin-block:auto;
+  }
+  #app .path-screen .story-lines {gap:2cqw}
+  #app .path-screen .story-line {font-size:clamp(18px,5cqw,26px);padding-block:1.2cqw;align-items:center}
+  #app .path-screen .story-lines:empty+.write-word {margin-top:0}
+  #app .path-screen .write-word h3 {font-size:clamp(21px,6cqw,32px)}
+  #app .path-screen .write-word .sentence {font-size:clamp(17px,5.45cqw,28px)}
+  #app .path-screen[data-mechanic=writing] .story-scroll + .primary,
+  #app .path-screen[data-mechanic=writing] .reaction {
+    width:51.1%;margin:1cqw 3.9cqw 0 auto;container-type:inline-size;
+  }
+  #app .path-screen[data-mechanic=writing] .story-scroll + .primary {
+    min-height:clamp(48px,7cqw,76px);border-radius:2.55cqw;
+    padding:0 2cqw;font-size:var(--normal);
+  }
+  #app .path-screen[data-mechanic=writing] #feedback-next {width:100%;margin:3cqw 0 0;min-height:clamp(48px,14cqw,76px)}
+  #app .path-screen[data-mechanic=writing] #feedback [role=status] {margin-right:0}
+  #app .path-screen .story-dialog {container-type:inline-size;width:min(86%,455px)}
+
+  /* Na końcu lekcji animacja ma własną kolumnę. */
+  #app #result-screen.path-screen {
+    display:grid;grid-template-columns:46% 54%;
+    grid-template-rows:auto 1fr auto auto auto auto 1fr;
+    align-items:center;gap:0;max-height:none;padding:0 0 2cqw;
+  }
+  #app .path-screen .result-bar {grid-column:1/-1}
+  #app .path-screen .result-content {display:contents}
+  #app .path-screen .result-hero {
+    grid-column:1;grid-row:2/-1;--kropka-size:30cqw;width:100%;margin:0;
+  }
+  #app .path-screen .result-heading {grid-column:2;grid-row:3;padding:0 4cqw 0 1.5cqw;container-type:inline-size}
+  #app .path-screen #result-title {font-size:clamp(24px,6.6cqw,38px);text-wrap:balance}
+  #app .path-screen #result-message {font-size:clamp(17px,4.7cqw,25px);text-wrap:balance}
+  #app .path-screen .round-result {
+    grid-column:2;grid-row:4;container-type:inline-size;
+    width:auto;margin:3.4cqw 4cqw 0 1.5cqw;gap:1.55cqw
+  }
+  #app .path-screen .round-stat {font-size:clamp(14px,4.1cqw,22px)}
+  #app #result-screen.path-screen .recap {
+    grid-column:2;grid-row:5;container-type:inline-size;
+    margin:3cqw 4cqw 0 1.5cqw;padding:1.9cqw 2cqw;gap:.8cqw;
+  }
+  #app .path-screen .result-actions {
+    grid-column:2;grid-row:6;container-type:inline-size;padding:0 4cqw 0 1.5cqw;
+    margin-top:3.5cqw;gap:2cqw;
+  }
+  #app .path-screen #result-home {min-height:max(50px,14cqw)}
+  #app .path-screen .result-actions .tinybtn {min-height:44px}
+  #app .path-screen #result-save-status:not(.sr-only) {grid-column:2;grid-row:7;font-size:var(--small)}
+
+  /* Postępy i swobodny wybór tematów. */
+  #app #my-progress-screen.path-screen {
+    display:grid;grid-template-columns:51% 49%;grid-template-rows:auto auto 1fr auto;
+    align-items:center;gap:0;width:100%;
+  }
+  #app #my-progress-screen.path-screen .head {grid-column:1/-1;gap:1.5cqw}
+  #app #my-progress-screen.path-screen .head .wordmark {font-size:var(--normal);gap:1.2cqw}
+  #app #my-progress-screen .tiles b {width:3.4cqw;height:3.4cqw;font-size:2.6cqw;border-radius:.9cqw}
+  #app #my-progress-screen .wallet {font-size:var(--normal);padding:.5cqw 1.5cqw .5cqw .8cqw;gap:.8cqw}
+  #app #my-progress-screen .coin {width:3.6cqw;height:3.6cqw}
+  #app #my-progress-screen.path-screen #my-progress-title {grid-column:1/-1;font-size:var(--large);margin-top:1.6cqw}
+  #app .path-screen #lesson-history {container-type:inline-size;margin-block:0;gap:0;padding:0 0 4cqw}
+  #app #my-progress-screen.path-screen .progress-records {
+    display:flex;flex-direction:column;container-type:inline-size;gap:1.4cqw;padding:4cqw 2cqw 4cqw 0;
+    font-size:var(--small);
+  }
+  #app #my-progress-screen .progress-records .soft-button {font-size:var(--small)}
+  #app #my-progress-screen .my-progress-results {grid-template-columns:1fr}
+  #app #my-progress-screen .progress-records :is(#badges:empty,.progress-options:has(button[hidden]),.player-slot:has(form[hidden])) {display:none}
+  #app #my-progress-screen .progress-records:not(:has(#progress-path:not([hidden])))::before {
+    content:"";width:48cqw;height:48cqw;align-self:center;
+    background:url("../kropka.webp") 100% 100% / 200% 200% no-repeat;
+  }
+  #app #topics-screen.path-screen {gap:0}
+  #app #topics-screen.path-screen .play-modes {width:54%;margin:2cqw auto 0}
+  #app #topics-screen .play-modes label span {min-height:max(44px,5.6cqw);font-size:var(--small)}
+  #app #topics-screen.path-screen #retry-mistakes-button {
+    margin:2cqw auto 0;width:54%;min-height:48px;font-size:var(--small);
+  }
+  #app #topics-screen.path-screen .tiles4.topic, #app #topics-screen.path-screen .topic-tiles {
+    margin:auto 8cqw;padding:3.25cqw 0 4cqw;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5cqw;
+    width:auto;align-content:center;
+  }
+  #app #topics-screen.path-screen .topic-tiles:has([data-topic$="-nosowe"]:not([hidden])) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app #topics-screen.path-screen .topic .key,#app #topics-screen.path-screen .topic-choice {
+    height:auto;min-height:clamp(102px,15cqw,172px);font-size:var(--normal);border-radius:2.8cqw;
+    padding:1cqw;gap:.5cqw;
+  }
+  #app #topics-screen.path-screen .topic .key img, #app #topics-screen.path-screen .topic-choice img {
+    width:10cqw;height:10cqw;object-fit:contain;
+  }
+  #app #topics-screen.path-screen > .tinybtn {font-size:var(--small);gap:1cqw;margin:0 0 2cqw;min-height:44px}
+  #app .path-screen :is(.list .item,.topic .key,.topic-choice,.story-scroll+.primary,.route-sheet+.key),
+  #app #topics-screen.path-screen #retry-mistakes-button, #app [data-page=detail] .primary {
+    box-shadow:inset 0 0 0 2px #fff9,0 6px var(--edge),0 10px 0 #36174d5c;
+  }
+  #app .path-screen .story-scroll+.primary:disabled {box-shadow:0 5px var(--edge)}
+  #app [data-page=detail] .primary, #app .path-screen .route-sheet+.key {padding:0 3.8cqw 0 2cqw;white-space:normal}
+
+  /* W pionie dodatkową wysokość przeznaczamy na większą ilustrację i kartkę. */
+  @media (max-aspect-ratio:9/10) {
+    #app #start-screen.fordesk {
+      grid-template-columns:100%;grid-template-rows:10cqw 48cqw 1fr;
+    }
+    #app .path-screen.fordesk .deskhead {grid-column:1}
+    #app .path-screen.fordesk .deskpane {justify-self:center;width:48cqw}
+    #app .path-screen.fordesk .rightpage {width:min(86cqw,58svh,586px)}
+    #app .path-screen.fordesk .rightpage .entry {gap:6cqw}
+    #app .path-screen.fordesk .rightpage .entry .page {min-height:51cqw}
+    #app .path-screen.fordesk .rightpage .entry .page h2 {font-size:7.8cqw}
+    #app .path-screen.fordesk .rightpage .entry .page h2.compact {font-size:6.6cqw}
+    #app .path-screen.fordesk .rightpage .entry .mini {height:17cqw}
+    #app .path-screen.fordesk .rightpage .entry .key {min-height:12.5cqw}
+    #app .fordesk .skybox .panorama {top:-28cqw}
+    #app .fordesk .skybox .peak.little {left:68cqw}
+    #app .fordesk .skybox .sunny {left:73cqw}
+    #app .fordesk .skybox .petal {margin-top:0}
+    #app .path-screen .route-sheet {width:48cqw}
+    #app [data-page=chapters] .list .item {min-height:18cqw}
+    #app [data-page=chapters] .item .pic {height:10cqw;width:10cqw}
+    #app #topics-screen.path-screen .tiles4.topic, #app #topics-screen.path-screen .topic-tiles {
+      grid-template-columns:repeat(2,minmax(0,1fr));gap:4cqw 3.2cqw;
+    }
+    #app #topics-screen.path-screen .topic .key,#app #topics-screen.path-screen .topic-choice {min-height:22cqw}
+    #app #topics-screen.path-screen .topic .key img, #app #topics-screen.path-screen .topic-choice img {width:15cqw;height:15cqw}
+  }
+}
