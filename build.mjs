@@ -140,6 +140,7 @@ if (mobile) {
   // Nazwę profilu iOS przechowuje lokalnie, oddzielnie od wyników.
   writeFileSync(output+'/quiz/recording.js', 'export function getPlayerName() { return ""; }\nexport function rememberPlayerName() {}\n');
   cpSync(root+'/mobile/ios.css', output+'/ios.css');
+  cpSync(root+'/ios/App/App/Assets.xcassets/LaunchValley.imageset/valley.jpg', output+'/valley.jpg');
 }
 writeFileSync(output+'/index.html',page);
 if (childPairing) {

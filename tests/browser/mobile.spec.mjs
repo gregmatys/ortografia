@@ -168,8 +168,11 @@ test('powrót z prywatności i z tła nie blokuje pytania ani nie pomija odp
 for (const [name, width, height] of [['iphone-se',320,568],['iphone-island',393,852],['iphone-landscape',852,393],['ipad',768,1024],['ipad-landscape',1024,768]]) {
   test(`układ ${name}, animacje maskotki i lokalny dźwięk`, async ({ browser }, testInfo) => {
     const h = await nativeHarness(browser,{viewport:{width,height}}); const {page}=h;
+    await expect.poll(() => h.calls.filter(c=>c.method==='finishLaunch').length).toBe(1);
     await expect(page.locator('#profile-intro')).toContainText('Jak masz na imię?');
     await expect(page.locator('#new-profile-name')).toBeInViewport();
+    await expect(page.locator('#new-profile button[type=submit]')).toBeInViewport();
+    await expect(page.locator('.first-player .page-shell')).toHaveCSS('background-image', /valley\.jpg/);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.locator('#players-screen').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
     await page.screenshot({path:testInfo.outputPath(name+'-welcome.png'),fullPage:true});

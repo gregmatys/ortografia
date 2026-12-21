@@ -5,6 +5,19 @@ import { fileURLToPath } from 'node:url';
 import { topics, listeningPairs } from '../../src/public/quiz/quiz-topics.js';
 import { wordRecordingUrl, pairRecordingUrl, explanationRecordingUrl } from '../../src/public/quiz/word-recordings.js';
 import { wordAssetSlug } from '../../src/public/quiz/quiz-rules.js';
+test('Start iOS używa lokalnego tła i tego samego kadru w powitaniu', () => {
+  const ios = 'ios/App/App/';
+  const storyboard = readFileSync(ios+'Base.lproj/LaunchScreen.storyboard','utf8');
+  for (const [name,mode] of [['LaunchValley','scaleAspectFill'],['LaunchKropka','scaleAspectFit']]) {
+    assert.ok(storyboard.includes(`contentMode="${mode}" image="${name}"`));
+    const root = ios+'Assets.xcassets/'+name+'.imageset/';
+    const { images } = JSON.parse(readFileSync(root+'Contents.json'));
+    const asset = readFileSync(root+images[0].filename);
+    assert.ok(asset.length > 0);
+    if (name === 'LaunchValley') assert.deepEqual(asset, readFileSync('dist-ios/valley.jpg'));
+  }
+  assert.ok(!existsSync('dist/valley.jpg'));
+});
 test('wszystkie słowa, ilustracje i obie kolejności par są w pakiecie offline', () => {
   const missing = [];
   function check(url) { if (!url || !existsSync(fileURLToPath(url))) missing.push(url); }

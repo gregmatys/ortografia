@@ -30,6 +30,7 @@ public final class OrtoLamaNativePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "OrtoLamaNativePlugin"
     public let jsName = "OrtoLamaNative"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "finishLaunch", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopSpeech", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openExternal", returnType: CAPPluginReturnPromise)
@@ -90,6 +91,13 @@ public final class OrtoLamaNativePlugin: CAPPlugin, CAPBridgedPlugin {
         speechCalls.removeAll()
         synthesizer.stopSpeaking(at: .immediate)
         pending.forEach { $0.resolve(["cancelled": true]) }
+    }
+
+    @objc func finishLaunch(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            (self.bridge?.viewController as? OrtoLamaViewController)?.finishLaunch()
+            call.resolve()
+        }
     }
 
     @objc func speak(_ call: CAPPluginCall) {

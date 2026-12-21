@@ -4,7 +4,6 @@
     <dependencies>
         <deployment identifier="iOS"/>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="17105"/>
-        <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
@@ -15,7 +14,28 @@
                     <view key="view" contentMode="scaleToFill" id="snD-IY-ifK">
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <color key="backgroundColor" red="0.396" green="0.314" blue="0.584" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" image="LaunchValley" translatesAutoresizingMaskIntoConstraints="NO" id="dK1-kf-Ysd">
+                                <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
+                            </imageView>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="LaunchKropka" translatesAutoresizingMaskIntoConstraints="NO" id="zNP-2d-k7T">
+                                <rect key="frame" x="35.5" y="96.5" width="304" height="367"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" relation="lessThanOrEqual" constant="436" id="oah-1D-hnG"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>
+                        <color key="backgroundColor" red="0.2588" green="0.1647" blue="0.4235" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="dK1-kf-Ysd" firstAttribute="leading" secondItem="snD-IY-ifK" secondAttribute="leading" id="HkD-1f-wYp"/>
+                            <constraint firstItem="dK1-kf-Ysd" firstAttribute="top" secondItem="snD-IY-ifK" secondAttribute="top" id="MNW-u1-P8K"/>
+                            <constraint firstAttribute="trailing" secondItem="dK1-kf-Ysd" secondAttribute="trailing" id="Hja-3g-d2q"/>
+                            <constraint firstAttribute="bottom" secondItem="dK1-kf-Ysd" secondAttribute="bottom" id="Qe0-Ry-8iy"/>
+                            <constraint firstItem="zNP-2d-k7T" firstAttribute="centerX" secondItem="snD-IY-ifK" secondAttribute="centerX" id="ech-Rz-74d"/>
+                            <constraint firstItem="zNP-2d-k7T" firstAttribute="centerY" secondItem="snD-IY-ifK" secondAttribute="centerY" multiplier="0.84" id="RFT-FY-5Yz"/>
+                            <constraint firstItem="zNP-2d-k7T" firstAttribute="width" secondItem="snD-IY-ifK" secondAttribute="width" multiplier="0.81" priority="999" id="m0B-P1-M2j"/>
+                            <constraint firstItem="zNP-2d-k7T" firstAttribute="height" secondItem="snD-IY-ifK" secondAttribute="height" multiplier="0.55" id="Gri-iz-T2o"/>
+                        </constraints>
                     </view>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="iYj-Kq-Ea1" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -24,8 +44,7 @@
         </scene>
     </scenes>
     <resources>
-        <systemColor name="systemBackgroundColor">
-            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-        </systemColor>
+        <image name="LaunchKropka" width="960" height="1008"/>
+        <image name="LaunchValley" width="2688" height="1200"/>
     </resources>
 </document>

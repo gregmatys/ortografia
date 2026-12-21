@@ -70,4 +70,7 @@ start().catch(error => {
   const retry = document.querySelector('#ios-boot-retry');
   retry.hidden = false;
   retry.addEventListener('click', () => location.reload());
+}).finally(() => {
+  // Pokazujemy gotową grę albo przycisk ponowienia, również przy błędzie odczytu.
+  requestAnimationFrame(() => { void Native.finishLaunch().catch(() => {}); });
 });

@@ -13,7 +13,7 @@ export function activeRoundKey(preferences) {
   return 'ortolama-active-round-v1' + (id ? ':' + id : '');
 }
 
-const types = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.mp3':'audio/mpeg', '.webp':'image/webp', '.svg':'image/svg+xml', '.woff2':'font/woff2', '.ttf':'font/ttf', '.webmanifest':'application/manifest+json' };
+const types = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.mp3':'audio/mpeg', '.webp':'image/webp', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.woff2':'font/woff2', '.ttf':'font/ttf', '.webmanifest':'application/manifest+json' };
 export async function nativeHarness(browser, options = {}) {
   const preferences = options.preferences ?? new Map();
   const calls = [];
@@ -35,7 +35,7 @@ export async function nativeHarness(browser, options = {}) {
       PluginHeaders: [
         { name: 'Preferences', methods: ['configure','keys','get','set','remove'].map(name=>({name,rtype:'promise'})) },
         { name: 'Haptics', methods: [{name:'impact',rtype:'promise'}] },
-        { name: 'OrtoLamaNative', methods: ['speak','stopSpeech','openExternal'].map(name=>({name,rtype:'promise'})) },
+        { name: 'OrtoLamaNative', methods: ['finishLaunch','speak','stopSpeech','openExternal'].map(name=>({name,rtype:'promise'})) },
         { name: 'App', methods: [{name:'addListener',rtype:'callback'},{name:'removeListener',rtype:'promise'}] },
       ],
       nativePromise: (plugin, method, args) => window.__nativeCall(plugin, method, args),

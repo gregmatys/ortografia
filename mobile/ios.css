@@ -137,38 +137,97 @@ input { font-size: max(16px, 1em); -webkit-user-select: text; user-select: text;
 #new-profile input, #new-profile button { min-height: 46px; }
 #new-profile .player-form-actions { justify-content: center; }
 #previous-games summary { min-height: 44px; padding: 12px; }
-.first-player .book-header { justify-content: center; }
-.first-player .header-actions { display: none; }
-.first-player #players-screen { width: min(100%, 440px); }
-#profile-intro { --kropka-size: clamp(90px, 16vh, 156px); }
-#profile-intro .kropka-bubble { padding: .8em; font-size: clamp(1.13rem, 5.4vw, 1.55rem); }
-.first-player #new-profile {
-  max-width: 350px;
-  margin: 20px auto 0;
-  padding: 0;
-  gap: 10px;
-  background: none;
-  color: var(--cover-ink);
-  text-align: center;
-  --focus-ring: var(--lemon);
+.first-player .page-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #422a6c url("/valley.jpg") center / cover no-repeat;
 }
+.first-player .book-header, .first-player .book-footer {
+  justify-content: center;
+  background: transparent;
+  border: none;
+}
+.first-player .brand { font-size: clamp(1.34rem, 5.6vw, 1.8rem); }
+.first-player .brand .letter-stack { font-size: .72em; }
+.first-player .book-footer { color: #fff9eb; text-shadow: 0 1px 5px #34214f; }
+.first-player .header-actions { display: none; }
+.first-player .book-main { padding-block: 0; }
+.first-player #players-screen { width: min(100%, 435px); padding: 8px 0 clamp(32px, 8vh, 110px); }
+#profile-intro { --kropka-size: clamp(113px, 22vh, 208px); }
+#profile-intro .kropka-bubble {
+  font-size: clamp(1.1rem, 5.15vw, 1.6rem);
+  font-weight: 595;
+  padding: .84em .88em;
+  line-height: 1.19;
+  box-shadow: 0 4px #39215733;
+}
+.first-player #new-profile {
+  position: relative;
+  max-width: 390px;
+  margin: clamp(22px, 4vh, 40px) auto 0;
+  padding: clamp(22px, 4vh, 34px) clamp(16px, 5vw, 28px) 28px;
+  gap: 14px;
+  border-radius: 26px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 5px var(--paper-edge), 0 12px 24px #32194e35;
+  text-align: center;
+  --focus-ring: var(--cover-edge);
+}
+.first-player #new-profile::before {
+  position: absolute;
+  content: "";
+  width: 23%;
+  height: 20px;
+  top: -9px;
+  left: 10%;
+  transform: rotate(-8deg);
+  background: repeating-linear-gradient(45deg, #ed9db6 0 6px, #ffc5d4 6px 12px);
+  opacity: .92;
+}
+.first-player #new-profile label { font-size: clamp(1.3rem, 6vw, 1.7rem); }
 .first-player #new-profile input {
-  min-height: 58px;
+  min-height: clamp(50px, 7vh, 62px);
   font: 550 1.45rem/1.2 var(--display-font);
   text-align: center;
-  border: 0;
+  border: 2px solid #d5bee9;
   border-radius: 16px;
-  background: var(--paper);
-  box-shadow: 0 3px var(--paper-edge);
+  background: #f6edff;
+  box-shadow: inset 0 2px #47346112;
 }
-.first-player #new-profile input:focus { outline: 3px solid var(--lemon); outline-offset: 3px; }
-.first-player #new-profile .form-error { color: var(--wrong); font-size: 1rem; }
-.first-player #new-profile .player-form-actions { margin-top: 16px; }
-.first-player #new-profile .key { min-height: 58px; font-size: 1.4rem; }
+.first-player #new-profile input:focus { outline: 3px solid #70509b; outline-offset: 2px; }
+.first-player #new-profile .form-error { color: #842e45; font-size: 1rem; }
+.first-player #new-profile .player-form-actions { margin-top: 4px; }
+.first-player #new-profile .key {
+  min-height: clamp(48px, 7vh, 62px);
+  font-size: 1.42rem;
+  font-weight: 630;
+  letter-spacing: 0;
+  text-transform: none;
+  --bevel: 6px;
+}
+@media (orientation: landscape) and (min-width: 520px) {
+  .first-player #players-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: 4vw;
+    padding-block: 14px;
+    width: 100%;
+  }
+  #profile-intro { flex-direction: column-reverse; gap: 22px; --kropka-size: clamp(68px, 26vh, 192px); }
+  #profile-intro .kropka, #profile-intro .kropka-bubble { margin: 0; }
+  #profile-intro .kropka-bubble { font-size: clamp(1rem, 2.7vw, 1.6rem); padding: .6em .8em; }
+  #profile-intro .kropka-bubble::after { top: calc(100% + .26em); right: 38%; box-shadow: -.95em .82em 0 -.16em var(--paper); }
+  .first-player #new-profile { margin: 0 auto; width: 100%; }
+}
 @media (max-height: 480px) {
-  #profile-intro { --kropka-size: 68px; }
-  #profile-intro .kropka-bubble { font-size: 1.1rem; padding: .6em 1em; }
-  .first-player #new-profile { margin-top: 6px; }
+  .first-player .book-header { min-height: 44px; padding-block: env(safe-area-inset-top) 0; }
+  .first-player .book-footer { min-height: 44px; padding-top: 0; }
+  .first-player #players-screen { padding-block: 12px; }
+  .first-player #new-profile { gap: 9px; padding: 20px 14px 18px; }
+  .first-player #new-profile label { font-size: 1.15rem; }
+  .first-player #new-profile input, .first-player #new-profile .key { min-height: 44px; font-size: 1.2rem; }
 }
 .ios-link { padding: 8px; border: 0; min-height: 44px; background: none; color: inherit; text-decoration: underline; }
 .ios-overlay {

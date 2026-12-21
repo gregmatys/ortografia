@@ -27,6 +27,12 @@ Wymagany jest **pełny Xcode 26 lub nowszy**, uruchomiony przynajmniej raz, z 
 
 Na fizycznym iPhonie: podłącz urządzenie, zaakceptuj zaufanie, włącz Developer Mode. W target App → Signing & Capabilities wybierz **właściwy Team** z kontem użytkownika, pozostaw automatyczne podpisywanie i Bundle ID `pl.ortolama.app`. Następnie wybierz urządzenie i Run. Projekt celowo nie narzuca zespołu deweloperskiego.
 
+## Start aplikacji
+
+Systemowy `LaunchScreen.storyboard` składa się z doliny wypełniającej ekran i znaku z Kropką, który zachowuje proporcje w pionie, poziomie i w oknie iPada. Aplikacja używa tego samego widoku do czasu odczytania profilu. Gra wywołuje `finishLaunch` także w razie błędu, żeby odsłonić przycisk ponowienia. Przy włączonej opcji „Ogranicz ruch” przejście jest natychmiastowe.
+
+Przy pierwszym uruchomieniu Kropka prosi o imię lub pseudonim. Kolejne uruchomienia zachowują wybrany profil i trwającą rundę. Tło formularza pochodzi z tego samego pliku co ekran startowy. Sprawdź również start bez sieci, otwarcie klawiatury oraz zmianę orientacji przed wpisaniem imienia.
+
 ## Pierwszy TestFlight
 
 1. Potwierdź gotowy rekord aplikacji w App Store Connect dla `pl.ortolama.app` oraz uprawnienia właściwego zespołu. Formalności są prowadzone osobno.
