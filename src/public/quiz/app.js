@@ -447,6 +447,7 @@ function animateEntrance(container, selector = "[data-enter]") {
 }
 
 function animateAnswerChoices() {
+  if (state?.education && state.mechanic === "writing") return;
   const stagger = 92;
   // Przy dwóch odpowiedziach odtwarzamy dwa ostatnie „pu” z nagrania.
   playSoundEffect(elements.questionAudio, Math.max(0, 3 - answerButtons.length) * stagger / 1000);
@@ -894,7 +895,7 @@ function chooseAnswer(chosenButton) {
       elements.feedbackNext.scrollIntoView({ block: "end" });
     }
   }
-  animateAnswer(chosenButton, isCorrect);
+  animateAnswer(state.education && state.mechanic === "writing" ? elements.feedbackNext : chosenButton, isCorrect);
   const correctDelay = question.pair ? 3500 : graded && text ? 2350 : 1200;
   const wrongDelay = Math.min(4500, 2100 + text.length * 26);
   void advanceAfterFeedback(isCorrect ? correctDelay : wrongDelay, speech);
@@ -914,8 +915,8 @@ async function advanceAfterFeedback(delay, speech) {
     if (state !== round || round.currentIndex !== index || round.completedAt !== null) return;
     delay = Math.max(250, delay - (performance.now() - start));
   }
-  // Na poprawienie błędu dziecko ma tyle czasu, ile potrzebuje.
-  if (round.education && !round.practice[index].correct) return;
+  // Dziecko ma czas na poprawkę i na przeczytanie dopisanego fragmentu dyktanda.
+  if (round.education && (!round.practice[index].correct || round.mechanic === "writing")) return;
   if (!suspended) advanceTimer = window.setTimeout(nextQuestion, delay);
 }
 

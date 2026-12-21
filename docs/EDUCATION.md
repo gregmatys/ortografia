@@ -67,9 +67,11 @@ Podstawą jest [norma RJP od 1.01.2026](https://rjp.pan.pl/zasady-pisowni-i-int
 
 W programie jest **91 celów w 87 słowach**. Brakuje ilustracji i nagrań słów „dworzec”, „zasuwka” i „wsuwka”. Zamiast nich gra wyświetla krótkie opisy. Pozostałe 84 słowa mają ilustrację i nagranie. Wprowadzenia korzystają z nagrań słów podstawowych. Siedem wprowadzeń i trzy historyjki mają nagrania offline.
 
-Historyjki o drzemce, pikniku i koncercie mają po pięć możliwych luk. Gra ocenia 4–5 wcześniej spotkanych trudności. W lekcji 14 widać cały tekst. W dyktandzie (lekcja 18) dziecko słucha jednego zdania i wpisuje brakujące słowo. Głośnik przy polu powtarza samo słowo. **Polskie litery** otwierają instrukcję pisania na telefonie, Windowsie i Macu.
+Historyjki o drzemce, pikniku i koncercie mają po pięć możliwych luk. Gra ocenia 4–5 wcześniej spotkanych trudności. W lekcji 14 widać cały tekst. W dyktandzie (lekcja 18) historia rośnie zdanie po zdaniu. Gdy dźwięk jest włączony, gra czyta nowe zdanie. Głośnik pozwala je powtórzyć, a dotknięcie obrazka odtwarza brakujące słowo.
 
-**Cała historyjka** pokazuje tekst z lukami i pozwala odsłuchać całość lub wybrane zdanie. W trakcie nauki można tu wybrać **Na później**, by przejść do następnej lekcji. **Dokończ historyjkę** wraca do odłożonej próby. Podgląd bez zapisu nie oferuje odkładania. Statystyki rozróżniają czytanie i samodzielne wpisywanie.
+Dziecko wpisuje słowo bezpośrednio w zdanie i wybiera **Sprawdź**. Gra pokazuje poprawną pisownię. Po wybraniu **Dalej** tekst przewija się do nowej luki. Wcześniejsze zdania można odszukać i ponownie odsłuchać. Po ostatnim słowie pojawia się też zakończenie, jeśli zawiera zdania bez luk.
+
+W **Opcjach dyktanda** (•••) można posłuchać całości, sprawdzić, jak wpisać polskie litery, przełączyć dźwięk lub wybrać **Na później**. **Dokończ historyjkę** przywraca wcześniejsze zdania i szkic odpowiedzi. Podgląd bez zapisu nie oferuje odkładania. Statystyki rozróżniają czytanie i samodzielne wpisywanie.
 
 Plik `boards.js` zawiera 22 ręcznie dobrane błędne formy. Porównano je z polskim słownikiem Hunspell `dictionary-pl` 2.0.0 i bankiem gry. Wykluczono m.in. „lud”, „może” i nazwę „Chełm”. Przed szerszym użyciem nauczyciel powinien ocenić kontrasty, czytelność objaśnień, wzorce z -ówka, zrozumiałość historyjek, moment wycofania pomocy i trudność samodzielnego pisania.
 

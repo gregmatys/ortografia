@@ -1,5 +1,6 @@
 import { lessons, targets, words } from "./catalog.js";
 import { renderStory } from "./story-view.js";
+import { createDictation } from "./dictation.js";
 import { proofWords } from "./boards.js";
 import { createCourse } from "./progress.js";
 import { previewFromUrl } from "./lesson-preview.js";
@@ -138,7 +139,10 @@ export function createEducation(elements, openLesson) {
     if (!a.correct) state.questions = questions(session.data.active);
     return a;
   }
+  let dictation;
   function screen(name, round) {
+    dictation?.dispose();
+    dictation = null;
     const inQuiz = name === "quiz" && round.education;
     if (inQuiz) {
       head.innerHTML = `<span class="meter" aria-hidden="true"></span><span class="count"></span>${speaker}`;
@@ -150,7 +154,8 @@ export function createEducation(elements, openLesson) {
       el.quizBack.innerHTML = originalBack;
       el.quizBack.classList.remove("ic");
     }
-    head.hidden = lead.hidden = !inQuiz;
+    head.hidden = !inQuiz;
+    lead.hidden = !inQuiz || round.mechanic === "writing";
     if (name === "topics") journey.filterTopics();
     if (name === "result") {
       const lesson = !!round.education;
@@ -196,7 +201,7 @@ export function createEducation(elements, openLesson) {
   }
   let reveal;
   function renderTask(state, choose) {
-    task.replaceChildren();
+    if (!dictation) task.replaceChildren();
     task.hidden = !state.education || state.mechanic === "gap";
     if (!state.education) return;
     const r = session.data.active;
@@ -218,16 +223,19 @@ export function createEducation(elements, openLesson) {
       return;
     }
     if (r.storyId) {
-      const writing = r.mechanic === "writing";
-      if (writing) lead.innerHTML = '<h2 class="tasktitle">Dyktando</h2>';
-      else title("book-open", "Historyjka · " + r.storyId, "Uzupełnij tekst");
-      const defer = () => {
+      const defer = state.preview ? null : () => {
         if (session.defer()) elements.quizBack.click();
       };
-      const reading = renderStory(task, r, slot, choose, part, session.draft, elements.wordAudio, state.preview ? null : defer);
-      if (reading.field) el.typingHelp.attach(reading.field, reading.tools);
-      reveal = reading.reveal;
-      return reading;
+      let exercise;
+      if (r.mechanic === "writing") {
+        dictation ??= createDictation({ task, head, part, round:r, choose, saveDraft:session.draft, el, defer });
+        exercise = dictation.step(slot);
+      } else {
+        title("book-open", "Historyjka · " + r.storyId, "Uzupełnij tekst");
+        exercise = renderStory(task, r, slot, choose, part, el.wordAudio, defer);
+      }
+      reveal = exercise.reveal;
+      return exercise;
     }
     return boardExercise({ title, slot, t, r, label, lesson, choose });
   }
