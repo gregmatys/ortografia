@@ -648,6 +648,53 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen.recommend .result-actions {flex-direction:column-reverse}
 #app .path-screen.recommend #result-home {background:none;box-shadow:none;color:var(--paper);font-size:4.6cqw;min-height:44px}
 #app .path-screen.recommend .result-actions .tinybtn {width:100%;color:var(--ink);font-size:5.25cqw;background:var(--butter);box-shadow:0 1.3cqw #d79935;border-radius:5cqw;min-height:15cqw}
+
+@media (prefers-reduced-motion:no-preference) {
+  /* Szczyt i lądowanie odpowiadają skokowi Kropki w result-jump. */
+  #result-screen .result-hero::before {animation:ol-result-shadow .64s ease-out backwards}
+  @keyframes ol-result-shadow {
+    from {opacity:0;transform:scale(.72)}
+    46% {opacity:.55;transform:scale(.78)}
+    73% {opacity:1;transform:scale(1.05,.94)}
+  }
+  #result-screen #kropka-result[data-pose=think],
+  #result-screen .result-hero:has([data-pose=think])::before {animation:ol-rise .4s ease-out backwards}
+  #result-screen #result-title {animation:ol-title .4s .12s ease-out backwards}
+  #result-screen #result-message {animation:ol-rise .32s .21s ease-out backwards}
+  @keyframes ol-title {
+    from {opacity:0;transform:translateY(25%) scale(.91)}
+    62% {opacity:1;transform:translateY(-3%) scale(1.025)}
+  }
+  @keyframes ol-rise {from {opacity:0;transform:translateY(10px)}}
+
+  /* Opóźnienie wynika z kolejności widocznych liczników w renderRoundStats. */
+  #result-screen .round-stat {
+    transform-origin:50% 80%;
+    animation:ol-stat .43s var(--stat-delay,0ms) ease-out backwards;
+  }
+  #result-screen .round-stat:first-child {--tilt:-3deg}
+  #result-screen :is(#round-coins,#round-time) {--tilt:3deg}
+  @keyframes ol-stat {
+    from {opacity:0;transform:translateY(24%) rotate(var(--tilt,0deg)) scale(.78)}
+    36% {opacity:1}
+    56% {transform:translateY(-5%) rotate(0deg) scale(1.035);animation-timing-function:ease-in-out}
+    81% {transform:translateY(1%) scale(.99)}
+  }
+  #result-screen .best-series svg {animation:ol-zap .32s calc(var(--stat-delay) + 115ms) ease-out backwards}
+  #result-screen #round-coins .coin-icon {animation:ol-coin .36s calc(var(--stat-delay) + 115ms) ease-out backwards}
+  @keyframes ol-zap {
+    from {transform:translateY(-20%) rotate(10deg) scale(.5)}
+    48% {transform:translateY(6%) rotate(-7deg) scale(1.18)}
+  }
+  @keyframes ol-coin {
+    from {transform:rotateY(-180deg) scale(.8)}
+    68% {transform:rotateY(12deg) scale(1.16)}
+  }
+  #result-screen :is(.recap,#result-corrections) {animation:ol-rise .32s .64s ease-out backwards}
+  #result-screen .recap:focus-within {animation-delay:-.32s}
+  #result-screen .result-actions {animation:ol-ready .48s .22s ease-out backwards}
+}
+
 #app #my-progress-screen.path-screen {gap:4cqw}
 #app #my-progress-screen.path-screen #my-progress-title {font-size:7.55cqw}
 #app .path-screen #lesson-history .summaryrow {height:auto}

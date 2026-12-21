@@ -432,6 +432,8 @@ function animateTopicChoices() {
 
 function animateEntrance(container, selector = "[data-enter]") {
   if (reducedMotion.matches || typeof container.animate !== "function") return;
+  // W nowym interfejsie wejścia kafelków i liczników mają wspólny rytm.
+  if (education && container === elements.resultScreen) return;
   const items = [...container.querySelectorAll(selector)].filter(element => element.getClientRects().length);
   const interval = Math.min(42, 320 / Math.max(1, items.length - 1));
   items.forEach((element, index) => {
@@ -991,21 +993,36 @@ function renderRoundStats(round) {
     + (coins ? ` +${coinLabel(round.score)}.` : "")
     + (timed ? ` Czas ${formatRoundTime(round.durationMs)}.` : "");
 
-  function draw(fraction) {
-    elements.finalScore.textContent = round.education ? `${Math.round(round.score * fraction)} / ${total}` : Math.round(percent * fraction) + "%";
-    elements.resultStreak.textContent = String(Math.round(best * fraction));
-    if (coins) elements.roundCoinCount.textContent = "+" + Math.round(round.score * fraction);
-    if (timed) elements.resultTime.textContent = formatRoundTime(round.durationMs * fraction);
+  const counters = [];
+  function counter(node, format) {
+    const delay = education ? 320 + counters.length * 140 : 0;
+    if (education) node.closest(".round-stat").style.setProperty("--stat-delay", `${delay}ms`);
+    counters.push({ node, format, delay });
   }
-  if (reducedMotion.matches || !window.requestAnimationFrame) return draw(1);
+  counter(elements.finalScore, f => round.education ? `${Math.round(round.score * f)} / ${total}` : Math.round(percent * f) + "%");
+  counter(elements.resultStreak, f => String(Math.round(best * f)));
+  if (coins) counter(elements.roundCoinCount, f => "+" + Math.round(round.score * f));
+  if (timed) counter(elements.resultTime, f => formatRoundTime(round.durationMs * f));
+
+  const lead = education ? 80 : 150;
+  const duration = education ? 420 : 650;
   const start = performance.now();
   function tick(now) {
     if (state !== round || elements.resultScreen.hidden) return;
-    const t = reducedMotion.matches ? 1 : Math.min(1, Math.max(0, (now - start - 150) / 650));
-    draw(1 - (1 - t) ** 3);
-    if (t < 1) window.requestAnimationFrame(tick);
+    const instant = reducedMotion.matches || !window.requestAnimationFrame;
+    let running = false;
+    for (const { node, format, delay } of counters) {
+      const t = instant ? 1 : Math.min(1, Math.max(0, (now - start - delay - lead) / duration));
+      const value = format(1 - (1 - t) ** 3);
+      if (node.textContent !== value) node.textContent = value;
+      if (t < 1) running = true;
+    }
+    if (running) window.requestAnimationFrame(tick);
+    // Położenie monety mierzymy dopiero, gdy kafelek skończył się poruszać.
+    else if (education && coins && !instant) animateRoundCoins(round.score);
   }
   tick(start);
+  if (!education && coins) animateRoundCoins(round.score);
 }
 
 function playRoundSummary({ messageOnly = false } = {}) {
@@ -1047,8 +1064,6 @@ function showResult() {
   renderRoundSummary(round, previous, round.education ? education.number() : pathSteps(history).length + 1);
   setScreen("result");
   renderRoundStats(round);
-
-  if (!elements.roundCoins.hidden) animateRoundCoins(round.score);
   elements.resultTitle.focus({ preventScroll: true });
   if (!round.education) {
     clearActiveRound();
@@ -1349,7 +1364,7 @@ function animateRoundCoins(amount) {
       "travel-x": `${target.left + target.width / 2 - x}px`,
       "travel-y": `${target.top + target.height / 2 - y}px`,
       arc: `${Math.min(innerWidth - x - 24, 36 + i * 15)}px`,
-      delay: `${430 + i * 75}ms`,
+      delay: `${(education ? 0 : 430) + i * 75}ms`,
     });
     if (i === count - 1) coin.addEventListener("animationend", pulseCoinTarget, { once: true });
   }

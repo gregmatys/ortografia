@@ -87,6 +87,11 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
       await expect(page.locator(id + " > .foot")).toBeInViewport({ratio:1});
     }
   }
+  async function checkTape(sheet) {
+    const ratio = await sheet.evaluate(el => parseFloat(getComputedStyle(el, "::before").width) / el.offsetWidth);
+    expect(ratio).toBeGreaterThan(.16);
+    expect(ratio).toBeLessThan(.23);
+  }
   await ground();
   await page.locator('[data-action="skip-name"]').click();
   await ground();
@@ -131,10 +136,12 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
     await expect(b).toBeInViewport();
     const rect = await a.boundingBox();
     expect(rect.x + rect.width, left).toBeLessThanOrEqual((await b.boundingBox()).x + 1);
+    if (lesson === 1) await checkTape(a);
     await page.setViewportSize(vertical);
     await board(lesson === 2 ? "#lesson-intro" : "#quiz-screen");
     await expect(a).toBeInViewport({ratio:1});
     await expect(b).toBeInViewport({ratio:1});
+    if (lesson === 1) await checkTape(a);
     await page.setViewportSize(horizontal);
   }
   const field = page.locator(".write-word input");
@@ -149,13 +156,23 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
   await expect(page.locator(".story-front")).toHaveCSS("display","contents");
 });
 
-test("Koniec lekcji · gwiazdki migoczą niezależnie i respektują ograniczenie ruchu", async ({ page }) => {
+test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektują ograniczenie ruchu", async ({ page }) => {
   await page.setViewportSize({width:1024,height:768});
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto(url);
   await click(page, '[data-action="skip-name"]');
   await click(page, '[data-action="skip-grade"]');
   for (let i = 0; i < 10; i++) { await answer(page); await next(page); }
+  const cards = page.locator(".round-stat:not([hidden])");
+  await expect(cards).toHaveCount(3);
+  const delays = await cards.evaluateAll(list => list.map(card => {
+    const style = getComputedStyle(card);
+    return [style.animationName, Math.round(1000 * parseFloat(style.animationDelay))];
+  }));
+  expect(delays).toEqual([["ol-stat",320],["ol-stat",460],["ol-stat",600]]);
+  await expect(page.locator("#result-home")).toBeEnabled();
+  await expect(page.locator("#result-label")).toContainText("Poprawne odpowiedzi 10 z 10");
+  await expect(cards.locator("strong")).toHaveText(["10 / 10","10","+10"]);
   const stars = page.locator(".result-stars path");
   await expect(page.locator(".result-stars")).toBeVisible();
   await expect(stars).toHaveCount(4);
@@ -168,6 +185,9 @@ test("Koniec lekcji · gwiazdki migoczą niezależnie i respektują ograniczenie
   await page.setViewportSize({width:768,height:1024});
   await expect(page.locator("#result-home")).toBeInViewport({ratio:1});
   await page.emulateMedia({reducedMotion:"reduce"});
+  for (const card of await cards.all()) await expect(card).toHaveCSS("animation-name", "none");
+  await expect(page.locator("#result-title")).toHaveCSS("animation-name", "none");
+  await expect(page.locator("#round-coins .coin-icon")).toHaveCSS("animation-name", "none");
   await expect(stars.first()).toHaveCSS("animation-name", "none");
   await expect(page.locator(".result-stars")).toHaveCSS("animation-name", "none");
   await click(page, "#result-home");
