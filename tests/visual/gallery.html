@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OrtoLama · Ekrany kursu</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#221f31;--muted:#6d687e;--edge:#e5e3eb;--paper:#f8f8fb;--purple:#6643ae;--tint:#eee9fc;--green:#167153;--amber:#9a5004;--side:254px}
+body{margin:0;color:var(--ink);background:var(--paper);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit;min-width:0}button,select,.file{cursor:pointer}
+button,input,select,.file{background:white;border:1px solid var(--edge);border-radius:9px;padding:8px 12px}
+button:hover,.file:hover,select:hover{border-color:#bdb2d9;background:#f8f5ff}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,.file:focus-within{outline:3px solid #a48bdd;outline-offset:2px}
+[hidden]{display:none!important}
+small,.small{font-size:12px;color:var(--muted)}
+h1,h2,p{margin:0}
+svg{display:block;width:17px;height:17px;flex-shrink:0}
+.flex{display:flex;align-items:center;gap:10px}
+.grow{flex:1}
+header{height:68px;background:white;border-bottom:1px solid var(--edge);padding:0 24px;position:sticky;z-index:5;top:0}
+.logo{font-weight:770;font-size:19px;letter-spacing:-.7px}
+.logo i{font:900 25px/32px system-ui;color:#4a2d70;text-align:center;display:inline-block;background:#ffda63;width:32px;height:34px;border-radius:9px;transform:rotate(-5deg)}
+.sep{height:22px;border-left:1px solid var(--edge);margin:0 7px}
+header .caption{font-size:15px;font-weight:580}
+.meta{color:var(--muted);font-size:12px}
+.file{font-weight:550;position:relative;font-size:13px}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.code{background:#f2eff9;color:#543986;font:12px ui-monospace,monospace;padding:4px 8px;border-radius:5px}
+aside{background:white;position:fixed;top:68px;bottom:0;left:0;width:var(--side);border-right:1px solid var(--edge);overflow-y:auto;padding:21px 12px 32px;scrollbar-width:thin}
+#total{padding:0 10px 15px;font-weight:650;font-size:15px}
+#total small{display:block;margin-top:3px;font-weight:400}
+nav h2,.overline{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1.04px;font-weight:650}
+nav h2{padding:22px 10px 7px}
+nav button{display:flex;align-items:center;gap:8px;border:none;padding:9px 10px;width:100%;text-align:left;font-size:13px;line-height:1.32;color:#413c52}
+nav .number{width:19px;flex:none;color:#847c94;font-size:12px}
+nav .amount{font-size:11px;opacity:.72;margin-left:auto}
+nav button[aria-current=true],.seg button[aria-pressed=true]{color:#543790;background:var(--tint);font-weight:620}
+nav button[aria-current=true] .number{color:inherit}
+main{margin-left:var(--side);padding:24px clamp(18px,2.4vw,48px) 42px;max-width:2100px}
+.filters{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:24px}
+.filters>*{height:38px;font-size:13px}
+.search{position:relative;max-width:460px;flex:1 1 190px}
+.search input{padding-left:34px;width:100%;height:100%}
+.search svg{position:absolute;top:10px;left:11px;color:var(--muted)}
+.filters select{max-width:210px}
+#issues{font-weight:600;background:#fff0d6;color:#884600;border-color:#f0d7b3}#issues[aria-pressed=true]{background:#884600;color:white}
+.flag{max-width:100%;overflow-wrap:anywhere}
+.seg{display:flex;padding:3px;gap:2px;border-radius:10px;border:1px solid var(--edge);background:white;margin-left:auto}
+.seg button{border:0;padding:4px 12px;border-radius:6px;display:flex;gap:6px;align-items:center;font-size:13px}
+#navMob{display:none}
+#notices:not(:empty){border-radius:10px;padding:10px 14px;background:#fff0d6;color:#783c01;margin-bottom:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+#compareInfo{font-size:13px;color:var(--purple);margin:-8px 0 16px}
+#compareInfo button{padding:3px 8px;margin-left:10px}
+.eyebrow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:13px;color:var(--muted);font-weight:530}
+.eyebrow .line{height:13px;border-left:1px solid #d5cfdf}
+.eyebrow b{color:var(--purple);font-weight:650}
+#title{font-size:clamp(22px,2vw,34px);line-height:1.17;letter-spacing:-.75px;font-weight:670;margin-top:6px;text-wrap:balance}
+.arrows{flex-shrink:0}
+.arrows button{padding:10px;border-radius:50%}
+.arrows span{color:var(--muted);font-size:13px;margin-right:4px}
+#chooser{max-width:100%;width:100%;background:transparent;font-size:13px;color:#403654;margin:16px 0 0;padding:7px 10px;border-color:#dad6e2}
+.shots{display:grid;grid-template-columns:0.462fr 0.75fr 1.6fr;gap:clamp(14px,1.6vw,32px);align-items:start;margin-top:23px}
+figure{margin:0;min-width:0}
+figcaption{display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:5px;margin-bottom:9px;font-weight:630;flex-wrap:wrap}
+figcaption span{display:flex;align-items:center;gap:6px}
+figcaption small{font-weight:430;font-size:11px}
+.shot{display:block;position:relative;overflow:auto;scrollbar-width:thin;padding:0;width:100%;border:0;border-radius:10px;box-shadow:0 3px 9px #25183910,0 1px 3px #24144312;cursor:zoom-in;background:#eeeaf5;aspect-ratio:var(--size)}
+.shot img{display:block;width:100%;height:auto}
+.flag{display:inline-block;padding:3px 7px;background:#fff0d6;color:var(--amber);font-size:11px;border-radius:4px;margin-top:8px}
+.flag.diff{background:var(--tint);color:var(--purple)}
+.footnote{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:18px}
+kbd{font:12px system-ui;background:white;border:1px solid var(--edge);border-radius:4px;padding:0 4px}
+details{margin-top:24px;border-top:1px solid var(--edge);padding-top:15px;color:var(--muted);font-size:13px}
+summary{cursor:pointer;font-weight:550} details p{max-width:800px;margin-top:8px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(445px,100%),1fr));gap:18px;margin-top:15px}
+#list article{border:1px solid var(--edge);border-radius:14px;background:white;padding:16px;content-visibility:auto;contain-intrinsic-size:auto 239px}
+#list .shots{gap:9px;margin-top:13px}
+#list .shot{border-radius:5px}
+#list figcaption{font-size:11px;margin-bottom:5px}
+#list figcaption small,#list figcaption svg{display:none}
+article .link{padding:0;border:0;text-align:left;font-weight:610;background:transparent;display:block;margin-top:4px}
+article .link:hover{text-decoration:underline;color:var(--purple)}
+#empty{padding:72px 10px;text-align:center}#empty button{margin-top:16px}
+dialog{inset:0;color:white;background:#191522;border:0;max-width:none;max-height:none;width:100%;height:100dvh;padding:0}
+dialog[open]{display:flex;flex-direction:column}
+dialog .bar{padding:12px 18px;font-size:13px;flex-wrap:wrap}
+dialog button{background:#342d43;color:white;border:1px solid #574c6d;padding:7px 11px}
+dialog button:hover{background:#493960}
+#zoomBox{flex:1;overflow:auto;display:flex;padding:0 15px 18px}
+#zoomBox img{display:block;margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+#zoomBox.actual img{max-height:none;max-width:none;cursor:zoom-out}
+body:has(dialog[open]){overflow:hidden}
+@media(min-width:1650px){:root{--side:282px}nav button{font-size:14px}.filters{margin-bottom:35px}}
+@media(max-width:1130px){:root{--side:214px}main{padding:20px 16px}.filters{gap:6px}.filters>*{font-size:12px}.seg button{padding:4px 8px}.meta .date{display:none}figcaption{flex-direction:column;align-items:start;gap:3px}}
+@media(max-width:960px){aside{display:none}#navMob{display:block;max-width:none;flex-basis:100%}main{margin:0 auto}header{height:56px;padding:0 15px}#navMob{font-weight:580}.file{padding:7px}.meta .host{display:none}.filters{margin-bottom:18px}.arrows span{font-size:12px}}
+@media(max-width:650px){header .caption,.sep,.file svg,.meta{display:none}header .logo{font-size:17px}.filters>*{flex:1 1 35%}.filters select{max-width:none}.filters .seg{flex:1 1 100%;justify-content:center}.seg button{flex:1;justify-content:center}.filters .search{max-width:none;flex-basis:100%}.headline{display:block}.arrows{margin-top:14px;justify-content:end}.arrows span{margin-right:auto}.shots{grid-template-columns:1fr;gap:22px}figure{width:100%}figure:first-child{max-width:300px;justify-self:center}figcaption{flex-direction:row;align-items:center}#list .shots{grid-template-columns:0.462fr 0.75fr 1.6fr}#list article{padding:12px}#zoomTitle{flex-basis:100%}.footnote .keys{display:none}.file{font-size:12px}}
+</style>
+<body>
+<header class="flex">
+  <div class="logo flex"><i aria-hidden="true">ó</i>OrtoLama</div>
+  <div class="sep"></div><div class="caption">Ekrany kursu</div>
+  <span class="grow"></span><div class="meta flex" id="meta"></div>
+  <label class="file flex" title="Wczytaj manifest.json z wcześniejszej galerii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3v18M17 3v18m-14-5 4 5 4-5M13 8l4-5 4 5"/></svg>Porównaj wersje<input id="baseline" type="file" accept=".json,application/json" aria-label="Wybierz manifest.json z poprzedniego raportu"></label>
+</header>
+<aside><div id="total"></div><nav id="nav" aria-label="Kurs i dodatkowe scenariusze"></nav></aside>
+<main>
+<div class="filters">
+<select id="navMob" aria-label="Część kursu"></select>
+<label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" placeholder="Szukaj słowa lub lekcji" aria-label="Szukaj w całym kursie"></label>
+<select id="kind" aria-label="Typ widoku"><option value="">Wszystkie stany</option></select>
+<select id="status" aria-label="Stan porównania"><option value="">Cały raport</option></select>
+<button id="issues" hidden aria-pressed="false"></button>
+<div class="seg"><button id="focusMode" aria-pressed="true">Po kolei</button><button id="gridMode" aria-pressed="false">Siatka</button></div>
+</div>
+<div id="notices" role="alert"></div><div id="compareInfo" hidden></div>
+<section id="content">
+  <div class="flex headline"><div class="grow"><div class="eyebrow" id="label"></div><h1 id="title"></h1></div>
+  <div class="flex arrows"><span id="counter"></span><button aria-label="Poprzedni widok" id="prev">←</button><button aria-label="Następny widok" id="next">→</button></div></div>
+  <select id="chooser" aria-label="Krok w wybranej części kursu"></select>
+  <div id="board"></div>
+  <div class="footnote"><span>Kliknij zrzut, aby go powiększyć.</span><span class="keys"><kbd>←</kbd> <kbd>→</kbd> Zmień widok &nbsp; <kbd>Esc</kbd> Zamknij powiększenie</span></div>
+</section>
+<div id="empty" hidden><h2>Brak pasujących widoków</h2><button id="clear">Wyczyść filtry</button></div>
+<details><summary>Zakres i porównywanie raportów</summary><p id="description"></p>
+<p>Przycisk „Porównaj wersje” otwiera plik <b>manifest.json</b> z wcześniejszego raportu. Filtr „Widoczne zmiany” pomija drobne różnice odcieni. Filtr „Różne pliki” wychwytuje każdą zmianę pliku JPEG. Inna wersja przeglądarki, system, treść lub czcionka również mogą spowodować zmianę. Plik jest odczytywany lokalnie.</p>
+<p>Widoki oznaczone jako „Błąd” pokazują błędną odpowiedź ucznia. Filtr „Uwagi” wskazuje możliwe problemy z układem. W dłuższych widokach można przewijać pojedyncze zrzuty.</p></details>
+</main>
+<dialog id="zoom"><div class="bar flex"><strong id="zoomTitle" class="grow"></strong>
+<button id="zoomPrev" aria-label="Poprzedni zrzut">←</button><button id="zoomNext" aria-label="Następny zrzut">→</button><button id="scale">1 ∶ 1</button><button id="close">Zamknij ×</button></div>
+<div id="zoomBox"><img id="large" alt=""></div></dialog>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const esc=text=>String(text).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;").replaceAll(">","&gt;");
+const norm=t=>t.toLocaleLowerCase("pl").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replaceAll("ł","l").replace(/\s+/g," ").trim();
+const {screens,devices,chapters}=data, groups=[...new Set(screens.map(r=>r.group))];
+const num=n=>String(n).padStart(2,"0");
+const label=r=>(/^l\d+$/.test(r.group)?"Lekcja "+r.n+" · ":"")+r.name;
+const task=r=>r.task?"Zadanie "+r.task+" z "+r.total+" · "+r.word:"";
+const groupNames=new Map(groups.map(g=>[g,screens.find(r=>r.group===g)]));
+const issues=r=>devices.some(d=>!r.images[d.id]||r.images[d.id].notes.length);
+const long=r=>devices.some(d=>r.images[d.id]?.height>d.height+2);
+const total=screens.reduce((n,r)=>n+Object.keys(r.images).length,0);
+const navButtons=new Map();
+const flagged=screens.filter(issues);
+$("issues").hidden=!flagged.length;
+$("issues").textContent="Uwagi ("+flagged.length+")";
+$("issues").onclick=()=>{
+  const reset=$("status").value==="issues";
+  $("query").value=$("kind").value="";
+  $("status").value=reset?"":"issues";
+  grid=false;
+  refresh();
+};
+const fmt=new Intl.DateTimeFormat("pl-PL",{timeZone:"Europe/Warsaw",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+$("meta").innerHTML='<span class="date">'+fmt.format(new Date(data.time))+'</span><span class="host">'+(data.deployed?"test.ortolama.pl":"Pakiet lokalny")+'</span><span class="code">'+esc(data.revision.slice(0,7))+'</span>';
+$("notices").textContent=data.errors.length?"Raport niepełny\n"+data.errors.join("\n"):"";
+$("total").innerHTML=data.lessons.length+" lekcji · "+total.toLocaleString("pl-PL")+" zrzutów<small>"+screens.length.toLocaleString("pl-PL")+" widoków w "+devices.length+" rozmiarach</small>";
+$("description").textContent=data.browser+" · "+data.targets+" celów w katalogu. Wymiary to rozmiary okna w pikselach CSS. Telefon i tablet korzystają z emulacji dotyku. Test przechodzi przez zadania w stałej kolejności, z ograniczonym ruchem, w osobnych profilach. Dodatkowe historyjki korzystają z przygotowanych zapisów gry. Test nie obejmuje każdej kombinacji losowań, animacji ani klawiatury systemowej.";
+let rows=screens, index=Math.max(0,rows.findIndex(r=>r.id===location.hash.slice(1))), grid=false, zoomDevice, baseline;
+const modified=(r,d)=>baseline && r.images[d.id]?.sha!==baseline.get(r.id)?.images?.[d.id]?.sha;
+const changes=r=>devices.some(d=>modified(r,d));
+function differs(r,d){
+  if(!modified(r,d))return false;
+  const old=baseline.get(r.id)?.images?.[d.id], now=r.images[d.id];
+  if(!old?.sample||!now?.sample||old.width!==now.width||old.height!==now.height)return true;
+  const a=atob(now.sample),b=atob(old.sample);
+  if(a.length!==b.length)return true;
+  let sum=0;
+  for(let i=0;i<a.length;i++){
+    const diff=Math.abs(a.charCodeAt(i)-b.charCodeAt(i));
+    if(diff>12)return true;
+    sum+=diff*diff;
+  }
+  return sum>a.length;
+}
+const visibleChange=r=>devices.some(d=>differs(r,d));
+function statuses(){
+  $("status").length=1;
+  for(const [id,title,check] of [["issues","Uwagi",issues],["tall","Przewijanie",long],...(baseline?[["visible","Widoczne zmiany",visibleChange],["changed","Różne pliki",changes]]:[])]){
+    const count=screens.filter(check).length;
+    $("status").add(new Option(title+" ("+count+")",id));
+  }
+}
+statuses();
+for(const k of new Set(screens.map(r=>r.kind))) $("kind").add(new Option(k,k));
+let bucket;
+for(const [id,r] of groupNames){
+  const chapter=chapters.find(c=>c.first===r.n&&id==="l"+r.n);
+  const title=chapter?chapter.name:({"welcome":"Poza lekcjami","end":"Dalsza nauka"})[id]||
+    (id.startsWith("alt-")&&!bucket?.label.includes("Historyjki")?"Historyjki":id.startsWith("review-")&&bucket?.label!=="Powtórki"?"Powtórki":"");
+  if(title){
+    const h=document.createElement("h2");h.textContent=title;$("nav").append(h);
+    bucket=document.createElement("optgroup");bucket.label=title;$("navMob").append(bucket);
+  }
+  bucket.append(new Option(label(r),id));
+  const b=document.createElement("button");
+  b.innerHTML=(/^l\d+$/.test(id)?'<span class="number">'+num(r.n)+'</span>':"")+esc(r.name)+'<span class="amount"></span>';
+  b.onclick=()=>jump(id);
+  $("nav").append(b);navButtons.set(id,b);
+}
+function refresh(keep){
+  $("issues").setAttribute("aria-pressed",$("status").value==="issues");
+  const words=norm($("query").value).split(" "),kind=$("kind").value,status=$("status").value;
+  rows=screens.filter(r=>(!kind||r.kind===kind)&&words.every(w=>norm([label(r),task(r),r.kind,r.title].join(" ")).includes(w))&&
+    (!status||({issues,tall:long,visible:visibleChange,changed:changes})[status](r)));
+  const counts=new Map();
+  for(const r of rows)counts.set(r.group,(counts.get(r.group)||0)+1);
+  for(const [id,b] of navButtons){
+    b.querySelector(".amount").textContent=counts.get(id)||"–";
+    b.disabled=!counts.has(id);
+  }
+  for(const option of $("navMob").options) option.disabled=!counts.has(option.value);
+  index=Math.max(0,rows.findIndex(r=>r.id===keep));
+  render();
+}
+function jump(id){
+  const at=rows.findIndex(r=>r.group===id);
+  if(at<0)return;
+  index=at;render();
+}
+function setMode(mode){grid=mode;render()}
+function move(by){
+  const delta=grid&&!$("zoom").open;
+  if(delta){
+    const available=[...new Set(rows.map(r=>r.group))];
+    const g=available[available.indexOf(rows[index].group)+by];
+    if(g)jump(g);
+    return;
+  }
+  const i=index+by;
+  if(!rows[i])return;
+  index=i;render();
+  if($("zoom").open) enlarge(rows[index],zoomDevice);
+}
+function shots(r,lazy=false){
+  const box=document.createElement("div");box.className="shots";
+  const icons={phone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 19h4"/>',
+    tablet:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M10 19h4"/>',
+    desktop:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M7 21h10"/>'};
+  for(const d of devices){
+    const figure=document.createElement("figure"), img=r.images[d.id];
+    const caption='<figcaption><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">'+icons[d.id]+'</svg>'+d.label+'</span><small>'+d.width+' × '+d.height+'</small></figcaption>';
+    figure.innerHTML=caption;
+    if(!img){figure.append("Brak zrzutu");box.append(figure);continue}
+    const alt=d.label+" · "+label(r)+" · "+r.title+(r.task?" · "+r.word:"");
+    const b=document.createElement("button");b.className="shot";
+    b.style.setProperty("--size",d.width+"/"+d.height);b.title="Powiększ · "+alt;
+    b.innerHTML='<img loading="'+(lazy?"lazy":"eager")+'" alt="'+esc(alt)+'" src="'+esc(img.path)+'" width="'+img.width+'" height="'+img.height+'">';
+    b.onclick=()=>enlarge(r,d);
+    figure.append(b);
+    if(img.height>d.height+2&&!lazy)figure.insertAdjacentHTML("beforeend",'<small>↕ Przewiń zrzut · '+img.height+' px</small>');
+    for(const text of img.notes)figure.insertAdjacentHTML("beforeend",'<span class="flag">'+esc(text)+'</span>');
+    if(modified(r,d))figure.insertAdjacentHTML("beforeend",'<span class="flag diff">'+(!baseline.has(r.id)?"Nowy widok":differs(r,d)?"Zmiana":"Drobna różnica")+'</span>');
+    box.append(figure);
+  }
+  return box;
+}
+function render(){
+  const r=rows[index];
+  $("empty").hidden=!!r;$("content").hidden=!r;
+  $("gridMode").setAttribute("aria-pressed",grid);
+  $("focusMode").setAttribute("aria-pressed",!grid);
+  $("board").replaceChildren();
+  if(!r)return;
+  history.replaceState(null,"","#"+r.id);
+  for(const [id,b] of navButtons)b.setAttribute("aria-current",String(r.group===id));
+  const selected=navButtons.get(r.group);
+  const rect=selected.getBoundingClientRect();
+  if(rect.bottom>innerHeight-5||rect.top<70)selected.closest("aside").scrollTop+=rect.top-innerHeight*.4;
+  $("navMob").value=r.group;
+  const set=rows.filter(t=>t.group===r.group);
+  $("chooser").hidden=grid;
+  $("chooser").replaceChildren(...set.map((u,k)=>new Option(num(k+1)+"  ·  "+(u.task?u.task+"/"+u.total+"  ·  "+u.word+"  ·  ":"")+u.title,u.id)));
+  $("chooser").value=r.id;
+  const groupIds=[...new Set(rows.map(t=>t.group))];
+  const pos=grid?groupIds.indexOf(r.group):index,len=grid?groupIds.length:rows.length;
+  $("prev").disabled=pos<=0;$("next").disabled=pos>=len-1;
+  $("counter").textContent=(grid?"Sekcja ":"Widok ")+(pos+1)+" z "+len;
+  $("title").textContent=grid?label(r):r.title+(r.word?" · "+r.word:"");
+  $("label").innerHTML=grid?set.length+" widoków":'<b>'+esc(label(r))+'</b><span class="line"></span>'+esc(r.task?"Zadanie "+r.task+" z "+r.total:r.kind);
+  if(grid){
+    const list=document.createElement("div");list.id="list";
+    for(const [j,row] of set.entries()){
+      const card=document.createElement("article");
+      const button=document.createElement("button");button.className="link";
+      button.textContent=row.title;
+      button.onclick=()=>{index=rows.indexOf(row);setMode(false)};
+      const head=document.createElement("small");
+      head.textContent=num(j+1)+"  ·  "+(task(row)||row.kind);
+      card.append(head,button,shots(row,true));list.append(card);
+    }
+    $("board").append(list);
+  } else $("board").append(shots(r));
+  if(!$("zoom").open)window.scrollTo(0,0);
+}
+function enlarge(r,d){
+  if(!r.images[d.id])return;
+  index=rows.indexOf(r);zoomDevice=d;
+  $("zoomTitle").textContent=d.label+" · "+label(r)+" · "+r.title+(r.word?" · "+r.word:"");
+  $("large").src=r.images[d.id].path;$("large").alt=$("zoomTitle").textContent;
+  $("zoomBox").scrollTop=0;$("zoomBox").scrollLeft=0;
+  $("zoomPrev").disabled=!index;$("zoomNext").disabled=index===rows.length-1;
+  if(!$("zoom").open)$("zoom").showModal();
+}
+$("scale").onclick=$("large").onclick=()=>{$("scale").textContent=$("zoomBox").classList.toggle("actual")?"Dopasuj":"1 ∶ 1"};
+$("close").onclick=()=>$("zoom").close();
+$("zoom").onclose=()=>{if(!grid)render()};
+$("prev").onclick=$("zoomPrev").onclick=()=>move(-1);
+$("next").onclick=$("zoomNext").onclick=()=>move(1);
+$("focusMode").onclick=()=>setMode(false);
+$("gridMode").onclick=()=>setMode(true);
+$("chooser").onchange=e=>{index=rows.findIndex(r=>r.id===e.target.value);render()};
+$("navMob").onchange=e=>jump(e.target.value);
+$("query").oninput=$("status").onchange=$("kind").onchange=()=>refresh();
+$("clear").onclick=()=>{$("query").value=$("kind").value=$("status").value="";refresh()};
+document.addEventListener("keydown",event=>{
+  if(event.target.matches("input,select")||event.altKey||event.metaKey||event.ctrlKey)return;
+  const by=({ArrowRight:1,ArrowLeft:-1})[event.key];if(!by||!rows.length)return;
+  event.preventDefault();move(by);
+});
+$("baseline").onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const old=JSON.parse(await file.text());
+    if(!old.screens?.length||!old.screens.every(r=>r.id&&r.images)||!old.revision)throw Error();
+    baseline=new Map(old.screens.map(r=>[r.id,r]));
+    const all=new Set(screens.map(r=>r.id));
+    const removed=old.screens.filter(r=>!all.has(r.id));
+    $("compareInfo").hidden=false;
+    $("compareInfo").textContent="Porównanie z "+old.revision.slice(0,7)+" · widoczne zmiany "+screens.filter(visibleChange).length+" · różne pliki w "+screens.filter(changes).length+" widokach · usunięte "+removed.length;
+    const reset=document.createElement("button");reset.textContent="Zakończ porównanie";
+    reset.onclick=()=>{baseline=null;$("compareInfo").hidden=true;statuses();refresh(rows[index]?.id)};
+    $("compareInfo").append(reset);statuses();refresh(rows[index]?.id);
+  }catch{alert("Wybierz plik manifest.json z poprzedniego raportu OrtoLamy.")}
+  e.target.value="";
+};
+if(location.hash==="#uwagi")$("status").value="issues";
+refresh(rows[index]?.id);
+</script>
+</body>
+</html>

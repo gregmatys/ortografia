@@ -14,6 +14,7 @@
     "ios:build": "npm run ios:sync && node scripts/xcode-build.mjs",
     "test:mobile": "node --test tests/mobile/*.test.mjs",
     "test:browser": "playwright test",
+    "test:visual": "node tests/visual/run.mjs",
     "ios:watch": "node scripts/ios-watch.mjs",
     "ios:icon": "node scripts/render-app-icon.mjs"
   },
