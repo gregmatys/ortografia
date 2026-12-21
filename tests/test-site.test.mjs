@@ -31,7 +31,11 @@ test('test.ortolama.pl ma własną wersję online i offline bez pomiarów i kont
   assert.match(read('.htaccess'), /X-Robots-Tag "noindex/);
   const list = read('lekcje.html');
   assert.match(list, /noindex/);
-  assert.match(read('.htaccess'), /RewriteRule \^lekcje\/\?\$ lekcje\.html/);
+  const rule = read('.htaccess').split('\n').find(line => line.startsWith('RewriteRule ^lekcje'));
+  const [, pattern, target] = rule.split(' ');
+  assert.equal(target, '/lekcje.html');
+  for (const path of ['lekcje', 'lekcje/', 'lekcje.html/']) assert.match(path, new RegExp(pattern));
+  assert.doesNotMatch('lekcje.html', new RegExp(pattern));
   assert.deepEqual([...list.matchAll(/href="\/\?lekcja=(\d+)#lista"/g)].map(m => Number(m[1])),
     lessons.map((_, i) => i + 1));
   assert.doesNotMatch(read('index.html'), /\/lekcje/);
