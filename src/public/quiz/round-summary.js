@@ -23,7 +23,7 @@ const messages = {
     "Brawo, masz komplet dobrych odpowiedzi!",
     "Komplet punktów! Świetnie Ci poszło.",
     "Udało się! Cała runda bez błędu.",
-    "Wspaniale! Za każdą odpowiedź masz punkt.",
+    "Brawo! Wszystkie odpowiedzi poprawne!",
     "Bezbłędna runda! Jest co świętować.",
     "Wszystkie odpowiedzi poprawne. Brawo za skupienie!",
     "Świetna robota! Ani jednej pomyłki.",
