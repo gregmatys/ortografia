@@ -1,5 +1,4 @@
 import { platform as runtime } from "./platform.js";
-import { appStorage } from "./storage.js";
 
 // Na ekranie dotykowym obie odmiany z są pod jednym klawiszem.
 const letters = [["a","ą"], ["c","ć"], ["e","ę"], ["l","ł"], ["n","ń"], ["o","ó"], ["s","ś"]];
@@ -7,20 +6,17 @@ const layouts = {
   touch: {
     title: "Telefon i tablet",
     text: "Chcesz napisać ó? Przytrzymaj literkę o, a potem przesuń palec na ó!",
-    tip: "Przytrzymaj literkę o i przesuń palec na ó.",
     legend: "Przytrzymaj literę",
     keys: [...letters, ["z","ź, ż"]],
   },
   windows: {
     title: "Windows", modifier: "AltGr", label: "prawy Alt",
     text: "Przytrzymaj prawy Alt i naciśnij odpowiednią literkę.",
-    tip: "Żeby wpisać ó, przytrzymaj prawy Alt i naciśnij O.",
     legend: "Polski (programisty) · AltGr to prawy Alt",
   },
   mac: {
     title: "Mac", modifier: "Option", label: "⌥ Option",
     text: "Przytrzymaj Option i naciśnij odpowiednią literkę.",
-    tip: "Żeby wpisać ó, przytrzymaj Option i naciśnij O.",
     legend: "Układ Polski Pro",
   },
 };
@@ -68,11 +64,9 @@ function demo(mode) {
 export function createTypingHelp({ pause, resume }) {
   let mode = detectLayout();
   let dialog, source;
-  const seen = new Set();
 
   function select(value) {
     mode = value;
-    if (source.tip) source.tip.textContent = layouts[mode].tip;
     dialog.dataset.mode = mode;
     for (const button of dialog.querySelectorAll("[data-platform]")) {
       button.setAttribute("aria-pressed", String(button.dataset.platform === mode));
@@ -135,9 +129,9 @@ export function createTypingHelp({ pause, resume }) {
     return panel;
   }
 
-  function open(field, selection, tip) {
+  function open(field, selection) {
     if (source || field.disabled) return;
-    source = { field, ...selection, tip };
+    source = { field, ...selection };
     pause();
     field.blur();
     dialog ??= createDialog();
@@ -152,28 +146,13 @@ export function createTypingHelp({ pause, resume }) {
     dialog.querySelector(".typing-card").scrollTop = 0;
   }
 
-  function firstTip(profile) {
-    const key = "ortolama-typing-tip-v1:" + profile;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    try {
-      if (appStorage.getItem(key)) return false;
-      appStorage.setItem(key, "1");
-    } catch { /* Bez dostępu do pamięci wskazówka pojawi się raz na sesję. */ }
-    return true;
-  }
-
-  function attach(field, { after = field, profile } = {}) {
-    const box = document.createElement("div");
-    box.className = "typing-tools";
-    if (profile !== undefined && firstTip(profile)) {
-      box.innerHTML = `<div class="typing-speech" role="status">${llama}<p class="kropka-bubble">${layouts[mode].tip}</p></div>`;
-    }
+  function attach(field, tools) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "typing-trigger";
     button.setAttribute("aria-haspopup", "dialog");
-    button.innerHTML = keyboard + "Jak wpisać polskie litery?";
+    button.innerHTML = keyboard + "Polskie litery";
+    button.setAttribute("aria-label", "Jak wpisać polskie litery?");
     const selection = () => ({ start: field.selectionStart, end: field.selectionEnd, direction: field.selectionDirection });
     // Klawiatura ekranowa może się schować już przy dotknięciu przycisku.
     let beforeBlur;
@@ -181,11 +160,10 @@ export function createTypingHelp({ pause, resume }) {
     button.addEventListener("pointercancel", () => { beforeBlur = null; });
     button.addEventListener("mousedown", e => e.preventDefault());
     button.addEventListener("click", e => {
-      open(field, (e.detail && beforeBlur) || selection(), box.querySelector(".kropka-bubble"));
+      open(field, (e.detail && beforeBlur) || selection());
       beforeBlur = null;
     });
-    box.append(button);
-    after.after(box);
+    tools.append(button);
   }
   return { attach, get open() { return !!source; } };
 }

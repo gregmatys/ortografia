@@ -215,16 +215,13 @@ export function createEducation(elements, openLesson) {
     }
     if (r.storyId) {
       const writing = r.mechanic === "writing";
-      title(writing ? "pencil" : "book-open", "Historyjka · " + r.storyId, writing ? "Wpisz całe słowo" : "Uzupełnij tekst");
-      const reading = renderStory(task, r, slot, choose, part, session.draft, elements.wordAudio, () => {
+      if (writing) lead.innerHTML = '<h2 class="tasktitle">Dyktando</h2>';
+      else title("book-open", "Historyjka · " + r.storyId, "Uzupełnij tekst");
+      const defer = () => {
         if (session.defer()) elements.quizBack.click();
-      });
-      if (reading.field) {
-        // Sam podgląd lekcji nie zakłada profilu ani nie zapisuje postępów.
-        const profile = session !== course && data.grade === undefined && !data.active && !data.rounds.length
-          ? "preview" : data.profile;
-        el.typingHelp.attach(reading.field, { after: reading.field.parentElement, profile });
-      }
+      };
+      const reading = renderStory(task, r, slot, choose, part, session.draft, elements.wordAudio, state.preview ? null : defer);
+      if (reading.field) el.typingHelp.attach(reading.field, reading.tools);
       reveal = reading.reveal;
       return reading;
     }

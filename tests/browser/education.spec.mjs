@@ -6,6 +6,7 @@ import { join, sep } from "node:path";
 import { preview } from "../../scripts/preview.mjs";
 import { lessons, targets } from "../../src/public/quiz/education/catalog.js";
 import { storageKey } from "../../src/public/quiz/education/progress.js";
+import { stories } from "../../src/public/quiz/education/stories.js";
 
 let server, dir, url;
 test.beforeAll(async () => {
@@ -102,7 +103,9 @@ test("Od pierwszej lekcji po wyjątki i miks, bez wycieku odpowiedzi i pomiar
       expect(r.lessonId).toBe(l.id);
       expect(r.attempts.length).toBe(j);
       if (r.storyId && j === 1) {
+        if (r.mechanic === "writing") await page.getByRole("button", { name: "Cała historyjka" }).press("Enter");
         await page.locator("#defer-story").press("Enter");
+        await expect(page.locator(".story-dialog")).toBeHidden();
         await expect(page.locator("#resume-story")).toBeVisible();
         await page.reload();
         await click(page, "#resume-story");
@@ -341,10 +344,11 @@ test.describe("Telefon", () => {
     });
     await expect(page.locator(".typing-done")).toBeInViewport({ ratio: 1 });
     await page.locator("[data-platform=windows]").tap();
+    await expect(page.locator("#typing-help .typing-speech")).toContainText("prawy Alt");
     await page.locator(".typing-done").tap();
     await expect(field).toBeFocused();
     await expect(field).toHaveValue("Łą");
-    await expect(page.locator(".typing-tools .typing-speech")).toContainText("prawy Alt");
+    await expect(page.locator(".typing-speech")).toBeHidden();
   });
 
   test("Historia offline na telefonie, nagrania i wznowienie wpisywania", async ({ page, context }) => {
@@ -374,10 +378,10 @@ test.describe("Telefon", () => {
     await page.getByRole("button", { name: "Posłuchaj całości" }).tap();
     await expect(player).toHaveAttribute("src", new RegExp(`/story-audio/${storyId}/full\\.mp3$`));
     await expect.poll(() => player.evaluate(audio => audio.readyState)).toBeGreaterThanOrEqual(2);
-    const sentenceNumber = await page.locator(".story-text > span").evaluateAll(lines => lines.findIndex(line => line.querySelector("mark")) + 1);
+    const sentenceNumber = await page.locator(".story-text .fragment").evaluateAll(lines => lines.findIndex(line => line.querySelector("mark")) + 1);
     await page.getByRole("button", { name: "Powtórz zdanie" }).tap();
     await expect(player).toHaveAttribute("src", new RegExp(`/story-audio/${storyId}/sentence-${sentenceNumber}\\.mp3$`));
-    await page.locator(".story-text span").nth(1).press("Space");
+    await page.locator(".story-text .fragment").nth(1).press("Space");
     await expect(player).toHaveAttribute("src", new RegExp(`/story-audio/${storyId}/sentence-2\\.mp3$`));
     await expect.poll(() => player.evaluate(audio => audio.readyState)).toBeGreaterThanOrEqual(2);
     await answer(page, true);
@@ -398,11 +402,31 @@ test.describe("Telefon", () => {
       c.begin();
     });
     await page.reload();
+    const round = (await read(page)).active;
+    const story = stories.find(s => s.id === round.storyId);
+    const index = story.sentences.findIndex(s => s.targetId === round.slots[0].targetId);
+    const sentence = story.sentences[index];
+    await expect(page.locator(".story-text")).toBeHidden();
+    await expect(page.locator(".sentence")).toHaveText(sentence.before.trim());
+    await page.getByRole("button", { name: "Posłuchaj zdania", exact: true }).tap();
+    await expect(player).toHaveAttribute("src", new RegExp(`/story-audio/${story.id}/sentence-${index + 1}\\.mp3$`));
+    await expect.poll(() => player.evaluate(audio => audio.readyState)).toBeGreaterThanOrEqual(2);
     await page.locator(".word-cue").tap();
     await expect.poll(() => page.locator("#word-audio").evaluate(a => a.readyState)).toBeGreaterThanOrEqual(2);
     const field = page.locator(".write-word input");
-    await expect(page.locator(".typing-tools .typing-speech")).toBeVisible();
+    await expect(page.locator(".typing-speech")).toBeHidden();
     await field.fill("Pró");
+    await page.getByRole("button", { name: "Cała historyjka" }).tap();
+    await expect(page.locator(".story-text mark")).toHaveText("____");
+    await expect(page.locator(".story-text")).not.toContainText(targets.get(sentence.targetId).question.word);
+    await page.getByRole("button", { name: "Posłuchaj całości" }).tap();
+    await expect(player).toHaveAttribute("src", new RegExp(`/story-audio/${story.id}/full\\.mp3$`));
+    await page.keyboard.press("1");
+    await page.getByRole("button", { name: "Wróć do zdania" }).tap();
+    await expect(page.locator(".story-dialog")).toBeHidden();
+    await expect.poll(() => player.evaluate(audio => audio.paused)).toBe(true);
+    await expect(field).toHaveValue("Pró");
+    expect((await read(page)).active.attempts).toEqual([]);
     await field.evaluate(input => input.setSelectionRange(1, 2));
     const previous = await read(page);
     await page.locator(".typing-trigger:visible").tap();
@@ -414,9 +438,12 @@ test.describe("Telefon", () => {
     expect(await field.evaluate(e => [e.value, e.selectionStart, e.selectionEnd])).toEqual(["Pró", 1, 2]);
     expect(await read(page)).toEqual(previous);
     await page.reload();
-    await expect(page.locator(".typing-tools .typing-speech")).toHaveCount(0);
+    await expect(page.locator(".typing-speech")).toBeHidden();
     await expect(page.locator(".write-word input")).toHaveValue("Pró");
     await answer(page);
+    await expect(page.locator(".sentence")).toHaveText(sentence.text);
+    await expect(page.locator(".writefield")).toBeHidden();
+    await expect(page.locator(".dictation-tools")).toBeHidden();
     expect((await read(page)).active.attempts[0]).toMatchObject({ correct: true, hintUsed: false });
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
   });
@@ -493,29 +520,48 @@ test("Polskie litery tylko w dyktandzie · wybór systemu i zamykanie bez utr
   }
 });
 
-test("Kropka podpowiada raz na profil, bez ruchu przy ograniczeniu animacji", async ({ page }) => {
+test("Dyktando mieści się na małym ekranie, pomoc Kropki otwiera się na życzenie", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(url);
-  const load = async profile => {
-    await page.evaluate(async id => {
-      const { createCourse, storageKey } = await import("/quiz/education/progress.js");
-      localStorage.removeItem(storageKey);
-      createCourse(localStorage, () => id).setGrade(null);
-    }, profile);
-    await page.goto(url + "/?lekcja=18");
-    await expect(page.locator(".write-word input")).toBeVisible();
-  };
-  await load("first");
-  const speech = page.locator(".typing-tools .typing-speech");
-  await expect(speech).toBeVisible();
-  await page.reload();
-  await expect(page.locator(".write-word input")).toBeVisible();
-  await expect(speech).toHaveCount(0);
-  await load("second");
-  await expect(speech).toBeVisible();
-  await page.locator(".typing-trigger:visible").click();
+  await page.setViewportSize({width:320,height:568});
+  await page.goto(url + "/?lekcja=18");
+  await expect(page.locator(".write-word input")).toBeInViewport({ratio:1});
+  await expect(page.locator("#lesson-task .primary")).toBeInViewport({ratio:1});
+  await expect(page.locator(".typing-speech")).toBeHidden();
+  await expect(page.locator(".story-text")).toBeHidden();
+  await expect(page.locator("#defer-story")).toHaveCount(0);
+  await expect(page.locator(".book-footer")).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator(".typing-trigger").click();
+  await expect(page.locator("#typing-help .typing-speech")).toBeVisible();
   await page.locator('[data-platform=touch]').click();
   expect(await page.locator(".typing-example").evaluate(el => el.getAnimations({subtree:true}).length)).toBe(0);
   await expect(page.locator(".typing-output")).toHaveText("ó");
   await expect(page.locator(".typing-output b")).toBeVisible();
+});
+
+test("O grze zawiera dedykację i linki ze stopki, nie zmienia wpisanego imienia ani postępów", async ({ page }) => {
+  await page.setViewportSize({width:320,height:568});
+  await page.goto(url);
+  const field = page.locator("[name=nickname]");
+  await field.fill("Ola");
+  const about = page.getByRole("button", { name: "O grze OrtoLama" });
+  const dialog = page.getByRole("dialog", { name: "O grze" });
+  await expect(page.locator(".book-footer")).toHaveCount(0);
+  await about.click();
+  await expect(dialog.locator(".dedication")).toHaveText("Tę grę zrobiłem dla mojego syna Tymka.");
+  await expect(dialog).toContainText("Grzegorz Matyszewski");
+  await expect(dialog.getByRole("link", { name: "Prywatność" })).toHaveAttribute("href", "/prywatnosc.html");
+  await expect(dialog.getByRole("link", { name: /ElevenLabs/ })).toHaveAttribute("href", "https://elevenlabs.io/");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(field).toHaveValue("Ola");
+  await field.press("Enter");
+  await page.locator('[data-action="skip-grade"]').click();
+  await page.locator("#quiz-back").click();
+  const original = await read(page);
+  await page.setViewportSize({width:1366,height:900});
+  await about.click();
+  await dialog.getByRole("button", { name: "Zamknij" }).click();
+  await expect(dialog).toBeHidden();
+  expect(await read(page)).toEqual(original);
 });

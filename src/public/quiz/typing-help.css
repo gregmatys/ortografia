@@ -1,22 +1,6 @@
-/* Wspólna pomoc przy polach tekstowych. */
-.typing-tools { text-align: center; }
-#app .typing-tools .typing-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 3px 6px;
-  color: inherit;
-  background: none;
-  border: 0;
-  font: 520 1rem/1.2 var(--display-font);
-  cursor: pointer;
-  touch-action: manipulation;
-}
+/* Pomoc przy wpisywaniu polskich liter w dyktandzie. */
 .typing-trigger svg { flex: none; }
-.typing-trigger:hover { text-decoration: underline; text-underline-offset: .2em; }
-#app .typing-speech, #typing-help .typing-speech {
+#typing-help .typing-speech {
   --kropka-size: 88px;
   --dot-size: 9px;
   display: flex;
@@ -24,14 +8,12 @@
   gap: 24px;
   text-align: left;
 }
-#app .typing-speech { margin: 8px 5%; --kropka-size: 60px; --dot-size: 7px; gap: 19px; }
-#app .typing-speech .kropka-bubble, #typing-help .kropka-bubble {
+#typing-help .kropka-bubble {
   flex: 1;
   padding: .7em .86em;
   font: 520 1.1rem/1.24 var(--display-font);
   text-wrap: pretty;
 }
-#app .typing-speech .kropka-bubble { font-size: 1rem; }
 html.typing-open, html.typing-open body { overflow: hidden; }
 #typing-help {
   position: fixed;

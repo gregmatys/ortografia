@@ -205,11 +205,6 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 :is(#app,#lesson-intro) .path-screen .booklet .focus mark{padding:.02em .18em}
 :is(#app,#lesson-intro) .path-screen .booklet .current{color:var(--ink);font-weight:500}
 :is(#app,#lesson-intro) .path-screen .booklet .tagline{font-size:4.3cqw;line-height:1.18;color:var(--violet);margin:0 0 4cqw;display:flex;align-items:center;gap:1.7cqw}
-:is(#app,#lesson-intro) .path-screen .writefield{margin:7.3cqw 5.3cqw 0;display:flex;align-items:center;gap:2.8cqw}
-:is(#app,#lesson-intro) .path-screen .writefield input{font-size:max(16px,5.6cqw);min-width:0;width:100%;height:16.5cqw;background:var(--paper);color:var(--ink);text-align:center;line-height:normal;font-weight:550;border-radius:4cqw}
-:is(#app,#lesson-intro) .path-screen .writefield input::placeholder{font-size:5cqw;color:var(--muted)}
-:is(#app,#lesson-intro) .path-screen .writefield .sayword{flex:none;background:var(--paper);border-radius:4cqw;width:19cqw;height:16.5cqw;position:relative}
-:is(#app,#lesson-intro) .path-screen .sayword .ic{position:absolute;bottom:-1.6cqw;right:-1cqw;width:7.5cqw;height:7.5cqw;font-size:3.9cqw}
 :is(#app,#lesson-intro) .path-screen .tinybtn{font-size:4.55cqw;min-height:11.5cqw;line-height:1.16;color:#fffaee}
 :is(#app,#lesson-intro) .path-screen .short{width:100%;height:12cqw;min-height:12cqw;font-size:4.85cqw;border-radius:4cqw}
 :is(#app,#lesson-intro) .path-screen .scores{display:flex;gap:3cqw;justify-content:center;margin:8cqw 5.3cqw 0}
@@ -261,7 +256,6 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 :is(#app,#lesson-intro) .path-screen .wordmark{white-space:nowrap}
 :is(#app,#lesson-intro) .path-screen .controls .talker .say mark{padding:0 .04em}
 :is(#app,#lesson-intro) .path-screen .node{line-height:1.06}
-:is(#app,#lesson-intro) .path-screen .writefield .sayword{color:var(--ink)}
 :is(#app,#lesson-intro) .path-screen .routepad>.lama{pointer-events:none}
 :is(#app,#lesson-intro) .path-screen button.eyebrow{min-height:6cqw}
 :is(#app,#lesson-intro) .path-screen .progressnote{font-weight:550}
@@ -508,23 +502,14 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen .word-tiles+.subtask {margin:5cqw 5cqw 0;padding:0}
 #app .path-screen .word-tiles+.subtask:empty {display:none}
 #app .path-screen .booklet {padding:6cqw 4.5cqw 5.5cqw 6.5cqw;margin-top:7cqw}
-#app .path-screen .booklet .fragment {font-size:4.79cqw;line-height:1.5;cursor:pointer}
+#app .path-screen .booklet .fragment {display:block;width:100%;text-align:left;font-size:4.79cqw;line-height:1.5;cursor:pointer}
 #app .path-screen .booklet .fragment:hover {color:#50358d}
 #app .path-screen .booklet .fragment:focus-visible {outline:3px solid #7741af}
 #app .path-screen .booklet .fragment.focus {font-weight:620;color:var(--ink)}
 #app .path-screen .read-aloud {display:flex;justify-content:center;gap:2cqw;margin:5cqw 3cqw 0}
 #app .path-screen .read-aloud .tagbutton {font-size:4cqw;min-height:44px;padding-inline:2.5cqw;gap:1cqw}
-#app .path-screen .word-cue img:first-child {height:14cqw;width:14cqw}
-#app .path-screen .word-cue img:last-child {width:7.3cqw;height:7.3cqw;background:var(--blue);border-radius:50%;position:absolute;bottom:-1cqw;right:-1cqw;padding:1cqw}
-#app .path-screen .writefield input {flex:1;padding-inline:2cqw}
-#app .path-screen .writefield + .typing-tools {color:#f4eaff;margin:1cqw auto 3cqw}
-#app .path-screen .typing-tools .typing-trigger {font-size:clamp(.94rem,4.1cqw,1.12rem);min-height:44px}
-#app .path-screen .typing-tools .typing-speech {margin:2cqw 5.3cqw 0}
-#app .path-screen .typing-speech .kropka-bubble {color:var(--ink);font-weight:520}
 #app .path-screen #defer-story {margin:5cqw auto 0;display:flex;min-height:44px}
-#app .path-screen .writefield input:disabled {opacity:1;-webkit-text-fill-color:var(--ink)}
-#app .path-screen .writefield ~ .key:disabled {filter:grayscale(.45);opacity:.75}
-#app .path-screen[data-mechanic=writing] .lead, #app .path-screen[data-mechanic=reading] .lead {margin-top:1cqw}
+#app .path-screen[data-mechanic=reading] .lead {margin-top:1cqw}
 #app .path-screen .match-card:disabled {cursor:default}
 @media (min-aspect-ratio:10/19) {
   #app .path-screen .lead {margin-top:1.5cqw}
@@ -535,7 +520,6 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
   #app .path-screen .tiles4 .pic {max-height:22cqw}
   #app .path-screen .booklet .fragment {font-size:4.55cqw;line-height:1.37}
   #app .path-screen .booklet {margin-top:6cqw;padding-block:5cqw 4cqw}
-  #app .path-screen .writefield {margin-top:4cqw}
 }
 
 
@@ -586,3 +570,96 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen .key {--face:var(--paper)}
 #app .path-screen .key.primary {--edge:#d79935}
 
+
+/* Dyktando. Jedna kartka i jedno miejsce na odpowiedź. */
+#app .path-screen[data-mechanic=writing] .lead {margin-top:clamp(0px,25svh - 44cqw,9cqw)}
+#app .path-screen .write-word {margin-top:8cqw;padding:5.5cqw 4cqw 7cqw}
+#app .path-screen .sentence-cue {flex-direction:column;gap:2.5cqw;border-radius:6cqw}
+#app .path-screen .sentence-cue img {width:36cqw;height:36cqw;object-fit:contain}
+#app .path-screen .sentence-cue > span {
+  display:flex;align-items:center;gap:1.7cqw;min-height:max(44px,11.5cqw);padding:1cqw 4cqw;
+  background:#ebdfff;color:var(--violet);border-radius:8cqw;font-size:4.5cqw;font-weight:555;
+}
+#app .path-screen .write-word .sentence {
+  font-size:6.7cqw;font-weight:575;line-height:1.2;margin:5.5cqw 0 3cqw;text-wrap:balance;
+}
+#app .path-screen .writefield {
+  width:100%;display:grid;grid-template-columns:max(44px,12cqw) minmax(0,1fr) max(44px,12cqw);
+  gap:1.8cqw;align-items:center;font-size:7.5cqw;font-weight:600;
+}
+#app .path-screen .writefield input {
+  width:100%;min-width:0;height:16cqw;border-radius:4cqw;color:var(--ink);font-size:max(16px,7cqw);
+  line-height:normal;padding:0 2cqw;text-align:center;background:#fff;caret-color:#6634a1;
+  box-shadow:inset 0 0 0 .55cqw #d6c3e9,inset 0 -1cqw #d6c3e9;
+}
+#app .path-screen .writefield input::placeholder {font-size:5.25cqw;color:#79678a;font-weight:500;opacity:1}
+#app .path-screen .writefield input:focus {outline:0;box-shadow:inset 0 0 0 .8cqw #8650bc,inset 0 -1.3cqw #8650bc}
+#app .path-screen .writefield > span {text-align:left;align-self:center}
+#app .path-screen .word-cue {background:var(--sea);border-radius:50%;font-size:5.5cqw;width:100%;aspect-ratio:1}
+#app .path-screen .write-word + .primary {margin-top:8cqw}
+#app .path-screen .write-word + .primary:disabled {filter:grayscale(.4);opacity:.75}
+#app .path-screen .write-word:has(input:disabled) .sentence-cue > span {display:none}
+#app .path-screen .write-word .sentence mark {color:#135845;background:#b9f1d0;box-shadow:0 .08em #50bb93}
+#app .path-screen[data-mechanic=writing] .reaction {margin-top:2cqw}
+#app .path-screen .dictation-tools {
+  display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap;margin:5.4cqw 3cqw 0;
+}
+#app .path-screen .dictation-tools button {
+  font-size:max(14px,4.2cqw);min-height:44px;gap:1.5cqw;color:#fff8fc;padding:0 1cqw;
+}
+#app .path-screen .dictation-tools svg {width:5.5cqw;height:5.5cqw}
+#app .path-screen .dictation-tools button:hover {text-decoration:underline;text-underline-offset:.2em}
+@media (min-aspect-ratio:10/19) {
+  #app .path-screen .sentence-cue img {width:30cqw;height:30cqw}
+  #app .path-screen .write-word {margin-top:6cqw;padding:4cqw 4cqw 5cqw}
+  #app .path-screen .write-word .sentence {margin-block:4cqw 2.5cqw}
+  #app .path-screen .write-word + .primary {margin-top:6.5cqw}
+}
+
+/* Pełna historyjka i informacje o grze otwierają się tylko na życzenie. */
+html:has(:is(.story-dialog,#about-game)[open]) {overflow:hidden}
+.story-dialog, #about-game {
+  position:fixed;inset:0;margin:auto;padding:0;border:0;border-radius:26px;
+  max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
+  box-shadow:0 14px 52px #21113f55;text-align:center;font-family:var(--display-font);
+}
+.story-dialog::backdrop, #about-game::backdrop {background:#24113fc9}
+#app .path-screen .story-dialog {width:96cqw;max-width:96vw;color:inherit;background:var(--shade);font:inherit}
+#app .path-screen .story-panel {padding:6cqw 0}
+#app .path-screen .story-panel > .ic {position:absolute;top:4cqw;right:4cqw;min-height:44px;min-width:44px}
+#app .path-screen .story-panel h2 {font-size:7cqw;line-height:1.25}
+#app .path-screen .story-panel .booklet {margin:8cqw 4cqw 7cqw}
+#app .path-screen .story-panel .tagbutton {min-height:44px;background:var(--butter);color:var(--ink);font-weight:600}
+#app .path-screen .story-panel #defer-story {margin-top:3cqw}
+
+#app .path-screen .head .wordmark {min-height:44px;border-radius:10px;gap:.29em}
+#app .path-screen .wordmark .icon {font-size:.64em;color:#e4d7ff}
+#app .path-screen .wordmark:hover .icon {color:var(--butter)}
+@container ol (min-width:620px) {
+  #app .path-screen.fordesk .head .wordmark {font-size:2.62cqw;gap:.24em}
+}
+#about-game {width:min(calc(100vw - 32px),394px);background:#fff9eb;color:#34214f}
+#about-game .credits {padding:24px 20px 20px;position:relative}
+#about-game h2 {font:645 1.8rem/1.2 var(--display-font);margin:0}
+#about-game button {
+  position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;
+  border:none;background:#ecdeff;color:#50367c;display:grid;place-items:center;cursor:pointer;
+}
+#about-game .icon, #about-game svg {display:block;width:23px;height:23px;stroke-width:2.6}
+#about-game .dedication {
+  margin:24px 0 21px;position:relative;display:flex;align-items:center;justify-content:center;gap:12px;
+  padding:17px 14px;border-radius:20px;background:#efe5ff;--kropka-size:clamp(74px,23vw,100px);
+}
+#about-game .dedication::before {
+  content:"";position:absolute;top:-7px;left:8%;width:62px;height:17px;transform:rotate(-8deg);
+  background:repeating-linear-gradient(50deg,#ffbfd0 0 6px,#fa9db4 6px 12px);
+}
+#about-game .dedication p {font:530 clamp(1.13rem,5.25vw,1.35rem)/1.2 var(--display-font);text-wrap:balance;margin:0}
+#about-game .dedication strong {font-weight:670;color:#6b3891}
+#about-game .dedication p::after {content:" ♥";color:#be3665}
+#about-game .credits > p {font:460 1.04rem/1.35 var(--display-font);text-wrap:balance;margin:0 0 14px}
+#about-game nav {border-top:1.5px dashed #d7c3df;padding-top:8px;display:grid}
+#about-game a {color:#62428d;display:grid;align-items:center;min-height:44px;text-underline-offset:.2em;font:510 1rem/1.25 var(--display-font)}
+@media (prefers-reduced-motion:no-preference) {
+  #about-game[open], .story-dialog[open] {animation:ol-appear .2s ease-out}
+}

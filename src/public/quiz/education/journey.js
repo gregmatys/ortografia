@@ -2,7 +2,29 @@ import { icon as I } from "./icons.js";
 import { lessons, targets, words } from "./catalog.js";
 import { chapters, locate, btn, primary, pic, llama, spark, speaker, close, top, landscape, exampleRow, play } from "./design.js";
 
-const brand = `<div class="wordmark"><span class="tiles" aria-hidden="true"><b>ó</b><b>ś</b><b>ż</b></span>OrtoLama${document.querySelector(".brand small") ? "<small>TEST</small>" : ""}</div>`;
+const brand = `<button type="button" class="wordmark" data-action="about" aria-label="O grze OrtoLama" aria-haspopup="dialog" title="O grze">
+  <span class="tiles" aria-hidden="true"><b>ó</b><b>ś</b><b>ż</b></span>OrtoLama${document.querySelector(".brand small") ? "<small>TEST</small>" : ""}${I("info")}</button>`;
+
+function createCredits() {
+  const footer = document.querySelector(".book-footer");
+  const dialog = document.createElement("dialog");
+  dialog.id = "about-game";
+  dialog.setAttribute("aria-labelledby", "about-title");
+  dialog.innerHTML = `<div class="credits">
+    <button type="button" aria-label="Zamknij">${I("x")}</button>
+    <h2 id="about-title">O grze</h2>
+    <div class="dedication">
+      <span class="kropka" aria-hidden="true"></span>
+      <p>Tę grę zrobiłem dla mojego syna <strong>Tymka</strong>.</p>
+    </div>
+  </div>`;
+  footer.querySelector("nav").setAttribute("aria-label", "Informacje o grze");
+  dialog.firstElementChild.append(...footer.children);
+  footer.replaceWith(dialog);
+  dialog.querySelector("button").onclick = () => dialog.close();
+  dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+  return dialog;
+}
 const nav = active => `<nav class="foot" aria-label="Gra">${[
   ["home", "route", "Nauka"], ["topics", "layout-grid", "Tematy"], ["progress", "chart-no-axes-column", "Postępy"],
 ].map(([a,i,t]) => btn(a, I(i) + t, a === active ? "on" : "")).join("")}</nav>`;
@@ -59,6 +81,7 @@ function chapterList(current) {
 
 export function createJourney(el, course, begin) {
   const { data } = course;
+  const credits = createCredits();
   const root = el.startScreen;
   const summary = document.createElement("section");
   summary.id = "lesson-history";
@@ -260,6 +283,7 @@ export function createJourney(el, course, begin) {
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (!action) return;
     const [a,k] = action.split(":");
+    if (a === "about") credits.showModal();
     if (a === "name" || a === "skip-name") {
       const value = root.querySelector('[name="nickname"]').value;
       nickname = a === "name" ? value.trim().replace(/\s+/gu," ").normalize("NFC") : "";
