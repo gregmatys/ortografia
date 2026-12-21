@@ -51,7 +51,14 @@ test('TEST · runda i wprowadzenie offline bez wysyłania wyników i bez kont 
     await expect(page.locator('#my-progress-button')).toBeVisible();
     await page.locator('#start-auto').tap();
     await expect(page.locator('#lesson-intro')).toBeVisible();
+    const replay = page.locator('.lesson-intro-replay');
+    await expect(replay).toBeVisible();
+    await expect(page.locator('#word-audio')).not.toHaveAttribute('src', /intro-audio/);
+    await replay.tap();
+    await expect(page.locator('#word-audio')).toHaveAttribute('src', /intro-audio\/o-swap\.mp3$/);
+    await expect.poll(() => page.locator('#word-audio').evaluate(a => a.readyState)).toBeGreaterThanOrEqual(2);
     await page.locator('.lesson-examples button').first().tap();
+    await expect(page.locator('#word-audio')).not.toHaveAttribute('src', /intro-audio/);
     await expect.poll(() => page.locator('#word-audio').evaluate(a => a.readyState)).toBeGreaterThanOrEqual(2);
     expect(problems).toEqual([]);
   } finally {

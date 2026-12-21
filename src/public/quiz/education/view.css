@@ -28,6 +28,9 @@
   font: 550 clamp(1.04rem, 4.2vw, 1.28rem)/1.29 var(--display-font);
   text-wrap: pretty;
 }
+#lesson-intro .lesson-intro-replay { cursor: pointer; }
+#lesson-intro .lesson-intro-replay img { display: inline-block; vertical-align: -.2em; margin-inline-start: .4em; }
+#lesson-intro .lesson-intro-replay:focus-visible { outline: 3px solid var(--lemon); outline-offset: 4px; }
 #lesson-intro .lesson-examples {
   display: grid;
   padding: 18px 10px 18px 6%;

@@ -21,7 +21,7 @@ function example(q, suffix = false) {
   return word;
 }
 
-function intro(lesson, start, cancel, player) {
+function intro(lesson, start, cancel, player, autoplay) {
   const dialog = document.createElement("dialog");
   dialog.id = "lesson-intro";
   dialog.setAttribute("aria-labelledby", "lesson-title");
@@ -34,7 +34,20 @@ function intro(lesson, start, cancel, player) {
   const note = part("div", "", "kropka-welcome");
   const llama = part("span", "", "kropka");
   llama.dataset.pose = "think";
-  note.append(llama, part("p", lesson.intro, "kropka-bubble"));
+  const bubble = part("button", lesson.intro, "kropka-bubble lesson-intro-replay");
+  bubble.type = "button";
+  bubble.setAttribute("aria-label", "Posłuchaj wprowadzenia. " + lesson.intro);
+  const speaker = new Image(22, 22);
+  speaker.src = "/quiz/replay-speaker.svg";
+  speaker.alt = "";
+  bubble.append(speaker);
+  function playIntro() {
+    player.pause();
+    player.src = lesson.introAudio;
+    void player.play().catch(() => {});
+  }
+  bubble.onclick = playIntro;
+  note.append(llama, bubble);
   const paper = part("div", "", "path-paper lesson-examples");
   for (const id of lesson.examples) {
     const { question, helper, strategy, wordId } = targets.get(id);
@@ -76,6 +89,7 @@ function intro(lesson, start, cancel, player) {
   }, { once: true });
   document.body.append(dialog);
   dialog.showModal();
+  if (autoplay) playIntro();
 }
 
 function questions(round) {
@@ -221,7 +235,8 @@ export function createEducation(elements, openLesson) {
       openLesson({ ...restore(round, round.title ?? lesson.title), preview: session !== course });
       if (fromList) elements.quizBack.setAttribute("aria-label", "Zamknij rundę i wróć do listy lekcji");
     }
-    if (round.intro) intro(lesson, start, () => { session.pause(); home(false); }, elements.wordAudio);
+    if (round.intro) intro(lesson, start, () => { session.pause(); home(false); },
+      elements.wordAudio, elements.soundEffects.checked);
     else start();
   }
   function answer(state, choice) {

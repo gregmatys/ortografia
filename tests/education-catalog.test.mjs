@@ -50,6 +50,11 @@ test("Zależności, kontrasty, ręcznie przypisane reguły i wszystkie trzy wyj
   for (const l of lessons) {
     assert.ok(!done.includes(l.id) && unlocked(l, done));
     if (done.length) assert.ok(!unlocked(l, done.slice(0, -1)));
+    if (l.intro) {
+      const clip = readFileSync(new URL(l.introAudio));
+      assert.ok(clip.includes(l.intro.replaceAll("\u00a0", " ")), l.id);
+      assert.ok(clip.includes("Magdalena (ElevenLabs)"), l.id);
+    } else assert.equal(l.introAudio, null);
     if (l.type === "rule") {
       const r = rules[l.ruleId];
       assert.ok(r.requires.every(id => introduced.has(id)));

@@ -89,11 +89,13 @@ function lesson(id, type, title, groups, options = {}) {
   const resolve = word => pool.find(k => targets.get(k).question.word === word);
   const { mechanic = "gap", goal = type, ruleId, transfer, examples = [], intro, requires = [] } = options;
   const teaching = type === "rule" ? rules[ruleId] : null;
+  const introText = teaching?.intro ?? intro;
   lessons.push({ id, type, mechanic, goal, title, categories: Object.keys(groups), pool, ruleId,
     requires: [...new Set([...(previous ? [previous.id] : []), ...requires])],
     unlock: "completed", goals: [...new Set(pool.map(k => targets.get(k).ruleId || "remember"))],
     policy: { size: ROUND_SIZE, fresh: 3, practice: 5, problems: 2 },
-    intro: teaching?.intro ?? intro, examples: (teaching?.examples ?? examples).map(resolve),
+    intro: introText, introAudio: introText ? new URL(`./intro-audio/${id}.mp3`, import.meta.url).href : null,
+    examples: (teaching?.examples ?? examples).map(resolve),
     transfer: transfer && resolve(transfer) });
 }
 function mix(...categories) {

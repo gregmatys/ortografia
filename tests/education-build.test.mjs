@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { lessons } from "../src/public/quiz/education/catalog.js";
 
 test("Program jest dostępny wyłącznie w wariancie testowym", t => {
   const root = mkdtempSync(join(tmpdir(), "ortolama-flags-"));
@@ -24,6 +25,9 @@ test("Program jest dostępny wyłącznie w wariancie testowym", t => {
       assert.ok(offline.includes("/lekcje.html"));
       for (const f of ["lesson-index.css", "view.js", "view.css", "lesson-preview.js", "catalog.js", "planner.js", "progress.js", "skills.js", "boards.js", "stories.js", "story-view.js"]) {
         assert.ok(offline.includes("/quiz/education/" + f));
+      }
+      for (const lesson of lessons.filter(l => l.intro)) {
+        assert.ok(offline.includes(`/quiz/education/intro-audio/${lesson.id}.mp3`));
       }
       assert.doesNotMatch(offline.join(" "), /pomiar|\/family\/|\/api\/|\/admin\//);
     }
