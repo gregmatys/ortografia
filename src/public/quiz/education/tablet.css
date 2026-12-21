@@ -76,9 +76,8 @@
     background:linear-gradient(#a37fc1,#7759a5 18%,var(--cover) 40%,var(--shade) 64%);
   }
   #app .fordesk .skybox .pine {margin-top:-3cqw}
-  #app .fordesk .skybox .petal {margin-top:3.5cqw}
   #app .fordesk .deskpane .hero .stand {top:27cqw}
-  #app .fordesk .deskpane .hero:after {background:#3a20554a;filter:blur(.35cqw)}
+  #app .fordesk .deskpane .hero:after {background:#3a20554a}
   #app .path-screen.fordesk .deskhead .foot button {font-size:clamp(14px,1.87cqw,21px)}
   #app .path-screen.fordesk .deskhead .foot {gap:1.55cqw}
   #app .path-screen.fordesk .deskhead .foot .icon {font-size:clamp(15px,1.8cqw,20px)}
@@ -370,7 +369,6 @@
     #app .fordesk .skybox .panorama {top:-28cqw}
     #app .fordesk .skybox .peak.little {left:68cqw}
     #app .fordesk .skybox .sunny {left:73cqw}
-    #app .fordesk .skybox .petal {margin-top:0}
     #app #start-screen[data-page=map] {grid-template-columns:42% 58%}
     #app .path-screen .route-sheet {width:56cqw}
     #app .path-screen .chapter-art {width:25cqw;height:25cqw}

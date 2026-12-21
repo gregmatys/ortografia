@@ -70,6 +70,8 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
   }
   async function ground() {
     await board("#start-screen");
+    await expect(page.locator(".panorama .petal")).toHaveCount(0);
+    expect(await page.locator(".hero").evaluate(el => getComputedStyle(el, "::after").filter)).toBe("none");
     const onGrass = await page.locator(".hero").evaluate(el => {
       const field = document.querySelector(".skybox .grass").getBoundingClientRect();
       const shadow = getComputedStyle(el, "::after");
@@ -170,11 +172,11 @@ test("Koniec lekcji · gwiazdki migoczą niezależnie i respektują ograniczenie
   await expect(page.locator(".result-stars")).toHaveCSS("animation-name", "none");
   await click(page, "#result-home");
   const hero = page.locator(".hero .run");
-  const flower = page.locator(".panorama .petal").first();
+  const spark = page.locator(".panorama .spark").first();
   await expect(hero).toHaveCSS("animation-name","none");
-  await expect(flower).toHaveCSS("animation-name","none");
+  await expect(spark).toHaveCSS("animation-name","none");
   await page.emulateMedia({reducedMotion:"no-preference"});
-  await expect(flower).toHaveCSS("animation-iteration-count","infinite");
+  await expect(spark).toHaveCSS("animation-iteration-count","infinite");
   await expect(hero).toHaveCSS("animation-name",/ol-hop/);
   const shadow = await page.locator(".hero").evaluate(el => getComputedStyle(el,"::after").animationDuration);
   expect(shadow).toBe(await hero.evaluate(el => getComputedStyle(el).animationDuration.split(",").at(-1).trim()));
