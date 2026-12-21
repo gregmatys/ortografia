@@ -220,7 +220,7 @@ export function createJourney(el, course, begin) {
     const result = lastResult(data, lesson.id);
     const { chapter: c, position } = locate(lesson.id);
     const pending = data.deferred?.some(r => r.lessonId === lesson.id);
-    const caption = result ? `Trafienia · ${result.score} z ${result.total}` : pending ? "Odłożona historyjka" : "Przed Tobą";
+    const caption = result ? `Poprawne odpowiedzi · ${result.score} z ${result.total}` : pending ? "Odłożona historyjka" : "Przed Tobą";
     const text = lesson.intro ?? subtitle(lesson);
     const action = pending && !data.active ? primary("Dokończ historyjkę","later:"+lesson.id) : primary("Wróć do rozdziału","map");
     paint("detail", top(result ? "Ukończona lekcja" : "Twoja ścieżka","map") +

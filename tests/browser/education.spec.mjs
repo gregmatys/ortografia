@@ -772,6 +772,9 @@ test("Dyktando dopisuje zdania do jednej przewijanej historii, bez zdradzania za
     await nextButton.click();
   }
   await expect(page.locator("#result-screen")).toBeVisible();
+  const score = page.locator(".round-stat").first();
+  await expect(score).toHaveText("Poprawne 5 / 5");
+  expect(await score.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(page.locator("#replay-summary")).toBeHidden();
   await expect(page.locator("html")).not.toHaveClass(/writing-story/);
   expect(await read(page)).toBeNull();

@@ -165,7 +165,7 @@ export function createEducation(elements, openLesson) {
       resultHead.hidden = !lesson;
       correction.hidden = !lesson || !round.mistakes.length;
       review.hidden = !lesson || round.preview || !course.reviewLesson();
-      heading.textContent = lesson ? "Trafienia" : originalLabel;
+      heading.textContent = lesson ? "Poprawne" : originalLabel;
       el.resultHome.textContent = lesson && fromList ? "Do listy lekcji" : "Dalej";
       el.resultScreen.classList.toggle("recommend", !review.hidden && course.suggestReview());
       if (lesson) {
