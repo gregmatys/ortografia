@@ -97,6 +97,19 @@ async function onboarding(p, take, origin) {
   await restore(p, c.data);
 }
 
+// Ilustracja bieżącego pola to tło pseudoelementu, więc nie ma jej w document.images.
+async function openGameProgress(p) {
+  await press(p, "#my-progress-button");
+  await p.locator("#progress-path .here .kropka-face").evaluate(async face => {
+    const source = getComputedStyle(face, "::before").backgroundImage.match(/^url\("(.+)"\)$/);
+    if (!source) throw Error("Brak ilustracji Kropki na ścieżce");
+    const sprite = new Image();
+    sprite.src = source[1];
+    await sprite.decode();
+    await new Promise(resolve => requestAnimationFrame(resolve));
+  });
+}
+
 export async function topics(p, take) {
   // Identyczny czas ukończenia rund dawał losową kolejność rekordów w localStorage.
   const baseTime = await p.evaluate(()=>Date.now());
@@ -152,7 +165,7 @@ export async function topics(p, take) {
   await take("mistakes", "Poprawianie błędów z gry", quiz, "Powtórka");
   await click(p, "#quiz-back");
   await click(p, inTopics("home"));
-  await press(p, "#my-progress-button");
+  await openGameProgress(p);
   await take("records", "Wyniki gier swobodnych", "#my-progress-results", "Postępy");
   await press(p, "#my-progress-results summary");
   await take("expanded", "Historia i rekordy", "#my-progress-rounds", "Postępy");
@@ -180,7 +193,7 @@ export async function longHistory(p, take) {
   }, quizModes.map(t=>t.id));
   await p.reload();
   await p.evaluate(()=>document.fonts.ready);
-  await press(p, "#my-progress-button");
+  await openGameProgress(p);
   const tab = ".progress-pages select";
   const progress = (id, name, selector) => take("history-" + id, name, selector, "Postępy");
   await progress("recent", "Długa ścieżka · bieżąca runda", "#progress-path .here");
