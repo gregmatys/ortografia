@@ -68,6 +68,15 @@
     top:calc(50% - 58cqw);
     background:linear-gradient(#533783 19%,#916db9 33%,#f2abc1 53%,#ffd592 65%,var(--cover) 74%,var(--shade));
   }
+  /* W dwóch kolumnach niebo jest widoczne po lewej stronie kartki. */
+  @media (aspect-ratio > 9/10) {
+    #app .fordesk .skybox .spark:nth-last-child(6) {left:6cqw;top:43cqw}
+    #app .fordesk .skybox .spark:nth-last-child(5) {left:45cqw;top:44cqw}
+    #app .fordesk .skybox .spark:nth-last-child(4) {left:36cqw;top:53cqw}
+    #app .fordesk .skybox .spark:nth-last-child(3) {left:13cqw;top:60cqw}
+    #app .fordesk .skybox .spark:nth-last-child(2) {left:40cqw;top:65cqw}
+    #app .fordesk .skybox .spark:last-child {left:17cqw;top:51cqw}
+  }
   #app .fordesk .skybox .peak {left:-9cqw;top:48cqw}
   #app .fordesk .skybox .peak.little {left:42cqw;top:52cqw}
   #app .fordesk .skybox .sunny {left:36cqw;top:47cqw;width:11cqw;height:11cqw}
@@ -389,6 +398,7 @@
     #app .path-screen.fordesk .rightpage .entry .mini {height:17cqw}
     #app .path-screen.fordesk .rightpage .entry .key {min-height:12.5cqw}
     #app .fordesk .skybox .panorama {top:-28cqw}
+    #app .fordesk .skybox .spark {top:max(var(--y),43cqw)}
     #app .fordesk .skybox .peak.little {left:68cqw}
     #app .fordesk .skybox .sunny {left:73cqw}
     #app #start-screen[data-page=map] {grid-template-columns:42% 58%}

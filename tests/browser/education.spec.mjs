@@ -177,6 +177,43 @@ test("Tablet · plansza zachowuje szerokość po zmianie ekranu i obrocie", asyn
   await expect(page.locator(".story-front")).toHaveCSS("display","contents");
 });
 
+async function checkRisingStars(stars) {
+  const { delays, frames } = await stars.evaluateAll(nodes => {
+    const star = nodes[0];
+    const rise = star.getAnimations().find(a => a.animationName === "ol-star-rise");
+    const { delay, duration } = rise.effect.getTiming();
+    rise.pause();
+    const frames = [.09, .21, .34, .47, .5, .58, .84, .97].map(phase => {
+      rise.currentTime = delay + duration * (1 + phase);
+      const box = star.getBoundingClientRect();
+      return { y: box.top + box.height / 2, opacity: Number(getComputedStyle(star).opacity) };
+    });
+    return { delays: nodes.map(n => getComputedStyle(n).animationDelay), frames };
+  });
+  expect(new Set(delays).size).toBe(delays.length);
+  const [start, dim, bright, gone, reset, next, high, end] = frames;
+  expect(start.y).toBeGreaterThan(dim.y);
+  expect(dim.y).toBeGreaterThan(bright.y);
+  expect(dim.opacity).toBeLessThan(start.opacity);
+  expect(bright.opacity).toBeGreaterThan(dim.opacity);
+  for (const frame of [gone, reset, end]) expect(frame.opacity).toBeCloseTo(0);
+  expect(next.opacity).toBeGreaterThan(.8);
+  expect(next.y).toBeGreaterThan(high.y);
+}
+
+test("Gwiazdki w tle wznoszą się, mrugają i znikają przed kolejnym przelotem", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ortografia-efekty-dzwiekowe", "off"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(url);
+  const stars = page.locator(".panorama .spark");
+  await expect(stars).toHaveCount(6);
+  for (const size of [{width:320,height:568}, {width:768,height:1024}, {width:1024,height:768}]) {
+    await page.setViewportSize(size);
+    await checkRisingStars(stars);
+    await expect(stars.first()).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektują ograniczenie ruchu", async ({ page }) => {
   await page.setViewportSize({width:1024,height:768});
   await page.emulateMedia({reducedMotion:"no-preference"});
@@ -205,12 +242,8 @@ test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektuj
   const stars = page.locator(".result-stars path");
   await expect(page.locator(".result-stars")).toBeVisible();
   await expect(stars).toHaveCount(4);
-  const timings = await stars.evaluateAll(list => list.map(star => {
-    const style = getComputedStyle(star);
-    return [style.animationIterationCount, style.animationDelay];
-  }));
-  expect(timings.every(([repeat]) => repeat === "infinite")).toBe(true);
-  expect(new Set(timings.map(([, delay]) => delay)).size).toBe(4);
+  for (const star of await stars.all()) await expect(star).toHaveCSS("animation-iteration-count", "infinite");
+  await checkRisingStars(stars);
   await page.setViewportSize({width:768,height:1024});
   await expect(page.locator("#result-home")).toBeInViewport({ratio:1});
   await page.emulateMedia({reducedMotion:"reduce"});

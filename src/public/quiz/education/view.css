@@ -432,7 +432,7 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
   #app .path-screen .hero .say {margin-top:0;padding:2.5cqw 4cqw}
   #app .path-screen .hero:after {bottom:3cqw}
   #app .path-screen .panorama {top:calc(var(--hero-height) - 70cqw)}
-  #app .path-screen .panorama .spark {top:max(var(--y),89cqw - var(--hero-height))}
+  #app .path-screen .panorama .spark {top:max(var(--y),94cqw - var(--hero-height))}
   #app .path-screen.onboarding .entry .page {height:auto;min-height:clamp(50cqw,33svh,62cqw)}
   #app .path-screen .entry .page {min-height:50cqw;padding-block:3.9cqw;gap:1.8cqw}
   #app .path-screen .entry .seat {gap:2.9cqw}
@@ -572,12 +572,23 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 
   #app .path-screen .recap,
   #app .path-screen .routepad, #lesson-intro .example {animation:ol-appear .3s ease-out backwards}
-  #app .path-screen .spark {animation:twinkle 3s ease-in-out infinite alternate}
-  #app .path-screen .spark:nth-child(odd) {animation-delay:-2s}
-  #app .path-screen .spark:nth-child(3n) {animation-duration:3.7s;animation-delay:-4s}
+  /* Na okładkach i mapie gwiazdki mają mniej miejsca niż na niebie. */
+  #app .path-screen .spark {
+    --star-start:2.5cqw;
+    --star-end:-2.5cqw;
+    --star-drift:1.5cqw;
+    pointer-events:none;
+    animation:ol-star-rise 12s -4.3s linear infinite;
+  }
+  #app .path-screen .panorama .spark {--star-start:6cqw;--star-end:-6cqw}
+  #app .path-screen .spark:nth-last-child(even) {--star-drift:-1.5cqw}
+  #app .path-screen .spark:nth-last-child(2) {animation-delay:-1.3s}
+  #app .path-screen .spark:nth-last-child(3) {animation-delay:-8.3s}
+  #app .path-screen .spark:nth-last-child(4) {animation-delay:-11.3s}
+  #app .path-screen .spark:nth-last-child(5) {animation-delay:-3.3s}
+  #app .path-screen .spark:nth-last-child(6) {animation-delay:-6.3s}
   @keyframes ol-hop {50%{transform:translateY(-4.5%) rotate(-1.5deg)}}
   @keyframes ol-hop-shadow {50%{transform:scale(.88,.9);opacity:.68}}
-  @keyframes twinkle {from{opacity:.55;scale:.74}to{opacity:1;scale:1}}
 }
 #lesson-intro .path-screen .head .soft-button {width:11.5cqw;text-decoration:none}
 #lesson-intro .path-screen .rulebox .talker .say {font-size:4.65cqw;line-height:1.22;letter-spacing:0;text-transform:none;text-align:center;padding:3.6cqw 3.2cqw}
