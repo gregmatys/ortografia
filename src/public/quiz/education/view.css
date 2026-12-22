@@ -6,13 +6,13 @@
   body:has(#start-screen.other-view) :is(.page-shell,.book-footer) {visibility:hidden}
 }
 body.on-path {
-  --frame: min(100%, clamp(360px, 51svh, 510px));
+  --frame: 100%;
   --screen-height: max(100svh, 165cqw);
   background: #4a336f;
 }
 .on-path .book-header { display: none; }
 .on-path .page-shell { flex: 0 0 auto; }
-.on-path #app, #lesson-intro {
+.on-path #app.book-main, #lesson-intro {
   display: block;
   width: var(--frame);
   max-width: 100%;
@@ -36,7 +36,10 @@ body.on-path {
   .on-path .page-shell { min-height:100svh; justify-content:center; padding: 16px 0; }
   /* Wyśrodkuj krótką kartę, ale nie zostawiaj marginesu pod przewijaną historią. */
   .on-path .page-shell:has(#my-progress-screen:not([hidden]) #my-progress-results[open]) { padding-block:0; }
-  body.on-path { --screen-height: min(calc(100svh - 32px), 205cqw); }
+  body.on-path {
+    --frame: min(100%, clamp(360px, 51svh, 510px));
+    --screen-height: min(calc(100svh - 32px), 205cqw);
+  }
   .on-path #app, #lesson-intro {border-radius: 32px; overflow:clip; box-shadow:0 14px 52px #21113f40;}
   #lesson-intro {overflow:auto}
 }
@@ -414,17 +417,25 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
   #app .path-screen .entry {padding-bottom:8.8cqw}
   #app .path-screen .entry .seat {margin-top:auto}
 }
-@media (min-aspect-ratio: 10/19) and (max-width:619px) {
-  #app .path-screen .hero {height:59cqw}
-  #app .path-screen .hero .lama {width:38cqw;height:38cqw;top:17.5cqw}
+@media (min-aspect-ratio: 20/41) and (max-width:619px) {
+  /* Przy widocznej belce Safari skracamy scenę, zachowując szerokość planszy i rozmiar przycisków. */
+  #app .path-screen.fordesk {--hero-height:clamp(47cqw,100svh - 120cqw,68cqw)}
+  #app .path-screen.fordesk .head {height:max(54px,16cqw)}
+  #app .path-screen .hero {height:var(--hero-height)}
+  #app .path-screen .hero .lama {width:calc(var(--hero-height) - 21cqw);height:calc(var(--hero-height) - 21cqw);top:17.5cqw}
   #app .path-screen .hero .say {margin-top:0;padding:2.5cqw 4cqw}
   #app .path-screen .hero:after {bottom:3cqw}
-  #app .path-screen .panorama {top:-8cqw}
+  #app .path-screen .panorama {top:calc(var(--hero-height) - 70cqw)}
+  #app .path-screen .panorama .spark {top:max(var(--y),89cqw - var(--hero-height))}
+  #app .path-screen.onboarding .entry .page {height:auto;min-height:clamp(50cqw,33svh,62cqw)}
   #app .path-screen .entry .page {min-height:50cqw;padding-block:3.9cqw;gap:1.8cqw}
   #app .path-screen .entry .seat {gap:2.9cqw}
-  #app .path-screen .entry {padding-bottom:6cqw}
+  #app .path-screen .entry {padding-bottom:4cqw}
   #app .path-screen .foot {height:18cqw}
   #app .path-screen .grade-question .grade {gap:2.4cqw}
+}
+@media (min-aspect-ratio: 10/19) and (max-width:619px) {
+  #app .path-screen[data-mechanic=gap] .head {height:max(54px,14.5cqw)}
   #app .path-screen .routepad {margin-top:6cqw;height:105cqw}
 }
 /* Wjeżdża tylko widoczna część przycisku. Obszar dotyku zostaje na miejscu. */

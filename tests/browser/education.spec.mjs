@@ -659,6 +659,44 @@ test("WebKit · nagrania, wyciszenie i wolne pobieranie", async ({ browser }) =
 
 test.describe("Telefon", () => {
   test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  test("Plansza wypełnia szerokość telefonu także z widoczną belką Safari", async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 695 });
+    await page.goto(url);
+    await expect(page.locator("[name=nickname]")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    async function fullWidth(selector) {
+      const board = page.locator(selector);
+      await expect(board).toBeVisible();
+      const bounds = await board.boundingBox();
+      expect(bounds.x, selector).toBeCloseTo(0, 0);
+      expect(bounds.width, selector).toBeCloseTo(page.viewportSize().width, 0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
+    }
+
+    for (const height of [695, 793, 659]) {
+      await page.setViewportSize({ width: 393, height });
+      await fullWidth("#start-screen");
+      await expect(page.locator("[data-action=skip-name]")).toBeInViewport({ ratio: 1 });
+    }
+    await page.locator("[data-action=skip-name]").tap();
+    await fullWidth("#start-screen");
+    await expect(page.locator("[data-action=skip-grade]")).toBeInViewport({ ratio: 1 });
+    await page.locator("[data-action=skip-grade]").tap();
+    await fullWidth("#quiz-screen");
+    await expect(page.locator("#quiz-screen")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("#answer-grid")).toBeInViewport({ ratio: 1 });
+    await page.locator("#quiz-back").tap();
+    for (const height of [659, 793]) {
+      await page.setViewportSize({ width: 393, height });
+      await fullWidth("#start-screen");
+      await expect(page.locator("#start-auto")).toBeInViewport({ ratio: 1 });
+      await expect(page.locator("#start-screen .foot:visible")).toBeInViewport({ ratio: 1 });
+    }
+    await page.locator("#choose-topic").tap();
+    await fullWidth("#topics-screen");
+  });
+
   test("Pomoc mieści się nad klawiaturą i reaguje na jej schowanie", async ({ page }) => {
     await page.goto(url + "/?lekcja=18");
     const field = page.locator(".write-word input");
