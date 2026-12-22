@@ -34,6 +34,8 @@ body.on-path {
 #lesson-intro::backdrop { background:#231035df; }
 @media (min-width: 620px) {
   .on-path .page-shell { min-height:100svh; justify-content:center; padding: 16px 0; }
+  /* Wyśrodkuj krótką kartę, ale nie zostawiaj marginesu pod przewijaną historią. */
+  .on-path .page-shell:has(#my-progress-screen:not([hidden]) #my-progress-results[open]) { padding-block:0; }
   body.on-path { --screen-height: min(calc(100svh - 32px), 205cqw); }
   .on-path #app, #lesson-intro {border-radius: 32px; overflow:clip; box-shadow:0 14px 52px #21113f40;}
   #lesson-intro {overflow:auto}
@@ -389,6 +391,12 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 #app .path-screen .list {padding-bottom:7cqw}
 #app .path-screen .item:not(.cream) small {color:#71451c}
 #app .path-screen .item.cream small {color:var(--muted)}
+/* Pasek pozostaje w układzie i rezerwuje miejsce pod ostatnim wierszem. */
+#app .path-screen > .foot {position:sticky;bottom:0;z-index:4}
+#app #my-progress-screen:has(#my-progress-results[open]) > .foot {
+  box-sizing:content-box;padding-bottom:env(safe-area-inset-bottom);
+}
+#app .path-screen #my-progress-rounds li {scroll-margin-bottom:calc(110px + env(safe-area-inset-bottom))}
 #app .path-screen .foot button {min-height:48px;cursor:pointer}
 #app .path-screen .foot button.on {color:#563989}
 #app .path-screen .foot .on .icon {background:#e9ddff}

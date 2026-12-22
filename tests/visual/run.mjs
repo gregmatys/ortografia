@@ -89,19 +89,37 @@ async function audit({selector, scrollAllowed}) {
     if (el.scrollWidth > el.clientWidth+3 && ["hidden","clip"].includes(getComputedStyle(el).overflowX))
       notes.push("Możliwe przycięcie · " + label);
   }
+  let pinnedBottom = 0;
   if (scrollAllowed) {
-    // Sprawdź dostęp do końca listy, zanim zapiszesz pełny zrzut od góry.
-    const last = anchor.closest(".chapters") ?
-      [...document.querySelectorAll(".chapters li a")].at(-1) : document.querySelector("#my-progress-rounds li:last-child");
-    if (!last?.checkVisibility()) notes.push("Brak ostatniej pozycji na liście");
+    const list = anchor.closest(".chapters");
+    const nav = document.querySelector(list ? "body > .foot" : "#my-progress-screen > .foot");
+    const last = list ? [...list.querySelectorAll("li a")].at(-1) : anchor.querySelector("li:last-child");
+    if (!nav?.checkVisibility() || nav.children.length !== 3) notes.push("Brak dolnej nawigacji");
+    else if (!last?.checkVisibility()) notes.push("Brak ostatniej pozycji na liście");
     else {
-      last.scrollIntoView({block:"nearest", behavior:"instant"});
-      const rect = last.getBoundingClientRect();
-      if (rect.top < -1 || rect.bottom > innerHeight + 1) notes.push("Nie można przewinąć do końca listy");
-      window.scrollTo({top:0, behavior:"instant"});
+      const distance = root.scrollHeight - innerHeight;
+      // Na końcu pełny zrzut zawiera pasek pod treścią, bez zasłaniania wierszy.
+      for (const step of distance > 0 ? [0, .5, 1] : [1]) {
+        window.scrollTo({top:distance * step, behavior:"instant"});
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        const bar = nav.getBoundingClientRect();
+        if (distance > 0 && Math.abs(bar.bottom - innerHeight) > 1)
+          notes.push("Dolna nawigacja odrywa się od krawędzi okna");
+        for (const button of nav.children) {
+          const r = button.getBoundingClientRect();
+          if (!button.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2)))
+            notes.push("Niedostępna nawigacja · " + button.textContent);
+        }
+        if (step === 1) {
+          const rect = last.getBoundingClientRect();
+          if (rect.top < -1 || rect.bottom > bar.top + 1) notes.push("Niedostępny koniec listy");
+          if (distance > 0) pinnedBottom = Math.round(innerHeight - bar.top);
+        }
+      }
     }
   }
-  return { notes:[...new Set(notes)], height:Math.max(root.scrollHeight,innerHeight), width:root.scrollWidth };
+  return { notes:[...new Set(notes)], height:Math.max(root.scrollHeight,innerHeight), width:root.scrollWidth,
+    ...(pinnedBottom ? {pinnedBottom} : {}) };
 }
 
 async function runDevice(browser, device, origin) {
@@ -137,6 +155,7 @@ async function runDevice(browser, device, origin) {
     if (info.notes.length && (scrollAllowed || info.height > height || selector === "#lesson-history"))
       issue(meta.id + " · " + info.notes.join(", "));
     const buffer = await p.screenshot({fullPage:true, animations:"disabled", caret:"hide", type:"jpeg", quality:90, timeout:10000});
+    if (info.pinnedBottom) await p.evaluate(()=>window.scrollTo({top:0, behavior:"instant"}));
     assert.ok(buffer.length > 5000, "Pusty obraz " + meta.id);
     const path = id + "/" + meta.id + ".jpg";
     writeFileSync(file(path), buffer);

@@ -493,6 +493,29 @@ test("Lista lekcji na telefonie · powrót z wprowadzenia, rundy i wyniku", a
   await expect(page.locator("[name=nickname]")).toBeVisible();
 });
 
+test("Dolna nawigacja spisu lekcji pozostaje dostępna przy przewijaniu", async ({page}) => {
+  await page.setViewportSize({width:390, height:844});
+  const bar = page.locator("nav.foot");
+  for (const [label, target, part] of [
+    ["Tematy", "#topics-screen", .5],
+    ["Postępy", "#my-progress-screen", 1],
+    ["Nauka", "#start-screen", 0],
+  ]) {
+    await page.goto(url + "/lekcje");
+    await page.evaluate(fraction => {
+      window.scrollTo(0, fraction * (document.documentElement.scrollHeight - innerHeight));
+    }, part);
+    await expect(bar).toBeInViewport({ratio:1});
+    expect(await bar.evaluate(el => Math.abs(el.getBoundingClientRect().bottom - innerHeight))).toBeLessThan(1);
+    if (part === 1) {
+      const row = await page.locator("#lekcja-25").boundingBox();
+      expect(row.y + row.height).toBeLessThanOrEqual((await bar.boundingBox()).y);
+    }
+    await bar.getByRole("link", {name:label}).click();
+    await expect(page.locator(target)).toBeVisible();
+  }
+});
+
 test("Linki wersji testowej działają bez widoku wyboru lekcji i zachowują postępy", async ({ page }) => {
   const root = url + "/";
   await page.setViewportSize({ width: 375, height: 812 });

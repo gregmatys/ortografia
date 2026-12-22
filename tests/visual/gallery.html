@@ -67,6 +67,7 @@ figcaption span{display:flex;align-items:center;gap:6px}
 figcaption small{font-weight:430;font-size:11px}
 .shot{display:block;position:relative;overflow:auto;scrollbar-width:thin;padding:0;width:100%;border:0;border-radius:10px;box-shadow:0 3px 9px #25183910,0 1px 3px #24144312;cursor:zoom-in;background:#eeeaf5;aspect-ratio:var(--size)}
 .shot img{display:block;width:100%;height:auto}
+.pinned{display:block;position:sticky;bottom:0;pointer-events:none;background:no-repeat center bottom/100% auto;width:100%}
 .flag{display:inline-block;padding:3px 7px;background:#fff0d6;color:var(--amber);font-size:11px;border-radius:4px;margin-top:8px}
 .flag.diff{background:var(--tint);color:var(--purple)}
 .footnote{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:18px}
@@ -89,6 +90,10 @@ dialog button{background:#342d43;color:white;border:1px solid #574c6d;padding:7p
 dialog button:hover{background:#493960}
 #zoomBox{flex:1;overflow:auto;display:flex;padding:0 15px 18px}
 #zoomBox img{display:block;margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+#zoomBox:not(.actual) #zoomPage{display:contents}
+#zoomBox:not(.actual) .pinned{display:none}
+#zoomBox.actual:has(.pinned){padding-bottom:0}
+#zoomBox.actual #zoomPage{width:max-content;margin:auto;flex:none}
 #zoomBox.actual img{max-height:none;max-width:none;cursor:zoom-out}
 body:has(dialog[open]){overflow:hidden}
 @media(min-width:1650px){:root{--side:282px}nav button{font-size:14px}.filters{margin-bottom:35px}}
@@ -128,7 +133,7 @@ body:has(dialog[open]){overflow:hidden}
 </main>
 <dialog id="zoom"><div class="bar flex"><strong id="zoomTitle" class="grow"></strong>
 <button id="zoomPrev" aria-label="Poprzedni zrzut">←</button><button id="zoomNext" aria-label="Następny zrzut">→</button><button id="scale">1 ∶ 1</button><button id="close">Zamknij ×</button></div>
-<div id="zoomBox"><img id="large" alt=""></div></dialog>
+<div id="zoomBox"><div id="zoomPage"><img id="large" alt=""></div></div></dialog>
 <script>
 const data=/*DATA*/;
 const $=id=>document.getElementById(id);
@@ -234,6 +239,17 @@ function move(by){
   index=i;render();
   if($("zoom").open) enlarge(rows[index],zoomDevice);
 }
+// Podczas przewijania pokazuj dolny fragment tego samego zrzutu przy krawędzi okna.
+function pinNavigation(panel, shot){
+  panel.querySelector(".pinned")?.remove();
+  if(!shot.pinnedBottom)return;
+  const strip=document.createElement("span");
+  strip.setAttribute("aria-hidden","true");strip.className="pinned";
+  strip.style.aspectRatio=shot.width+"/"+shot.pinnedBottom;
+  strip.style.marginTop=(-100*shot.pinnedBottom/shot.width)+"%";
+  strip.style.backgroundImage='url("'+shot.path+'")';
+  panel.append(strip);
+}
 function shots(r,lazy=false){
   const box=document.createElement("div");box.className="shots";
   const icons={phone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 19h4"/>',
@@ -248,6 +264,7 @@ function shots(r,lazy=false){
     const b=document.createElement("button");b.className="shot";
     b.style.setProperty("--size",d.width+"/"+d.height);b.title="Powiększ · "+alt;
     b.innerHTML='<img loading="'+(lazy?"lazy":"eager")+'" alt="'+esc(alt)+'" src="'+esc(img.path)+'" width="'+img.width+'" height="'+img.height+'">';
+    pinNavigation(b,img);
     b.onclick=()=>enlarge(r,d);
     figure.append(b);
     if(img.height>d.height&&!lazy)figure.insertAdjacentHTML("beforeend",'<small>↕ '+(img.scrollAllowed?'Dozwolone przewijanie':'Przewiń zrzut')+' · '+img.height+' px</small>');
@@ -300,6 +317,7 @@ function enlarge(r,d){
   index=rows.indexOf(r);zoomDevice=d;
   $("zoomTitle").textContent=d.label+" · "+label(r)+" · "+r.title+(r.word?" · "+r.word:"");
   $("large").src=r.images[d.id].path;$("large").alt=$("zoomTitle").textContent;
+  pinNavigation($("zoomPage"),r.images[d.id]);
   $("zoomBox").scrollTop=0;$("zoomBox").scrollLeft=0;
   $("zoomPrev").disabled=!index;$("zoomNext").disabled=index===rows.length-1;
   if(!$("zoom").open)$("zoom").showModal();

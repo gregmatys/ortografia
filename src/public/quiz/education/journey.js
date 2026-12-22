@@ -1,6 +1,6 @@
 import { icon as I } from "./icons.js";
 import { lessons, targets, words } from "./catalog.js";
-import { chapters, locate, btn, primary, pic, llama, spark, speaker, close, top, landscape, exampleRow, play } from "./design.js";
+import { chapters, locate, btn, nav, primary, pic, llama, spark, speaker, close, top, landscape, exampleRow, play } from "./design.js";
 
 const brand = `<button type="button" class="wordmark" data-action="about" aria-label="O grze OrtoLama" aria-haspopup="dialog" title="O grze">
   <span class="tiles" aria-hidden="true"><b>ó</b><b>ś</b><b>ż</b></span>OrtoLama${document.querySelector(".brand small") ? "<small>TEST</small>" : ""}${I("info")}</button>`;
@@ -40,9 +40,6 @@ function createCredits() {
   dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
   return dialog;
 }
-const nav = active => `<nav class="foot" aria-label="Gra">${[
-  ["home", "route", "Nauka"], ["topics", "layout-grid", "Tematy"], ["progress", "chart-no-axes-column", "Postępy"],
-].map(([a,i,t]) => btn(a, I(i) + t, a === active ? "on" : "")).join("")}</nav>`;
 const subtitle = l => ({ match: "Łączenie w pary", proof: "Szukanie błędu", reading: "Czytanie z lukami",
   writing: "Wpisywanie słów" })[l.mechanic] ?? ({ rule: "Nowa zasada", remember: "Zapamiętywanie",
   exception: "Wyjątki", mix: "Miks słów", review: "Powtórka" })[l.type] ?? "Uzupełnianie słów";
