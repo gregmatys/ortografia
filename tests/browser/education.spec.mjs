@@ -697,6 +697,21 @@ test.describe("Telefon", () => {
     await fullWidth("#topics-screen");
   });
 
+  test("Propozycja powtórki mieści się razem z dolnym menu", async ({ page }) => {
+    await page.goto(url);
+    await page.locator("[data-action=skip-name]").tap();
+    await page.locator("[data-action=skip-grade]").tap();
+    for (let i = 0; i < 10; i++) { await answer(page, i < 6); await next(page); }
+    await page.locator("#result-home").tap();
+    await expect(page.locator("#start-auto")).toHaveText("Powtórz 5 słów");
+    for (const [width, height] of [[393, 659], [393, 695], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator("#start-screen .seat .tinybtn:visible")).toBeInViewport({ ratio: 1 });
+      await expect(page.locator("#start-screen .foot:visible")).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+    }
+  });
+
   test("Pomoc mieści się nad klawiaturą i reaguje na jej schowanie", async ({ page }) => {
     await page.goto(url + "/?lekcja=18");
     const field = page.locator(".write-word input");

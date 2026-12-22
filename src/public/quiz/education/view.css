@@ -417,9 +417,15 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
   #app .path-screen .entry {padding-bottom:8.8cqw}
   #app .path-screen .entry .seat {margin-top:auto}
 }
-@media (min-aspect-ratio: 20/41) and (max-width:619px) {
+@media (max-width:619px) {
+  /* Dodatkowa akcja pod przyciskiem lekcji lub powtórki. */
+  #app .path-screen .entry:has(#start-auto ~ .tinybtn:not([hidden])) {padding-bottom:3cqw}
+}
+@media (min-aspect-ratio: 7/15) and (max-width:619px) {
   /* Przy widocznej belce Safari skracamy scenę, zachowując szerokość planszy i rozmiar przycisków. */
   #app .path-screen.fordesk {--hero-height:clamp(47cqw,100svh - 120cqw,68cqw)}
+  #app [data-page=home]:has(.seat .tinybtn:not([hidden])) {--hero-height:clamp(43cqw,100svh - 128cqw,68cqw)}
+  #app .entry:has(#start-auto ~ .tinybtn:not([hidden])) #home-path {padding-block:2.5cqw;gap:1.5cqw}
   #app .path-screen.fordesk .head {height:max(54px,16cqw)}
   #app .path-screen .hero {height:var(--hero-height)}
   #app .path-screen .hero .lama {width:calc(var(--hero-height) - 21cqw);height:calc(var(--hero-height) - 21cqw);top:17.5cqw}
