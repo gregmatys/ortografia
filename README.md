@@ -18,6 +18,8 @@ Ta wersja zawiera grę i panel pod `/admin/`. Korzysta z PHP 8.3, PDO i domyśln
 
 ## Rozwój
 
+[Galeria ekranów kursu](docs/VISUAL.md) opisuje test telefonu, tabletu i desktopu po wdrożeniu na test.ortolama.pl. Lokalnie uruchom `npm run test:visual`.
+
 `node build.mjs` buduje wariant WWW ze wspólnych źródeł `src/app/quiz.html` i `src/public/quiz/`. Archiwum OVH może odtworzyć pozostałe zasoby z `dist/quiz`; pełne repozytorium zawiera wszystkie źródła. `QUIZ_ROOT` pozostaje opcjonalnym wejściem dla starszego procesu WWW. Docelowo edytuj wspólne `src/`, żeby WWW i iOS otrzymywały te same zmiany. Przy zmianie punktów integracji build zatrzymuje się z błędem. Wariant OVH przechowuje imię i postępy lokalnie, zachowuje powitania i reakcje Kropki. WWW nie wysyła historii gracza do `/api/wyniki`.
 
 `npm run ios:watch` obserwuje źródła i synchronizuje pakiet iOS. Workflow GitHub Actions sprawdza WWW, pakiet offline oraz kompilację iOS po zmianie repozytorium. Nie publikuje strony ani aplikacji.

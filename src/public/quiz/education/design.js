@@ -25,6 +25,20 @@ export function locate(id) {
 export function btn(action, body, css = "", label = "") {
    return `<button type="button" class="${css}" data-action="${action}"${label ? ` aria-label="${label}"` : ""}>${body}</button>`;
  }
+// Gra przełącza ekrany przyciskami, a statyczny spis lekcji prowadzi do nich linkami.
+const sections = [
+  ["home", "route", "Nauka", "/"],
+  ["topics", "layout-grid", "Tematy", "/#tematy"],
+  ["progress", "chart-no-axes-column", "Postępy", "/#postepy"],
+];
+export function nav(active, asLinks = false) {
+  const items = sections.map(([action, icon, label, href]) => {
+    const body = I(icon) + label;
+    const css = action === active ? "on" : "";
+    return asLinks ? `<a class="${css}" href="${href}">${body}</a>` : btn(action, body, css);
+  });
+  return `<nav class="foot" aria-label="Gra">${items.join("")}</nav>`;
+}
 export const primary = (label, action) => btn(action, label + I("arrow-right"), "key primary");
 export const pic = (name, size, css = "") => `<img alt="" src="/quiz/illustrations/${name}.webp" class="pic ${css}" style="--size:${size}cqw">`;
 export const llama = (pose, n) => `<span aria-hidden="true" class="lama ${pose}" style="--size:${n}cqw"><span class="kropka-motion"></span></span>`;

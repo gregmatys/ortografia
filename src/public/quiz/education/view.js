@@ -340,6 +340,12 @@ export function createEducation(elements, openLesson) {
     finish: id => session.finish(id),
     boot() {
       session = previewFromUrl(new URL(location.href)) ?? course;
+      if (session === course && (location.hash === "#tematy" || location.hash === "#postepy")) {
+        const tab = location.hash === "#tematy" ? document.querySelector("#choose-topic") : el.myProgressButton;
+        history.replaceState(history.state, "", location.pathname + location.search);
+        tab.click();
+        return;
+      }
       fromList = session !== course && location.hash === "#lista";
       if (fromList) elements.resultHome.textContent = "Do listy lekcji";
       if (session !== course || (data.active && !data.active.paused)) begin();

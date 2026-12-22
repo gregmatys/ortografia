@@ -114,7 +114,9 @@ writeFileSync(output+'/quiz/manifest.webmanifest',read(bank+'/manifest.webmanife
 if (education) {
   const { lessons } = await import(pathToFileURL(bank+'/education/catalog.js'));
   const { renderLessonIndex } = await import('./scripts/lesson-index.mjs');
-  writeFileSync(output+'/lekcje.html', renderLessonIndex(read(root+'/deploy/test/lekcje.html'), lessons));
+  const { nav } = await import(pathToFileURL(bank+'/education/design.js'));
+  const index = read(root+'/deploy/test/lekcje.html').replace('<!-- navigation -->', nav('home', true));
+  writeFileSync(output+'/lekcje.html', renderLessonIndex(index, lessons));
 }
 if (testSite) {
   // Na test.ortolama.pl działa tylko statyczna gra. Brak kont, API i modułu pomiaru.

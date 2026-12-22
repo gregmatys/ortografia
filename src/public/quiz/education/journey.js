@@ -1,6 +1,6 @@
 import { icon as I } from "./icons.js";
 import { lessons, targets, words } from "./catalog.js";
-import { chapters, locate, btn, primary, pic, llama, spark, speaker, close, top, landscape, exampleRow, play } from "./design.js";
+import { chapters, locate, btn, nav, primary, pic, llama, spark, speaker, close, top, landscape, exampleRow, play } from "./design.js";
 
 const brand = `<button type="button" class="wordmark" data-action="about" aria-label="O grze OrtoLama" aria-haspopup="dialog" title="O grze">
   <span class="tiles" aria-hidden="true"><b>ó</b><b>ś</b><b>ż</b></span>OrtoLama${document.querySelector(".brand small") ? "<small>TEST</small>" : ""}${I("info")}</button>`;
@@ -40,9 +40,6 @@ function createCredits() {
   dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
   return dialog;
 }
-const nav = active => `<nav class="foot" aria-label="Gra">${[
-  ["home", "route", "Nauka"], ["topics", "layout-grid", "Tematy"], ["progress", "chart-no-axes-column", "Postępy"],
-].map(([a,i,t]) => btn(a, I(i) + t, a === active ? "on" : "")).join("")}</nav>`;
 const subtitle = l => ({ match: "Łączenie w pary", proof: "Szukanie błędu", reading: "Czytanie z lukami",
   writing: "Wpisywanie słów" })[l.mechanic] ?? ({ rule: "Nowa zasada", remember: "Zapamiętywanie",
   exception: "Wyjątki", mix: "Miks słów", review: "Powtórka" })[l.type] ?? "Uzupełnianie słów";
@@ -95,6 +92,108 @@ function chapterList(current) {
   return top("Twoja ścieżka", "map") + `<p class="caption">${chapters.length} rozdziałów · ${lessons.length} lekcji</p><div class="list">${list}</div>` + nav("home");
 }
 
+// Po dłuższej grze liczba rzędów na mapie rośnie bez ograniczenia.
+// Zachowujemy istniejące elementy i ich obsługę także po obrocie ekranu.
+function progressPages(el, summary, records) {
+  const screen = el.myProgressScreen;
+  const details = el.myProgressResults;
+  const path = records.querySelector("#progress-path");
+  const controls = document.createElement("div");
+  controls.className = "progress-pages";
+  controls.hidden = true;
+  controls.innerHTML = `<button type="button" aria-label="Poprzednia strona">${I("chevron-left")}</button>
+    <select aria-label="Strona postępów"></select>
+    <button type="button" aria-label="Następna strona">${I("chevron-right")}</button>`;
+  el.myProgressTitle.after(controls);
+  const [prev, select, next] = controls.children;
+  let pages = [], activeRow, activeDetail;
+  const omit = item => item.classList.add("off-page");
+  const reset = () => screen.querySelectorAll(".off-page").forEach(item => item.classList.remove("off-page"));
+  function show(index) {
+    reset();
+    if (!pages.length) { controls.hidden = true; return; }
+    select.selectedIndex = (index + pages.length) % pages.length;
+    pages[select.selectedIndex]();
+  }
+  prev.onclick = () => show(select.selectedIndex - 1);
+  next.onclick = () => show(select.selectedIndex + 1);
+  select.onchange = () => show(select.selectedIndex);
+  function add(label, paint) {
+    select.add(new Option(label));
+    pages.push(paint);
+  }
+  function fit() {
+    if (screen.hidden) return;
+    reset();
+    controls.hidden = true;
+    const fits = () => document.documentElement.scrollHeight <= innerHeight;
+    if (details.hidden || fits()) return;
+    const narrow = matchMedia("(max-width:651px)").matches;
+    // Na telefonie karty leżą jedna pod drugą. Jeśli nadmiar wysokości
+    // wynika z listy rund, można przejrzeć całą historię bez podziału.
+    const excess = document.documentElement.scrollHeight - innerHeight;
+    if (details.open && narrow && excess <= el.myProgressRounds.offsetHeight) return;
+
+    controls.hidden = false;
+    select.replaceChildren();
+    pages = [];
+    if (details.open) {
+      const cards = [...details.querySelectorAll(".my-progress-results > div:not([hidden])")].reverse();
+      let current = 0;
+      for (const card of cards) {
+        const rows = [...card.querySelectorAll("li")];
+        if (!rows.length) continue;
+        const title = card.querySelector("h3").textContent;
+        const paint = (start, end) => {
+          cards.filter(other => other !== card).forEach(omit);
+          rows.forEach((row, i) => { if (i < start || i >= end) omit(row); });
+        };
+        reset();
+        paint(0, rows.length);
+        const size = card.contains(el.myProgressRounds) || fits() ? rows.length : Math.ceil(rows.length / 2);
+        for (let i = 0; i < rows.length; i += size) {
+          const end = Math.min(rows.length, i + size);
+          if (rows.slice(i, end).includes(activeDetail)) current = pages.length;
+          add(size === rows.length ? title : title + " · " + (i+1) + "–" + end, () => {
+            paint(i, end);
+            activeDetail = rows[i];
+          });
+        }
+      }
+      show(current);
+    } else {
+      const rows = [...path.querySelectorAll(".path-row")];
+      if (!rows.length) { controls.hidden = true; return; }
+      // Na wąskim ekranie pozwól przejść z mapy gier do osobnej kartki lekcji.
+      if (narrow) {
+        add("Lekcje", () => { omit(records); activeRow = null; });
+        omit(summary);
+      }
+      const pathExcess = document.documentElement.scrollHeight - innerHeight;
+      const size = Math.max(1, rows.length - Math.ceil(pathExcess / rows[0].getBoundingClientRect().height));
+      let current = 0;
+      for (let i = 0; i < rows.length; i += size) {
+        const end = Math.min(rows.length, i + size);
+        if (rows.slice(i, end).includes(activeRow ?? rows.at(-1))) current = pages.length;
+        add("Rundy " + (5*i+1) + "–" + 5*end, () => {
+          if (narrow) omit(summary);
+          rows.forEach((row, j) => { if (j < i || j >= end) omit(row); });
+          if (!rows.slice(i, end).includes(activeRow)) activeRow = rows[end - 1];
+        });
+      }
+      show(narrow && activeRow === null ? 0 : current);
+    }
+  }
+  path.addEventListener("click", event => {
+    const row = event.target.closest(".path-row");
+    if (row) { activeRow = row; fit(); }
+  });
+  details.addEventListener("toggle", () => { activeDetail = undefined; fit(); });
+  window.addEventListener("resize", fit);
+  document.fonts.ready.then(fit);
+  return () => { activeRow = undefined; fit(); };
+}
+
 export function createJourney(el, course, begin) {
   const { data } = course;
   const credits = createCredits();
@@ -108,6 +207,7 @@ export function createJourney(el, course, begin) {
   records.className = "progress-records";
   summary.after(records);
   while (records.nextElementSibling) records.append(records.nextElementSibling);
+  const fitProgress = progressPages(el, summary, records);
   const oldSound = el.soundEffects.parentElement;
   const oldProgress = el.myProgressButton.parentElement;
   const oldButton = el.myProgressButton.innerHTML;
@@ -258,6 +358,7 @@ export function createJourney(el, course, begin) {
     const offer = !data.active && course.reviewLesson();
     const recap = offer ? `<div class="page recap"><h3>Do powtórki</h3>${missed ? exampleRow(targets.get(missed.targetId)) : ""}
         ${btn("review","Powtórz 5 słów"+I("repeat-2"),"key mint short")}</div>` : "";
+    summary.classList.toggle("compact", Boolean(offer || !records.querySelector("#progress-path").hidden));
     summary.innerHTML = `<div class="page rings recap"><div class="summaryrow"><h3>${c.name}</h3>
       <span class="meta">${results.length} z ${c.labels.length} lekcji</span></div>
       ${mini(c,data,current.id)}${results.join("")}
@@ -270,6 +371,7 @@ export function createJourney(el, course, begin) {
     host?.classList.toggle("path-screen", Boolean(mode));
     if (name !== "start") restoreNav();
     mountSound(mode ? host : null);
+    if (name === "progress") fitProgress();
   }
   function showProgress() {
     const area = el.myProgressScreen;
