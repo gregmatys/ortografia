@@ -215,6 +215,7 @@ test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektuj
   await expect(page.locator("#result-title")).toHaveCSS("animation-name", "none");
   await expect(page.locator("#kropka-result .kropka-motion")).toBeHidden();
   await expect(page.locator("#kropka-result .kropka-ears")).toBeHidden();
+  await expect(page.locator("#kropka-result .kropka-head")).toHaveCSS("animation-name", "none");
   expect((await cue())[0]).toBe("none");
   await expect(page.locator("#round-coins .coin-icon")).toHaveCSS("animation-name", "none");
   await expect(stars.first()).toHaveCSS("animation-name", "none");
@@ -260,17 +261,42 @@ test("Koniec lekcji · gdy Kropka zaleca powtórkę, błyska wyłącznie powtór
   expect(await resultCues(page)).toEqual(["none","ol-guide"]);
 });
 
+test("Kropka przechyla głowę i wraca bez poruszania tułowiem", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(url + "/?lekcja=2");
+  const lama = page.locator("#lesson-intro .lama.think");
+  const angles = await lama.evaluate(body => {
+    const head = body.querySelector(".kropka-head");
+    const tilt = head.getAnimations().find(a => a.animationName === "kropka-tilt");
+    tilt.pause();
+    const before = getComputedStyle(body, "::before").transform;
+    return [0, .2, .4, .65, .95].map(time => {
+      tilt.currentTime = time * tilt.effect.getTiming().duration;
+      if (getComputedStyle(body, "::before").transform !== before) throw Error("Przesunął się tułów");
+      return new DOMMatrix(getComputedStyle(head).transform).b;
+    });
+  });
+  expect(angles[1]).toBeGreaterThan(0);
+  expect(angles[3]).toBeLessThan(0);
+  for (const i of [0, 2, 4]) expect(angles[i]).toBeCloseTo(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(lama.locator(".kropka-head")).toHaveCSS("transform", "none");
+});
+
 test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie ruchu", async ({ page }) => {
   await page.setViewportSize({width:375,height:812});
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto(url);
   await expect(page.locator(".hero .stand")).toHaveCSS("animation-name","ol-hello");
   await expect(page.locator(".hero .stand")).toHaveCSS("background-image",/kropka-stand\.webp/, {pseudo: "before"});
-  const ears = page.locator(".hero .stand .kropka-ears");
+  const head = page.locator(".hero .stand .kropka-head");
+  await expect(head).toHaveCSS("animation-name", "kropka-tilt");
+  await expect(head).toHaveCSS("animation-iteration-count", "infinite");
+  const ears = head.locator(".kropka-ears");
   await expect(ears).toHaveCSS("animation-name", "ear-flick", {pseudo: "before"});
   await expect(ears).toHaveCSS("animation-name", "ear-answer", {pseudo: "after"});
   await expect(ears).toHaveCSS("animation-iteration-count", "infinite", {pseudo: "after"});
-  const face = page.locator(".hero .stand .kropka-motion");
+  const face = head.locator(".kropka-motion");
   await expect(face).toHaveCSS("animation-name", "kropka-blink", { pseudo: "before" });
   await expect(face).toHaveCSS("animation-name", "kropka-smile", { pseudo: "after" });
   await expect(face).toHaveCSS("background-image", /kropka-mimika\.svg/, { pseudo: "before" });

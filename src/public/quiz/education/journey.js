@@ -29,7 +29,7 @@ function createCredits() {
     <button type="button" aria-label="Zamknij">${I("x")}</button>
     <h2 id="about-title">O grze</h2>
     <div class="dedication">
-      <span class="kropka" aria-hidden="true"><span class="kropka-ears"></span></span>
+      <span class="kropka" aria-hidden="true"><span class="kropka-head"><span class="kropka-ears"></span></span></span>
       <p>Tę grę zrobiłem dla mojego syna <strong>Tymka</strong>.</p>
     </div>
   </div>`;

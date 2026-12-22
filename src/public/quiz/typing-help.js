@@ -42,7 +42,7 @@ const hand = `<svg class="typing-hand" viewBox="0 0 62 78" fill="none" stroke="#
   <rect x="21" y="61" width="34" height="14" rx="5" fill="#81e9f1"/>
   <path stroke="white" d="M26 65h20"/>
 </svg>`;
-const llama = '<span class="kropka" data-pose="think" aria-hidden="true"><span class="kropka-ears"></span></span>';
+const llama = '<span class="kropka" data-pose="think" aria-hidden="true"><span class="kropka-head"><span class="kropka-ears"></span></span></span>';
 
 function demo(mode) {
   const layout = layouts[mode];
