@@ -198,6 +198,7 @@ test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektuj
   });
   expect(await cue()).toEqual(["ol-guide","infinite",1.1]);
   await expect(page.locator("#result-label")).toContainText("Poprawne odpowiedzi 10 z 10");
+  await expect(page.locator("#kropka-result")).toHaveCSS("animation-name", "kropka-breathe", { pseudo: "after" });
   await expect(cards.locator("strong")).toHaveText(["10 / 10","10","+10"]);
   const stars = page.locator(".result-stars path");
   await expect(page.locator(".result-stars")).toBeVisible();
@@ -216,6 +217,7 @@ test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektuj
   await expect(page.locator("#kropka-result .kropka-motion")).toBeHidden();
   await expect(page.locator("#kropka-result .kropka-ears")).toBeHidden();
   await expect(page.locator("#kropka-result .kropka-head")).toHaveCSS("animation-name", "none");
+  await expect(page.locator("#kropka-result")).toHaveCSS("content", "none", { pseudo: "after" });
   expect((await cue())[0]).toBe("none");
   await expect(page.locator("#round-coins .coin-icon")).toHaveCSS("animation-name", "none");
   await expect(stars.first()).toHaveCSS("animation-name", "none");
@@ -261,7 +263,38 @@ test("Koniec lekcji · gdy Kropka zaleca powtórkę, błyska wyłącznie powtór
   expect(await resultCues(page)).toEqual(["none","ol-guide"]);
 });
 
-test("Kropka przechyla głowę i wraca bez poruszania tułowiem", async ({ page }) => {
+test("Kropka oddycha bez przesuwania łapek", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ortografia-efekty-dzwiekowe", "off"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(url + "/?lekcja=2");
+  const lama = page.locator("#lesson-intro .lama.think");
+  await expect(lama).toHaveCSS("animation-iteration-count", "infinite", { pseudo: "after" });
+  await expect(lama).toHaveCSS("mask-image", /gradient/, { pseudo: "before" });
+  await expect(lama).toHaveCSS("mask-image", /gradient/, { pseudo: "after" });
+  const [rest, inhale, exhale] = await lama.evaluate(body => {
+    const breath = body.getAnimations({ subtree: true }).find(a => a.animationName === "kropka-breathe");
+    breath.pause();
+    return [0, .4, .95].map(time => {
+      breath.currentTime = time * breath.effect.getTiming().duration;
+      const feet = getComputedStyle(body, "::before");
+      return {
+        chest: parseFloat(getComputedStyle(body, "::after").scale),
+        feet: [feet.scale, feet.translate, feet.transform, feet.maskImage],
+      };
+    });
+  });
+  expect(rest.chest).toBe(1);
+  expect(inhale.chest).toBeGreaterThan(1);
+  expect(inhale.chest).toBeLessThan(1.03);
+  expect(inhale.feet).toEqual(rest.feet);
+  expect(exhale).toEqual(rest);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(lama).toHaveCSS("content", "none", { pseudo: "after" });
+  await expect(lama).toHaveCSS("mask-image", "none", { pseudo: "before" });
+});
+
+test("Kropka przechyla głowę niezależnie od oddechu", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ortografia-efekty-dzwiekowe", "off"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(url + "/?lekcja=2");
   const lama = page.locator("#lesson-intro .lama.think");
@@ -290,8 +323,8 @@ test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie 
   await expect(page.locator(".hero .stand")).toHaveCSS("animation-name","ol-hello");
   await expect(page.locator(".hero .stand")).toHaveCSS("background-image",/kropka-stand\.webp/, {pseudo: "before"});
   const head = page.locator(".hero .stand .kropka-head");
-  await expect(head).toHaveCSS("animation-name", "kropka-tilt");
-  await expect(head).toHaveCSS("animation-iteration-count", "infinite");
+  await expect(head).toHaveCSS("animation-name", "kropka-tilt, kropka-rise");
+  await expect(head).toHaveCSS("animation-iteration-count", "infinite, infinite");
   const ears = head.locator(".kropka-ears");
   await expect(ears).toHaveCSS("animation-name", "ear-flick", {pseudo: "before"});
   await expect(ears).toHaveCSS("animation-name", "ear-answer", {pseudo: "after"});

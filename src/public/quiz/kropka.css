@@ -18,18 +18,17 @@
   pointer-events: none;
 }
 
-.kropka::before {
-  content: "";
+.kropka::before, .lama::before { content: ""; }
+.kropka::before, .kropka::after {
   position: absolute;
   top: 0;
   left: 50%;
-  transform: translateX(-50%);
+  translate: -50% 0;
   width: var(--kropka-size);
   height: var(--kropka-size);
   background: var(--kropka-art);
 }
-.lama::before {
-  content: "";
+.lama::before, .lama::after {
   position: absolute;
   inset: 0;
   background: var(--kropka-art);
@@ -194,12 +193,53 @@
   pointer-events: none;
 }
 .kropka > .kropka-head {
+  --head-x: -50%;
   left: 50%;
   width: var(--kropka-size);
-  translate: -50% 0;
+  translate: var(--head-x) 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Oddech porusza klatką piersiową i chustką. Na wysokości brzucha
+     futerko płynnie przechodzi w nieruchomą warstwę z łapkami. */
+  :is(.kropka, .lama) {
+    --breath: 4.3s ease-in-out infinite;
+    --feet-mask: linear-gradient(transparent 69%, black 74%);
+    --chest-mask: linear-gradient(black 74%, transparent 78%);
+    --chest-pivot: 45% 74%;
+  }
+  :is(.kropka[data-pose=run], .lama.run) {
+    --feet-mask: linear-gradient(transparent 60%, black 65%);
+    --chest-mask: linear-gradient(black 65%, transparent 70%);
+    --chest-pivot: 50% 65%;
+  }
+  :is(.kropka[data-pose=cup], .lama.prize) {
+    /* Puchar i obie uniesione łapki są poza obszarem oddechu. */
+    --feet-mask: radial-gradient(ellipse 14% 27% at 43.8% 49%, transparent 77%, black 93%);
+    --chest-mask: radial-gradient(ellipse 14% 27% at 43.8% 49%, black 93%, transparent 100%);
+    --chest-pivot: 42% 74%;
+  }
+  :is(.kropka:not(.kropka-face), .lama):has(> .kropka-head)::before {
+    -webkit-mask-image: var(--feet-mask);
+    mask-image: var(--feet-mask);
+  }
+  :is(.kropka:not(.kropka-face), .lama):has(> .kropka-head)::after {
+    content: "";
+    clip-path: var(--body-clip);
+    -webkit-mask-image: var(--chest-mask);
+    mask-image: var(--chest-mask);
+    transform-origin: var(--chest-pivot);
+    animation: kropka-breathe var(--breath);
+  }
+  @keyframes kropka-breathe {
+    0%, 91%, 100% { scale: 1; }
+    38%, 41% { scale: 1.018 1.024; }
+  }
+  @keyframes kropka-rise {
+    0%, 91%, 100% { translate: var(--head-x, 0%) 0; }
+    38%, 41% { translate: var(--head-x, 0%) -.5%; }
+  }
+
   /* Pod brodą obie części rysunku zachodzą na siebie. */
   :is(.kropka, .lama) {
     --head-pivot: 57.8% 46%;
@@ -233,6 +273,7 @@
   }
   :is(.kropka, .lama):has(> .kropka-head)::before { clip-path: var(--body-clip); }
   .kropka-head {
+    z-index: 1;
     clip-path: var(--head-clip);
     transform-origin: var(--head-pivot);
     animation: var(--head-motion, none);
@@ -258,7 +299,8 @@
 @media (prefers-reduced-motion: no-preference) {
   :is(.kropka, .lama):has(> .kropka-head) {
     isolation: isolate;
-    --head-motion: kropka-tilt 16s ease-in-out infinite;
+    --tilt: kropka-tilt 16s ease-in-out infinite;
+    --head-motion: var(--tilt), kropka-rise var(--breath);
     --head-layer: "";
     --ears-display: block;
     --hairline: polygon(0 26.2%, 40.7% 26.2%, 42.4% 23.5%, 45.4% 21%, 47.1% 19.4%, 47.6% 16.3%,
@@ -289,6 +331,7 @@
     --far-pivot: 44% 12.5%;
   }
   .kropka.kropka-face:has(> .kropka-head) {
+    --head-motion: var(--tilt);
     --ear-x: 42.6%;
     --hairline: polygon(0 42%, calc(var(--ear-x) - 15%) 42%, var(--ear-x) 24%,
       calc(var(--ear-x) + 1.8%) 19%, calc(var(--ear-x) + 3%) 0,
