@@ -41,7 +41,7 @@ export function nav(active, asLinks = false) {
 }
 export const primary = (label, action) => btn(action, label + I("arrow-right"), "key primary");
 export const pic = (name, size, css = "") => `<img alt="" src="/quiz/illustrations/${name}.webp" class="pic ${css}" style="--size:${size}cqw">`;
-export const llama = (pose, n) => `<span aria-hidden="true" class="lama ${pose}" style="--size:${n}cqw"><span class="kropka-motion"></span></span>`;
+export const llama = (pose, n) => `<span aria-hidden="true" class="lama ${pose}" style="--size:${n}cqw"><span class="kropka-ears"></span><span class="kropka-motion"></span></span>`;
 export const spark = (x,y,n,c="#ffdf76") => `<i class="spark" aria-hidden="true" style="--x:${x}cqw;--y:${y}cqw;--r:${n}cqw;--co:${c}"></i>`;
 export const speaker = `<label class="ic disc audio-switch"><span class="on">${I("volume-2")}</span><span class="off">${I("volume-x")}</span></label>`;
 export const close = (action = "home", symbol = "chevron-left") => btn(action, I(symbol), "ic", symbol === "x" ? "Zamknij" : "Wróć");

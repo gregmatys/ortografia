@@ -88,9 +88,7 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 :is(#app,#lesson-intro) .path-screen .say:after{content:'';position:absolute;left:55%;top:calc(100% - 1cqw);height:4.8cqw;width:5.6cqw;background:var(--paper);clip-path:polygon(0 100%,30% 50%,27% 0,100% 0,70% 58%,40% 86%)}
 :is(#app,#lesson-intro) .path-screen .talker .say:after{left:-3.8cqw;top:50%;transform:rotate(12deg);clip-path:polygon(100% 0,70% 50%,0% 85%,38% 96%,100% 92%)}
 :is(#app,#lesson-intro) .path-screen .talker .say{flex:1}
-:is(#app,#lesson-intro) .path-screen .lama{display:block;position:relative;flex-shrink:0;height:var(--size);width:var(--size);background-size:200% 200%;background-repeat:no-repeat;z-index:1}
-:is(#app,#lesson-intro) .path-screen .run{background-position:0 100%}
-:is(#app,#lesson-intro) .path-screen .prize{background-position:100% 100%}
+:is(#app,#lesson-intro) .path-screen .lama{display:block;position:relative;flex-shrink:0;height:var(--size);width:var(--size);z-index:1}
 :is(#app,#lesson-intro) .path-screen .face{background-size:300% 200%}
 :is(#app,#lesson-intro) .path-screen .wink{background-position:50% 0}
 :is(#app,#lesson-intro) .path-screen .laugh{background-position:100% 0}
@@ -348,10 +346,6 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 /* Wspólne kontrolki i różne proporcje ekranu */
 :is(#app,#lesson-intro) .path-screen .key::before,
 :is(#app,#lesson-intro) .path-screen .key::after { content:none; }
-:is(#app,#lesson-intro) .path-screen .lama { background-image:url("../kropka.webp"); }
-:is(#app,#lesson-intro) .path-screen .lama:is(.stand,.think) {
-  background:url("../kropka-stand.webp") center / contain no-repeat;
-}
 #app .path-screen .coin { background:url("../coin.svg") center/contain no-repeat; }
 :is(#app,#lesson-intro) .path-screen .pic {object-fit:contain; pointer-events:none;}
 :is(#app,#lesson-intro) .path-screen :is(input,textarea) {user-select:text; -webkit-user-select:text;}

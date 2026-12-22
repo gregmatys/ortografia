@@ -214,6 +214,7 @@ test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektuj
   for (const card of await cards.all()) await expect(card).toHaveCSS("animation-name", "none");
   await expect(page.locator("#result-title")).toHaveCSS("animation-name", "none");
   await expect(page.locator("#kropka-result .kropka-motion")).toBeHidden();
+  await expect(page.locator("#kropka-result .kropka-ears")).toBeHidden();
   expect((await cue())[0]).toBe("none");
   await expect(page.locator("#round-coins .coin-icon")).toHaveCSS("animation-name", "none");
   await expect(stars.first()).toHaveCSS("animation-name", "none");
@@ -264,7 +265,11 @@ test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie 
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto(url);
   await expect(page.locator(".hero .stand")).toHaveCSS("animation-name","ol-hello");
-  await expect(page.locator(".hero .stand")).toHaveCSS("background-image",/kropka-stand\.webp/);
+  await expect(page.locator(".hero .stand")).toHaveCSS("background-image",/kropka-stand\.webp/, {pseudo: "before"});
+  const ears = page.locator(".hero .stand .kropka-ears");
+  await expect(ears).toHaveCSS("animation-name", "ear-flick", {pseudo: "before"});
+  await expect(ears).toHaveCSS("animation-name", "ear-answer", {pseudo: "after"});
+  await expect(ears).toHaveCSS("animation-iteration-count", "infinite", {pseudo: "after"});
   const face = page.locator(".hero .stand .kropka-motion");
   await expect(face).toHaveCSS("animation-name", "kropka-blink", { pseudo: "before" });
   await expect(face).toHaveCSS("animation-name", "kropka-smile", { pseudo: "after" });
@@ -299,6 +304,7 @@ test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie 
   const position = await start.boundingBox();
   await page.emulateMedia({reducedMotion:"reduce"});
   await expect(light).toBeHidden();
+  await expect(page.locator(".hero .run .kropka-ears")).toBeHidden();
   await expect(start.locator(".primary")).toHaveCSS("animation-name","none");
   await expect(page.locator(".panorama .cloud").first()).toHaveCSS("animation-name","none");
   await expect(start.locator(".icon")).toHaveCSS("animation-name","none");

@@ -26,16 +26,21 @@
   transform: translateX(-50%);
   width: var(--kropka-size);
   height: var(--kropka-size);
-  background: url("./kropka.webp") 0 0 / 200% 200% no-repeat;
+  background: var(--kropka-art);
+}
+.lama::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--kropka-art);
+}
+.kropka, .lama {
+  --kropka-art: url("./kropka-stand.webp") center / contain no-repeat;
 }
 
 .kropka-welcome {
   --kropka-size: clamp(88px, calc(16 * var(--screen-unit)), 144px);
   --bubble-lift: calc(.28 * var(--kropka-size));
-}
-.kropka:is([data-pose=smile], [data-pose=think])::before,
-.kropka-welcome .kropka:not([data-pose])::before {
-  background: url("./kropka-stand.webp") center / contain no-repeat;
 }
 /* Zamyślona Kropka ma ten sam plecak i chustkę. Z drugiej pozy bierzemy
    tylko buzię, przesuniętą w atlasie o 24 piksele względem sylwetki. */
@@ -53,7 +58,7 @@
 }
 .kropka[data-pose=think]::after { width: var(--kropka-size); }
 .kropka[data-pose="run"] { width: calc(.8 * var(--kropka-size)); }
-.kropka[data-pose="run"]::before { background-position: 0 100%; }
+.kropka[data-pose="run"], .lama.run { --kropka-art: url("./kropka.webp") 0 100% / 200% 200% no-repeat; }
 
 .kropka-bubble {
   position: relative;
@@ -112,18 +117,18 @@
   background: var(--lavender);
 }
 
-.kropka-face::before {
-  background-image: url("./kropka-faces.webp");
-  background-size: 300% 200%;
+.kropka-face {
+  --face-position: 0 0;
+  --kropka-art: url("./kropka-faces.webp") var(--face-position) / 300% 200% no-repeat;
 }
 
-.kropka-face[data-face="wink"]::before { background-position: 50% 0; }
-.kropka-face[data-face="laugh"]::before { background-position: 100% 0; }
-.kropka-face[data-face="surprise"]::before { background-position: 0 100%; }
-.kropka-face[data-face="think"]::before,
-.kropka-tip[aria-expanded="true"] .kropka-face::before { background-position: 50% 100%; }
-.kropka-face[data-face="kind"]::before { background-position: 100% 100%; }
-.kropka-face[data-face="sweat"]::before { background: url("./kropka-sweat.webp") center / contain no-repeat; }
+.kropka-face[data-face="wink"] { --face-position: 50% 0; }
+.kropka-face[data-face="laugh"] { --face-position: 100% 0; }
+.kropka-face[data-face="surprise"] { --face-position: 0 100%; }
+.kropka-face[data-face="think"],
+.kropka-tip[aria-expanded="true"] .kropka-face { --face-position: 50% 100%; }
+.kropka-face[data-face="kind"] { --face-position: 100% 100%; }
+.kropka-face[data-face="sweat"] { --kropka-art: url("./kropka-sweat.webp") center / contain no-repeat; }
 
 .reaction-note { --kropka-size: 56px; padding-left: 6px; gap: 7px; }
 .reaction-note [role="status"] { min-width: 0; overflow-wrap: anywhere; }
@@ -176,11 +181,110 @@
 .kropka-tip[aria-expanded="false"] #kropka-text { visibility: hidden; }
 
 .kropka[data-pose="cup"] { width: calc(.8 * var(--kropka-size)); }
-.kropka[data-pose="cup"]::before { background-position: 100% 100%; }
+.kropka[data-pose="cup"], .lama.prize { --kropka-art: url("./kropka.webp") 100% 100% / 200% 200% no-repeat; }
 
 @media (max-width: 610px), (max-height: 700px) {
   .kropka-welcome { --kropka-size: clamp(66px, calc(11 * var(--screen-unit)), 86px); }
   .kropka-tip { --kropka-size: 50px; }
+}
+
+/* Uszy wystają spod grzywki. Każda poza ma własną linię futerka
+   i punkty obrotu w procentach jednej klatki ilustracji. */
+.kropka-ears { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.kropka, .lama):has(> .kropka-ears) {
+    isolation: isolate;
+    --ears-display: block;
+    --hairline: polygon(0 26.2%, 40.7% 26.2%, 42.4% 23.5%, 45.4% 21%, 47.1% 19.4%, 47.6% 16.3%,
+      47.95% 14%, 49% 0, 54% 0, 55.7% 10.3%, 56% 11.1%, 57.6% 13%, 57.4% 15.6%, 59.2% 14.5%, 60.5% 14.1%, 62% 14.1%,
+      63.2% 14.5%, 64.1% 15.2%, 64.7% 16.3%, 64.8% 17.5%, 64.3% 18.6%, 65.2% 20.2%, 100% 20.2%, 100% 100%, 0 100%);
+    --near-ear: polygon(31% 1%, 47.6% 1%, 47.6% 16.4%, 50% 21%, 42% 27%, 31% 25%);
+    --far-ear: polygon(55.8% 0, 70% 0, 70% 20.9%, 55.4% 20%, 55.8% 11.2%);
+    --near-pivot: 44.5% 20%;
+    --far-pivot: 59.2% 14%;
+  }
+  :is(.kropka[data-pose=run], .lama.run):has(> .kropka-ears) {
+    --hairline: polygon(0 26.8%, 47% 26.8%, 49.9% 25.9%, 51.8% 22.2%, 54.5% 20%,
+      54.6% 17.8%, 54.6% 0, 55.7% 0, 56.5% 11%, 57.4% 13.5%, 60% 12.4%, 62.4% 12.7%,
+      65% 15.7%, 67.6% 15%, 68.3% 14%, 70% 0, 100% 0, 100% 100%, 0 100%);
+    --near-ear: polygon(38% 8%, 54.6% 8%, 54.6% 17.8%, 57% 22%, 51% 27%, 39% 27%);
+    --far-ear: polygon(55% 3%, 68% 3%, 67.8% 15.6%, 56.9% 17%, 57.5% 13.4%, 55% 11%);
+    --near-pivot: 51% 22%;
+    --far-pivot: 61% 14%;
+  }
+  :is(.kropka[data-pose=cup], .lama.prize):has(> .kropka-ears) {
+    --hairline: polygon(0 24.5%, 25.8% 24.5%, 28.1% 24%, 31.7% 19.3%, 32.6% 18%,
+      33% 14.75%, 34.2% 0, 38.8% 0, 40.1% 9.5%, 43.1% 12%, 42.6% 14.3%,
+      44.5% 13.2%, 46% 12.85%, 47.8% 13.2%, 49% 14.1%, 49.7% 15.4%, 49.5% 17%, 48.8% 18%, 50.7% 19%, 55% 19%, 55% 0,
+      100% 0, 100% 100%, 0 100%);
+    --near-ear: polygon(19% 2%, 33% 2%, 33% 14.8%, 36% 20%, 27% 26%, 19% 23%);
+    --far-ear: polygon(40% 2%, 53% 2%, 53% 19.5%, 40% 18%, 40.3% 9.6%);
+    --near-pivot: 30% 19%;
+    --far-pivot: 44% 12.5%;
+  }
+  .kropka.kropka-face:has(> .kropka-ears) {
+    --ear-x: 42.6%;
+    --hairline: polygon(0 42%, calc(var(--ear-x) - 15%) 42%, var(--ear-x) 24%,
+      calc(var(--ear-x) + 1.8%) 19%, calc(var(--ear-x) + 3%) 0,
+      calc(var(--ear-x) + 9%) 0, calc(var(--ear-x) + 12%) 14%, calc(var(--ear-x) + 14.6%) 15.4%,
+      calc(var(--ear-x) + 31%) 33%, 100% 33%, 100% 100%, 0 100%);
+    --near-ear: polygon(4% 0, var(--ear-x) 0, var(--ear-x) 24%, calc(var(--ear-x) + 4%) 32%,
+      calc(var(--ear-x) - 13%) 43%, 4% 42%);
+    --far-ear: polygon(calc(var(--ear-x) + 11%) 0, 83% 0, 83% 33%, calc(var(--ear-x) + 13%) 33%,
+      calc(var(--ear-x) + 14%) 15.4%);
+    --near-pivot: calc(var(--ear-x) - 6%) 31%;
+    --far-pivot: calc(var(--ear-x) + 20%) 22%;
+  }
+  .kropka-face:is([data-face=think], [data-face=wink]):has(> .kropka-ears),
+  .kropka-tip[aria-expanded=true] .kropka-face:has(> .kropka-ears) { --ear-x: 36.3%; }
+  .kropka-face:is([data-face=laugh], [data-face=kind]):has(> .kropka-ears) { --ear-x: 33%; }
+  .kropka-face[data-face=sweat]:has(> .kropka-ears) {
+    --ear-x: 40.7%;
+    --hairline: polygon(0 41%, 22% 41%, 40.7% 24%, 44% 0, 49% 0, 53.8% 15%, 74% 33%, 100% 33%, 100% 100%, 0 100%);
+  }
+  :is(.kropka, .lama):has(> .kropka-ears)::before { clip-path: var(--hairline); }
+  /* Z zamyślonej buzi wykluczamy jej oryginalne uszy. */
+  :is(.kropka[data-pose=think], .lama.think)::after {
+    clip-path: polygon(0 27%, 37% 27%, 43% 20%, 55% 18%, 61% 20.4%, 100% 20.4%, 100% 100%, 0 100%);
+  }
+  .kropka-ears {
+    display: var(--ears-display, none);
+    overflow: hidden;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .kropka > .kropka-ears { left: 50%; width: var(--kropka-size); transform: translateX(-50%); }
+  .kropka-ears::before, .kropka-ears::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--kropka-art);
+    clip-path: var(--near-ear);
+    transform-origin: var(--near-pivot);
+    animation: ear-flick 14s ease-in-out infinite;
+  }
+  .kropka-ears::after {
+    clip-path: var(--far-ear);
+    transform-origin: var(--far-pivot);
+    animation-name: ear-answer;
+  }
+  @keyframes ear-flick {
+    0%, 11%, 14.8%, 68%, 71.4%, 100% { transform: rotate(0); }
+    12.1% { transform: rotate(-10deg); }
+    13.5% { transform: rotate(2deg); }
+    69% { transform: rotate(-7deg); }
+    70% { transform: rotate(1deg); }
+  }
+  @keyframes ear-answer {
+    0%, 11.9%, 15.3%, 41%, 44.8%, 100% { transform: rotate(0); }
+    13% { transform: rotate(7deg); }
+    14.2% { transform: rotate(-1deg); }
+    42% { transform: rotate(10deg); }
+    43.4% { transform: rotate(-2deg); }
+  }
 }
 
 .kropka-motion { display: none; }
