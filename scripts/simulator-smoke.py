@@ -27,9 +27,18 @@ def read_history(path):
 
 
 def check_screen(udid, screenshot):
+    retried = False
     for attempt in range(6):
         time.sleep(2 if attempt == 0 else 5)
-        simctl('io', udid, 'screenshot', str(screenshot))
+        try:
+            simctl('io', udid, 'screenshot', str(screenshot))
+        except subprocess.TimeoutExpired:
+            if retried:
+                raise
+            retried = True
+            print(f'{screenshot.stem} — upłynął czas zrzutu. Ponawiam raz.', flush=True)
+            screenshot.unlink(missing_ok=True)
+            simctl('io', udid, 'screenshot', str(screenshot), timeout=120)
         check = subprocess.run(['node', 'scripts/check-simulator-screen.mjs', screenshot], timeout=30)
         if check.returncode != 2:
             check.check_returncode()
