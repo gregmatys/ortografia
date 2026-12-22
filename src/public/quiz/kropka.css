@@ -201,7 +201,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* Oddech porusza klatką piersiową i chustką. Na wysokości brzucha
-     futerko płynnie przechodzi w nieruchomą warstwę z łapkami. */
+     futerko płynnie przechodzi w osobną warstwę z łapkami. */
   :is(.kropka, .lama) {
     --breath: 4.3s ease-in-out infinite;
     --feet-mask: linear-gradient(transparent 69%, black 74%);
@@ -229,7 +229,7 @@
     -webkit-mask-image: var(--chest-mask);
     mask-image: var(--chest-mask);
     transform-origin: var(--chest-pivot);
-    animation: kropka-breathe var(--breath);
+    animation: var(--chest-motion, kropka-breathe var(--breath));
   }
   @keyframes kropka-breathe {
     0%, 91%, 100% { scale: 1; }
@@ -289,6 +289,43 @@
     0%, 15%, 28%, 60%, 71%, 100% { transform: rotate(0); }
     19%, 22% { transform: rotate(var(--first-tilt, 5deg)); }
     64%, 66% { transform: rotate(var(--second-tilt, -3.4deg)); }
+  }
+}
+
+/* Gdy Kropka stoi na czterech łapkach, opiera się raz na przednich,
+   raz na tylnych. Punkt podparcia leży na wysokości kopytek.
+   Przechylenie głowy i oddech zachowują własny rytm. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-composition: add) {
+    :is(.kropka:not(.kropka-face, [data-pose=run], [data-pose=cup]), .lama.stand, .lama.think):has(> .kropka-head) {
+      --stance: 17s ease-in-out infinite;
+      --chest-motion: kropka-breathe var(--breath), kropka-shift var(--stance);
+      --head-motion: var(--tilt), kropka-rise var(--breath), kropka-shift var(--stance);
+      --paw-motion: kropka-paws var(--stance), kropka-unweight var(--stance);
+    }
+    :is(.kropka, .lama):has(> .kropka-head)::before {
+      transform-origin: 45.4% 94%;
+      animation: var(--paw-motion, none);
+      animation-composition: replace, add;
+    }
+    .kropka-head { animation-composition: replace, replace, add; }
+    @keyframes kropka-paws {
+      0%, 25%, 39%, 70%, 82%, 100% { transform: none; }
+      29%, 34% { transform: skewX(-4.35deg) scaleY(.979); }
+      74%, 78% { transform: skewX(3.7deg) scaleY(.98); }
+    }
+    /* Kopytko odrywa się dopiero po przeniesieniu ciężaru i wraca
+       na ziemię, zanim Kropka się wyprostuje. */
+    @keyframes kropka-unweight {
+      0%, 28%, 34%, 73%, 78%, 100% { transform: none; }
+      30%, 31.5% { transform: translateY(-.37%) skewY(2.3deg) scaleY(.981); }
+      75%, 76% { transform: translateY(-.38%) skewY(-2deg) scaleY(.981); }
+    }
+    @keyframes kropka-shift {
+      0%, 25%, 39%, 70%, 82%, 100% { transform: none; }
+      29%, 34% { transform: translate(1.48%, .41%) rotate(1.15deg); }
+      74%, 78% { transform: translate(-1.26%, .4%) rotate(-1deg); }
+    }
   }
 }
 
