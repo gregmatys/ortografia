@@ -276,7 +276,12 @@ export function createJourney(el, course, begin) {
        <div id="school-grade" class="grade" role="group" aria-labelledby="grade-heading">
          ${Array.from({length:8},(_,i) => btn("grade:"+(i+1), i+1, "key lilac", "Klasa "+(i+1))).join("")}
        </div></div><div class="seat">${btn("begin",startFace("Zaczynajmy"),"start-action")}${btn("skip-grade","Pomiń wybór klasy","tinybtn")}</div>`;
+    // Po wpisaniu imienia odtwarzamy widok, ale chmury płyną dalej.
+    const clouds = () => root.querySelector(".panorama")?.getAnimations?.({subtree:true})
+      .filter(a => a.animationName === "breeze") ?? [];
+    const elapsed = !ask && clouds()[0]?.currentTime;
     paint(ask ? "name" : "grade", cover(intro,"stand",form), ask ? "Jak masz na imię?" : "Do której klasy chodzisz?");
+    if (elapsed) for (const animation of clouds()) animation.currentTime = elapsed;
     greeting(ask ? "Cześć! Jestem Kropka." : nickname ? (nickname.length > 8 ? "Hej, " : "Miło Cię poznać, ") + nickname + "!" : "Miło Cię poznać!");
     if (ask) root.querySelector("input[name=nickname]").value = nickname;
     else pickGrade(selected);

@@ -101,8 +101,8 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 :is(#app,#lesson-intro) .path-screen .panorama{position:absolute;left:0;top:0;width:100%;z-index:-1;height:114cqw;overflow:hidden;background:linear-gradient(#533783,#8966b9 28%,#f2abc1 53%,#ffd592 65%,var(--cover) 74%,var(--shade))}
 :is(#app,#lesson-intro) .path-screen .panorama .sunny{background:#ffe5a0;width:16cqw;height:16cqw;position:absolute;top:41cqw;right:11cqw;box-shadow:0 0 0 2.6cqw #fff7be55,0 0 0 5.3cqw #ffeb9c39;border-radius:100%}
 :is(#app,#lesson-intro) .path-screen .panorama .pic{position:absolute}
-:is(#app,#lesson-intro) .path-screen .panorama .cloud{top:29cqw;left:-6cqw;opacity:.62;filter:saturate(.6) brightness(1.12)}
-:is(#app,#lesson-intro) .path-screen .panorama .cloud.tiny{left:80cqw;top:42cqw;opacity:.46;transform:scaleX(-1)}
+:is(#app,#lesson-intro) .path-screen .panorama .cloud{top:29cqw;left:0;translate:-6cqw;opacity:.62;filter:saturate(.6) brightness(1.12)}
+:is(#app,#lesson-intro) .path-screen .panorama .cloud.tiny{translate:80cqw;top:42cqw;opacity:.46;transform:scaleX(-1)}
 :is(#app,#lesson-intro) .path-screen .panorama .peak{left:4cqw;top:43cqw;opacity:.76;filter:saturate(.6)}
 :is(#app,#lesson-intro) .path-screen .panorama .peak.little{left:57cqw;top:51cqw;transform:scaleX(-1);opacity:.5}
 :is(#app,#lesson-intro) .path-screen .mount{position:absolute;left:-10%;width:120%;top:56cqw;height:60cqw;background:#8b6ab3;clip-path:polygon(0 17%,13% 6%,26% 25%,46% 8%,62% 31%,81% 17%,93% 2%,100% 6%,100% 100%,0 100%)}
@@ -321,7 +321,9 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
 :is(#app,#lesson-intro) .path-screen.fordesk .deskpane .entry .page{height:69cqw;gap:3.5cqw}
 :is(#app,#lesson-intro) .path-screen.fordesk .deskpane .entry .key{min-height:15cqw}
 :is(#app,#lesson-intro) .path-screen.fordesk .skybox .cloud{top:39cqw}
-:is(#app,#lesson-intro) .path-screen.fordesk .skybox .cloud.tiny{display:none}
+@media (prefers-reduced-motion:reduce) {
+  :is(#app,#lesson-intro) .path-screen.fordesk .skybox .cloud.tiny{display:none}
+}
 }
 :is(#app,#lesson-intro) .path-screen .step-action{display:block}
 :is(#app,#lesson-intro) .path-screen .key.primary{font-size:5.86cqw}
@@ -463,18 +465,26 @@ display:flex;flex-direction:column;align-items:stretch;background:radial-gradien
     50% {opacity:1}
   }
 
-  /* Wjazd i późniejszy dryf korzystają z niezależnych transformacji. */
-  #app .panorama .cloud {--drift:breeze 19s ease-in-out infinite alternate;animation:var(--drift)}
+  /* Wspólny czas obiegu utrzymuje odstęp między chmurami. Mniejsza
+     pokonuje krótszą drogę, więc płynie nieco wolniej. */
+  #app .panorama .cloud {
+    --drift:breeze 144s var(--cloud-phase,-27s) linear infinite;
+    animation:var(--drift);
+  }
   #app .panorama .cloud.tiny {
-    --drift:breeze 26s ease-in-out infinite alternate-reverse;
-    --cloud-entry:translateX(100%) scaleX(-1);
+    --cloud-phase:-115s;
+    --cloud-entry:translateX(135%) scaleX(-1);
     --cloud-delay:.12s;
   }
+  #app .story-sky .cloud {animation:breeze 158s -34s linear infinite}
   #app :is([data-page=home],[data-page=name]) .panorama .cloud {
     animation:ol-cloud .95s var(--cloud-delay,0s) cubic-bezier(.18,.7,.25,1) backwards,var(--drift);
   }
   @keyframes ol-cloud {from {transform:var(--cloud-entry,translateX(-100%))}}
-  @keyframes breeze {from{translate:-2cqw 0}to{translate:3cqw 1cqw}}
+  @keyframes breeze {
+    from {translate:-100%}
+    to {translate:var(--sky-width,100cqw)}
+  }
 
   /* Ruch w poziomie trwa bez zatrzymania na szczycie skoku. Cień podąża za Kropką. */
   #app [data-page=home] .hero {
@@ -1019,7 +1029,7 @@ html.writing-story #app {height:100%}
 #app .path-screen .story-scroll:focus-visible {outline:2px solid #ffdc7f;outline-offset:-3px}
 #app .path-screen .story-scroll::-webkit-scrollbar {width:5px}
 #app .path-screen .story-scroll::-webkit-scrollbar-thumb {background:#d6bcf477;border-radius:4px}
-#app .path-screen .story-cover {position:relative;width:58cqw;height:40cqw;margin:8cqw auto 0}
+#app .path-screen .story-cover {--sky-width:58cqw;position:relative;width:var(--sky-width);height:40cqw;margin:8cqw auto 0}
 #app .path-screen .story-sky {
   position:absolute;inset:2cqw 0 0;overflow:hidden;border-radius:10cqw;
   background:linear-gradient(170deg,#95d8f6,#ffe2ae 70%);box-shadow:0 1.3cqw #26173738;
@@ -1028,7 +1038,7 @@ html.writing-story #app {height:100%}
   position:absolute;right:9cqw;top:5.5cqw;background:#ffed9d;width:10cqw;height:10cqw;
   border-radius:50%;box-shadow:0 0 0 2cqw #ffffbc45,0 0 0 4cqw #fff9a72e;
 }
-#app .path-screen .story-cover .cloud {position:absolute;top:-2cqw;left:-4cqw;opacity:.85}
+#app .path-screen .story-cover .cloud {position:absolute;top:-2cqw;left:0;translate:-4cqw;opacity:.85}
 #app .path-screen .story-cover :is(.ridge,.meadow) {
   position:absolute;width:82cqw;height:40cqw;border-radius:50%;background:#79ba90;transform:rotate(-9deg);
   top:20cqw;left:2cqw;

@@ -201,6 +201,44 @@ async function checkRisingStars(stars) {
   expect(next.y).toBeGreaterThan(high.y);
 }
 
+test("Chmury płyną po niebie i zachowują położenie po wpisaniu imienia", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ortografia-efekty-dzwiekowe", "off"));
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  const drift = clouds => clouds.evaluateAll(nodes => nodes.map(node => {
+    const animations = node.getAnimations();
+    animations.find(a => a.animationName === "ol-cloud")?.finish();
+    const motion = animations.find(a => a.animationName === "breeze");
+    motion.pause();
+    const x = time => {
+      motion.currentTime = time;
+      return node.getBoundingClientRect().x;
+    };
+    const start = x(2000), end = x(12000);
+    return { end, distance: end - start };
+  }));
+  await page.goto(url);
+  const clouds = page.locator(".panorama .cloud");
+  await expect(clouds).toHaveCount(2);
+  const [big, small] = await drift(clouds);
+  expect(big.distance).toBeGreaterThan(small.distance);
+  expect(small.distance).toBeGreaterThan(0);
+  await page.locator('[name="nickname"]').fill("Maja");
+  await click(page, '[data-action="name"]');
+  for (const [i, cloud] of [big, small].entries()) {
+    const box = await clouds.nth(i).boundingBox();
+    expect(Math.abs(box.x - cloud.end)).toBeLessThan(3);
+  }
+  await page.goto(url + "/?lekcja=18");
+  const story = page.locator(".story-sky .cloud");
+  await expect(story).toBeVisible();
+  const [cover] = await drift(story);
+  expect(cover.distance).toBeGreaterThan(0);
+  expect(cover.distance).toBeLessThan(small.distance);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect(story).toHaveCSS("animation-name", "none");
+});
+
 test("Gwiazdki w tle wznoszą się, mrugają i znikają przed kolejnym przelotem", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ortografia-efekty-dzwiekowe", "off"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
