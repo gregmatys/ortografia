@@ -131,6 +131,11 @@ function progressPages(el, summary, records) {
     controls.hidden = true;
     const fits = () => document.documentElement.scrollHeight <= innerHeight;
     if (details.hidden || fits()) return;
+    const narrow = matchMedia("(max-width:651px)").matches;
+    // Na telefonie karty leżą jedna pod drugą. Jeśli nadmiar wysokości
+    // wynika z listy rund, można przejrzeć całą historię bez podziału.
+    const excess = document.documentElement.scrollHeight - innerHeight;
+    if (details.open && narrow && excess <= el.myProgressRounds.offsetHeight) return;
 
     controls.hidden = false;
     select.replaceChildren();
@@ -148,7 +153,7 @@ function progressPages(el, summary, records) {
         };
         reset();
         paint(0, rows.length);
-        const size = fits() ? rows.length : Math.ceil(rows.length / 2);
+        const size = card.contains(el.myProgressRounds) || fits() ? rows.length : Math.ceil(rows.length / 2);
         for (let i = 0; i < rows.length; i += size) {
           const end = Math.min(rows.length, i + size);
           if (rows.slice(i, end).includes(activeDetail)) current = pages.length;
@@ -163,13 +168,12 @@ function progressPages(el, summary, records) {
       const rows = [...path.querySelectorAll(".path-row")];
       if (!rows.length) { controls.hidden = true; return; }
       // Na wąskim ekranie pozwól przejść z mapy gier do osobnej kartki lekcji.
-      const narrow = matchMedia("(max-width:651px)").matches;
       if (narrow) {
         add("Lekcje", () => { omit(records); activeRow = null; });
         omit(summary);
       }
-      const excess = document.documentElement.scrollHeight - innerHeight;
-      const size = Math.max(1, rows.length - Math.ceil(excess / rows[0].getBoundingClientRect().height));
+      const pathExcess = document.documentElement.scrollHeight - innerHeight;
+      const size = Math.max(1, rows.length - Math.ceil(pathExcess / rows[0].getBoundingClientRect().height));
       let current = 0;
       for (let i = 0; i < rows.length; i += size) {
         const end = Math.min(rows.length, i + size);

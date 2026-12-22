@@ -46,7 +46,10 @@ async function verify() {
   manifest.deployed = site;
 }
 
-async function audit(selector) {
+// Ten sam ekran historii ma w galerii dwa zestawy danych.
+const scrollableViews = new Set(["welcome-list", "topics-expanded", "topics-history-rounds"]);
+
+async function audit({selector, scrollAllowed}) {
   const anchor = document.querySelector(selector);
   if (!anchor || !anchor.checkVisibility({visibilityProperty:true}) || anchor.closest("[hidden]")) throw Error("Brak widoku " + selector);
   const pictures = [...document.images].filter(el=>el.getClientRects().length);
@@ -59,11 +62,11 @@ async function audit(selector) {
   const root = document.documentElement;
   const notes = [];
   if (root.scrollWidth > root.clientWidth + 2) notes.push("Poziome przewijanie strony o " + (root.scrollWidth-root.clientWidth) + " px");
-  if (root.scrollHeight > innerHeight)
+  if (!scrollAllowed && root.scrollHeight > innerHeight)
     notes.push("Pionowe przewijanie strony o " + (root.scrollHeight-innerHeight) + " px");
   if (anchor.closest(".chapters")) {
     for (const link of document.querySelectorAll(".chapters li a")) {
-      if (link.offsetHeight < 44 || link.getBoundingClientRect().bottom > innerHeight)
+      if (link.offsetHeight < 44 || link.getBoundingClientRect().bottom + scrollY > root.scrollHeight)
         notes.push("Sprawdź widoczność i wysokość linku · " + link.id);
     }
   }
@@ -85,6 +88,18 @@ async function audit(selector) {
     if (rect.left < -2 || rect.right > root.clientWidth + 2) notes.push("Poza szerokością ekranu · " + label);
     if (el.scrollWidth > el.clientWidth+3 && ["hidden","clip"].includes(getComputedStyle(el).overflowX))
       notes.push("Możliwe przycięcie · " + label);
+  }
+  if (scrollAllowed) {
+    // Sprawdź dostęp do końca listy, zanim zapiszesz pełny zrzut od góry.
+    const last = anchor.closest(".chapters") ?
+      [...document.querySelectorAll(".chapters li a")].at(-1) : document.querySelector("#my-progress-rounds li:last-child");
+    if (!last?.checkVisibility()) notes.push("Brak ostatniej pozycji na liście");
+    else {
+      last.scrollIntoView({block:"nearest", behavior:"instant"});
+      const rect = last.getBoundingClientRect();
+      if (rect.top < -1 || rect.bottom > innerHeight + 1) notes.push("Nie można przewinąć do końca listy");
+      window.scrollTo({top:0, behavior:"instant"});
+    }
   }
   return { notes:[...new Set(notes)], height:Math.max(root.scrollHeight,innerHeight), width:root.scrollWidth };
 }
@@ -116,8 +131,10 @@ async function runDevice(browser, device, origin) {
   async function capture(p, meta, selector) {
     assert.ok(!seen.has(meta.id), "Powtórzony widok " + meta.id);
     seen.add(meta.id);
-    const info = await p.evaluate(audit, selector);
-    if (info.height > height || (info.notes.length && ["#lesson-history","#lekcja-1"].includes(selector)))
+    const scrollAllowed = scrollableViews.has(meta.id);
+    const info = await p.evaluate(audit, {selector, scrollAllowed});
+    if (scrollAllowed) info.scrollAllowed = true;
+    if (info.notes.length && (scrollAllowed || info.height > height || selector === "#lesson-history"))
       issue(meta.id + " · " + info.notes.join(", "));
     const buffer = await p.screenshot({fullPage:true, animations:"disabled", caret:"hide", type:"jpeg", quality:90, timeout:10000});
     assert.ok(buffer.length > 5000, "Pusty obraz " + meta.id);

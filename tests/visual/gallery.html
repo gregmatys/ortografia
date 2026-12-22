@@ -124,7 +124,7 @@ body:has(dialog[open]){overflow:hidden}
 <div id="empty" hidden><h2>Brak pasujących widoków</h2><button id="clear">Wyczyść filtry</button></div>
 <details><summary>Zakres i porównywanie raportów</summary><p id="description"></p>
 <p>Przycisk „Porównaj wersje” otwiera plik <b>manifest.json</b> z wcześniejszego raportu. Filtr „Widoczne zmiany” pomija drobne różnice odcieni. Filtr „Różne pliki” wychwytuje każdą zmianę pliku JPEG. Inna wersja przeglądarki, system, treść lub czcionka również mogą spowodować zmianę. Plik jest odczytywany lokalnie.</p>
-<p>Widoki oznaczone jako „Błąd” pokazują błędną odpowiedź ucznia. Filtr „Uwagi” wskazuje możliwe problemy z układem. W dłuższych widokach można przewijać pojedyncze zrzuty.</p></details>
+<p>Widoki oznaczone jako „Błąd” pokazują błędną odpowiedź ucznia. Filtr „Uwagi” wskazuje możliwe problemy z układem. Spis lekcji i historię rund można przewijać w pionie. Filtr „Przewijanie” obejmuje również te dozwolone przypadki.</p></details>
 </main>
 <dialog id="zoom"><div class="bar flex"><strong id="zoomTitle" class="grow"></strong>
 <button id="zoomPrev" aria-label="Poprzedni zrzut">←</button><button id="zoomNext" aria-label="Następny zrzut">→</button><button id="scale">1 ∶ 1</button><button id="close">Zamknij ×</button></div>
@@ -250,7 +250,7 @@ function shots(r,lazy=false){
     b.innerHTML='<img loading="'+(lazy?"lazy":"eager")+'" alt="'+esc(alt)+'" src="'+esc(img.path)+'" width="'+img.width+'" height="'+img.height+'">';
     b.onclick=()=>enlarge(r,d);
     figure.append(b);
-    if(img.height>d.height&&!lazy)figure.insertAdjacentHTML("beforeend",'<small>↕ Przewiń zrzut · '+img.height+' px</small>');
+    if(img.height>d.height&&!lazy)figure.insertAdjacentHTML("beforeend",'<small>↕ '+(img.scrollAllowed?'Dozwolone przewijanie':'Przewiń zrzut')+' · '+img.height+' px</small>');
     for(const text of img.notes)figure.insertAdjacentHTML("beforeend",'<span class="flag">'+esc(text)+'</span>');
     if(modified(r,d))figure.insertAdjacentHTML("beforeend",'<span class="flag diff">'+(!baseline.has(r.id)?"Nowy widok":differs(r,d)?"Zmiana":"Drobna różnica")+'</span>');
     box.append(figure);

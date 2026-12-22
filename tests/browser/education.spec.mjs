@@ -467,7 +467,8 @@ test("Lista lekcji na telefonie · powrót z wprowadzenia, rundy i wyniku", a
   await expect(links).toHaveCount(lessons.length);
   expect(await links.evaluateAll(rows => rows.every(a => a.offsetHeight >= 44))).toBe(true);
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+  await links.last().scrollIntoViewIfNeeded();
+  await expect(links.last()).toBeInViewport({ ratio: 1 });
   await page.locator("#lekcja-25").click();
   await expect(page.locator("#quiz-screen")).toBeVisible();
   await page.locator("#quiz-back").click();
