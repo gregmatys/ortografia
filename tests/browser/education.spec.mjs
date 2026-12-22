@@ -200,6 +200,7 @@ test("Koniec lekcji · kafelki wchodzą kolejno, a gwiazdki i liczniki respektuj
   await expect(page.locator("#result-label")).toContainText("Poprawne odpowiedzi 10 z 10");
   await expect(page.locator("#kropka-result")).toHaveCSS("animation-name", "kropka-breathe", { pseudo: "after" });
   await expect(page.locator("#kropka-result")).toHaveCSS("animation-name", "none", { pseudo: "before" });
+  await expect(page.locator("#kropka-result .kropka-tail")).toBeHidden();
   await expect(cards.locator("strong")).toHaveText(["10 / 10","10","+10"]);
   const stars = page.locator(".result-stars path");
   await expect(page.locator(".result-stars")).toBeVisible();
@@ -264,6 +265,34 @@ test("Koniec lekcji · gdy Kropka zaleca powtórkę, błyska wyłącznie powtór
   expect(await resultCues(page)).toEqual(["none","ol-guide"]);
 });
 
+test("Kropka macha ogonkiem z przerwami i respektuje ograniczenie ruchu", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ortografia-efekty-dzwiekowe", "off"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(url + "/?lekcja=2");
+  const tail = page.locator("#lesson-intro .lama.think .kropka-tail");
+  await expect(tail).toBeVisible();
+  await expect(tail).toHaveCSS("background-image", /kropka-ogonek\.svg/, { pseudo: "before" });
+  await expect(tail).toHaveCSS("animation-iteration-count", "infinite", { pseudo: "before" });
+  const angles = await tail.evaluate(el => {
+    const wag = el.getAnimations({ subtree: true }).find(a => a.animationName === "kropka-wag");
+    wag.pause();
+    return [0, .248, .27, .5, .64, .68, 1].map(time => {
+      wag.currentTime = time * wag.effect.getTiming().duration;
+      const m = new DOMMatrix(getComputedStyle(el, "::before").transform);
+      return Math.atan2(m.b, m.a) * 180 / Math.PI;
+    });
+  });
+  for (const i of [0, 3, 6]) expect(angles[i]).toBeCloseTo(0);
+  expect(angles[1]).toBeGreaterThan(angles[4]);
+  expect(angles[2]).toBeLessThan(0);
+  expect(angles[4]).toBeGreaterThan(angles[5]);
+  expect(angles[5]).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(tail).toBeVisible();
+  await expect(tail).toHaveCSS("animation-name", "none");
+  await expect(tail).toHaveCSS("animation-name", "none", { pseudo: "before" });
+});
+
 test("Kropka na zmianę obciąża przednie i tylne łapki", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ortografia-efekty-dzwiekowe", "off"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -314,7 +343,8 @@ test("Kropka oddycha bez przesuwania łapek", async ({ page }) => {
   await expect(lama).toHaveCSS("mask-image", /gradient/, { pseudo: "before" });
   await expect(lama).toHaveCSS("mask-image", /gradient/, { pseudo: "after" });
   const [rest, inhale, exhale] = await lama.evaluate(body => {
-    const breath = body.getAnimations({ subtree: true }).find(a => a.animationName === "kropka-breathe");
+    const breath = body.getAnimations({ subtree: true }).find(a =>
+      a.animationName === "kropka-breathe" && a.effect.target === body);
     breath.pause();
     return [0, .4, .95].map(time => {
       breath.currentTime = time * breath.effect.getTiming().duration;
@@ -364,6 +394,7 @@ test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie 
   await page.goto(url);
   await expect(page.locator(".hero .stand")).toHaveCSS("animation-name","ol-hello");
   await expect(page.locator(".hero .stand")).toHaveCSS("background-image",/kropka-stand\.webp/, {pseudo: "before"});
+  await expect(page.locator(".hero .stand .kropka-tail")).toHaveCSS("animation-name", "kropka-wag", { pseudo: "before" });
   const head = page.locator(".hero .stand .kropka-head");
   await expect(head).toHaveCSS("animation-name", "kropka-tilt, kropka-rise, kropka-shift");
   await expect(head).toHaveCSS("animation-iteration-count", "infinite, infinite, infinite");
@@ -388,6 +419,7 @@ test("Start · animacja nie przesuwa przycisku Wznów i respektuje ograniczenie 
   await expect(page.locator("#start-screen [data-enter]")).toHaveCount(0);
   await expect(page.locator(".hero .run")).toHaveCSS("animation-name",/ol-leap/);
   await expect(page.locator(".hero .run")).toHaveCSS("animation-name", "none", { pseudo: "before" });
+  await expect(page.locator(".hero .run .kropka-tail")).toBeHidden();
   await expect(page.locator(".hero .say")).toHaveCSS("animation-name","ol-greeting");
   await expect(start.locator(".primary")).toHaveCSS("animation-name","ol-cta");
   await expect(page.locator(".panorama .cloud").first()).toHaveCSS("animation-name",/ol-cloud/);

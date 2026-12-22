@@ -34,6 +34,7 @@
   background: var(--kropka-art);
 }
 .kropka, .lama {
+  isolation: isolate;
   --kropka-art: url("./kropka-stand.webp") center / contain no-repeat;
 }
 
@@ -186,17 +187,35 @@
   .kropka-tip { --kropka-size: 50px; }
 }
 
-/* Głowa, uszy i mimika obracają się razem wokół szyi. */
-.kropka-head {
+/* Głowa i ogonek korzystają z tego samego kwadratowego kadru co tułów. */
+.kropka-head, .kropka-tail {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.kropka > .kropka-head {
-  --head-x: -50%;
+.kropka > :is(.kropka-head, .kropka-tail) {
+  --frame-x: -50%;
   left: 50%;
   width: var(--kropka-size);
-  translate: var(--head-x) 0;
+  translate: var(--frame-x) 0;
+}
+
+/* Ogonek wystaje spod plecaka tylko w pozach na czterech łapkach. */
+.kropka-tail { display: none; }
+:is(.kropka:not(.kropka-face, [data-pose=run], [data-pose=cup]), .lama.stand, .lama.think) > .kropka-tail {
+  display: block;
+  z-index: -1;
+}
+.kropka-tail::before {
+  content: "";
+  position: absolute;
+  /* Ogonek 96 × 80 przy (125, 420), nasada przy (211, 442) w kadrze 627 × 627. */
+  left: 19.94%;
+  top: 66.99%;
+  width: 15.31%;
+  height: 12.76%;
+  background: url("./kropka-ogonek.svg") center / contain no-repeat;
+  transform-origin: 89.58% 27.5%;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -228,16 +247,31 @@
     clip-path: var(--body-clip);
     -webkit-mask-image: var(--chest-mask);
     mask-image: var(--chest-mask);
+  }
+  :is(.kropka:not(.kropka-face), .lama):has(> .kropka-head)::after,
+  .kropka-tail {
     transform-origin: var(--chest-pivot);
     animation: var(--chest-motion, kropka-breathe var(--breath));
+  }
+  .kropka-tail::before {
+    animation: kropka-wag 13s ease-in-out infinite;
+  }
+  @keyframes kropka-wag {
+    0%, 22%, 30%, 62%, 72%, 100% { transform: rotate(0); }
+    23%, 27%, 66% { transform: rotate(-4deg); }
+    24.8% { transform: rotate(24deg); }
+    28.3% { transform: rotate(2deg); }
+    64% { transform: rotate(17deg); }
+    68% { transform: rotate(10deg); }
+    70% { transform: rotate(-2deg); }
   }
   @keyframes kropka-breathe {
     0%, 91%, 100% { scale: 1; }
     38%, 41% { scale: 1.018 1.024; }
   }
   @keyframes kropka-rise {
-    0%, 91%, 100% { translate: var(--head-x, 0%) 0; }
-    38%, 41% { translate: var(--head-x, 0%) -.5%; }
+    0%, 91%, 100% { translate: var(--frame-x, 0%) 0; }
+    38%, 41% { translate: var(--frame-x, 0%) -.5%; }
   }
 
   /* Pod brodą obie części rysunku zachodzą na siebie. */
@@ -335,7 +369,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :is(.kropka, .lama):has(> .kropka-head) {
-    isolation: isolate;
     --tilt: kropka-tilt 16s ease-in-out infinite;
     --head-motion: var(--tilt), kropka-rise var(--breath);
     --head-layer: "";

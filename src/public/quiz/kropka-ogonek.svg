@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 80">
+  <defs>
+    <linearGradient id="fur" x1="0" y1="0" x2=".45" y2="1">
+      <stop stop-color="#fff2db"/>
+      <stop offset="1" stop-color="#fce4c9"/>
+    </linearGradient>
+  </defs>
+  <path fill="#f3cda9" d="M92 12C68 4 41 9 30 26C17 25 8 36 11 47C5 51 3 61 10 66C16 72 26 72 33 67C44 74 60 68 64 58C80 59 92 44 92 30Z"/>
+  <path fill="url(#fur)" d="M92 12C68 4 41 9 30 26C17 25 8 36 11 47C5 51 4 60 10 64C16 68 26 65 30 59C40 66 55 61 57 50C71 51 85 39 92 27Z"/>
+  <path fill="#f7d8b8" d="M57 50Q65 48 69 40Q68 47 62 51ZM11 47Q15 45 21 45Q14 49 12 54Z"/>
+</svg>
