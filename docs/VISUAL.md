@@ -29,6 +29,8 @@ Skrypt podaje lokalizację galerii w `visual-report/`. Każdy przebieg dostaje 
 
 Test pobiera lekcje z katalogu i liczbę zadań z faktycznie uruchomionych rund. Dla każdej lekcji przechodzi przez mapę, dostępne wprowadzenie, zadania, podpowiedzi, ocenę, wyniki, postępy i krótką powtórkę. Oddzielny profil przywraca zapis tuż przed próbą, żeby pokazać błąd bez zmiany następnego słowa. W historyjkach sprawdzane są czytanie, pisanie, odłożenie, wznowienie i warianty z czterema oraz pięcioma lukami. Dodatkowe zapisy i imię są syntetyczne. Poza ścieżką raport pokazuje wybór tematów, pierwsze zadanie każdego tematu w trzech trybach oraz przykłady ocen, wyników i historii.
 
+Dłuższa historia gier zawiera po dwie rundy z każdego tematu. Test sprawdza pierwszą i ostatnią część ścieżki, szczegóły wybranej rundy, 10 ostatnich wyników, rekordy oraz poziomy trudności.
+
 Chromium emuluje okna 390 × 844, 768 × 1024 i 1440 × 900 pikseli CSS. Pierwsze dwa mają włączony dotyk. Test ogranicza animacje i ustala czas oraz losowanie. Nie obejmuje natywnej klawiatury, animacji w ruchu, paneli administracyjnych, wszystkich możliwych historii odpowiedzi ani wszystkich losowań.
 
 Każdy widok powinien mieścić się w oknie. Jeżeli strona jest wyższa od okna, test zaznacza ją w filtrach **Przewijanie** i **Uwagi** oraz podaje liczbę nadmiarowych pikseli. W spisie lekcji sprawdza też wysokość pól dotykowych, a w postępach szerokość kolumny z wynikami i powrót ze szczegółów do podsumowania.

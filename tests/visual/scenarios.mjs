@@ -162,6 +162,49 @@ export async function topics(p, take) {
   await p.clock.setFixedTime(new Date(baseTime));
 }
 
+// Po dwóch rundach z każdego tematu sprawdzamy także przejścia między stronami.
+// Dane trafiają jedynie do osobnego, tymczasowego profilu przeglądarki.
+export async function longHistory(p, take) {
+  const c = course();
+  c.setGrade(2);
+  await restore(p, c.data);
+  await p.evaluate(ids => {
+    const topics = [...ids, ...ids];
+    topics.forEach((topicId, i) => {
+      const id = "visual-" + i;
+      localStorage.setItem("ortografia-runda-v1:" + id, JSON.stringify({
+        id, topicId, mode:i < ids.length ? "game" : "timed", score:10, total:10, level:1,
+        playerName:"", review:false, durationMs:93000, finishedAt:Date.now() - (topics.length-i)*120000,
+      }));
+    });
+  }, quizModes.map(t=>t.id));
+  await p.reload();
+  await p.evaluate(()=>document.fonts.ready);
+  await press(p, "#my-progress-button");
+  const tab = ".progress-pages select";
+  const progress = (id, name, selector) => take("history-" + id, name, selector, "Postępy");
+  await progress("recent", "Długa ścieżka · bieżąca runda", "#progress-path .here");
+  await press(p, ".progress-pages button:first-child");
+  const first = '#progress-path button[aria-label^="Runda 1,"]';
+  await progress("first", "Długa ścieżka · początek", first);
+  await press(p, first);
+  await progress("stamp", "Wynik wybranej rundy", "#progress-path .stamp-detail");
+  await press(p, first);
+  await press(p, "#my-progress-results summary");
+  await p.waitForFunction(()=>document.querySelector(".progress-pages select").value.startsWith("Ostatnie rundy"));
+  for (const [id,label,selector,count] of [
+    ["rounds","Ostatnie rundy","#my-progress-rounds",10],
+    ["records","Rekordy","#my-progress-topics",quizModes.length],
+    ["levels","Poziomy trudności","#my-progress-level-list",quizModes.length-1],
+  ]) {
+    await p.selectOption(tab, {label});
+    assert.equal(await p.locator(selector + " li:visible").count(), count, label);
+    await progress(id, "Długa historia · " + label, selector);
+  }
+  await press(p, "#my-progress-results summary");
+  await p.locator(first).waitFor({state:"visible"});
+}
+
 const choice = (q, wrong) => wrong ? q.options.find(v => v !== q.answer) : q.answer;
 async function answer(p, r, s, q, wrong) {
   if (r.mechanic === "writing") {
@@ -326,6 +369,7 @@ export async function scenarios({ page:p, branch, origin, capture, log }) {
   await onboarding(p, group("welcome", "Początek i mapa"), origin);
   await restore(branch, await read(p));
   await topics(branch, group("topics", "Gra poza kursem", 0, branch));
+  await longHistory(branch, group("topics", "Gra poza kursem", 0, branch));
   const reviews = [], variants = [];
   for (const [i,l] of lessons.entries()) {
     log("Lekcja " + (i+1) + " · " + l.title);
